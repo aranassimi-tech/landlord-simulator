@@ -259,8 +259,8 @@
   // =====================================================================
   L.inspIssues = function (S) {
     const out = []; const U = S.building.units;
-    U.forEach((u, i) => { u.problems.filter(pr => S.day - pr.day > 7).forEach(pr => out.push({ t: `${L.PROBLEMS[pr.type].name} in apartment ${i + 1}`, ui: i })); if (u.cond < 35) out.push({ t: `Apartment ${i + 1} is run down (${u.cond}%)`, ui: i }); if (u.tenant && L.crowded(S, u)) out.push({ t: `Apartment ${i + 1} is overcrowded`, ui: i }); });
-    const avg = U.reduce((a, u) => a + u.cond, 0) / U.length; if (avg < 45) out.push({ t: `The building is in poor shape (${Math.round(avg)}%)` });
+    U.forEach((u, i) => { u.problems.filter(pr => S.day - pr.day > 7).forEach(pr => out.push({ t: `${L.PROBLEMS[pr.type].name} in apartment ${i + 1}`, ui: i })); if (u.cond < 35) out.push({ t: `Apartment ${i + 1} is run down: condition ${u.cond}%, needs 35%`, ui: i }); if (u.tenant && L.crowded(S, u)) out.push({ t: `Apartment ${i + 1} is overcrowded`, ui: i }); });
+    const avg = U.reduce((a, u) => a + u.cond, 0) / U.length; if (avg < 45) { const worst = U.map((u, i) => ({ u, i })).sort((a, z) => a.u.cond - z.u.cond).slice(0, 2); out.push({ t: `The building is in poor shape: average condition ${Math.round(avg)}%, needs 45% (worst: ${worst.map(w => `apartment ${w.i + 1} at ${w.u.cond}%`).join(', ')})`, ui: worst[0].i }); }
     return out;
   };
   L.inspAvg = S => Math.round(S.building.units.reduce((a, u) => a + u.cond, 0) / S.building.units.length);
