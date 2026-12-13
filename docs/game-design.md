@@ -553,7 +553,7 @@ The 16-type pool from the Building pool section, unlocked by level. Early unlock
 
 ## Roadmap
 
-The game is built in layers, and each version is playable on its own. **Where we are (13 Dec 2026):** V1–V4 are done, tested and live. Next up is V5; everything after that is in Later ideas.
+The game is built in layers, and each version is playable on its own. **Where we are (13 Dec 2026):** V1–V4 are done, tested and live. V5 (businesses) is being built as an expansion outside main; weather and disasters come after it, and everything else is in Later ideas.
 
 **V1 – one building** · *done 12 Dec 2026*
 
@@ -602,12 +602,29 @@ Built:
 
 - *Pets and sound (13 Dec 2026):* the stray cat sits on the roof while its event is open, and the adopted cat roams the yard by day like the dog and sleeps on the roof at night. Louder sound through one mixer with a limiter, a Sound section in Settings (volume, effects volume, music volume, on/off switches), music on by default, and sound plays on iPhone even with the silent switch on
 
-**V5 – businesses and weather** · *next up*
+**V5 – businesses** · *in progress, built as an expansion outside main*
 
-- Weather and disasters: rare floods, storms or fires, where your insurance choice really matters (moved here from V4 on 13 Dec 2026)
-- Rent out the ground floor to businesses (café or bakery, bar or pub, shop or kiosk, salon, gym or office) by converting an apartment: steady commercial rent, but they can disturb the neighbours
-- Business owners are characters with traits and moods; businesses can fail and close; business events such as deliveries, queues and tasting nights
-- Moved here from V3 on 13 Dec 2026 because it is a big update with many new mechanics
+V5 is built on the work branch and play-tested through a private Claude preview. It is merged to main only when the owner is happy with it. Weather and disasters moved to their own expansion after V5 (13 Dec 2026).
+
+- *Rented businesses (built 13 Dec 2026):*
+  - Unlocks at level 5 (bar at level 7). An empty ground-floor apartment can be converted: about $9,600–15,600 and 14 days, depending on size. A closed business can be refitted as another type (half price, 7 days) or turned back into a home ($6,000, 10 days).
+  - Four types, each with looks: café or bakery (7–17), bar or pub (17–01), corner shop or kiosk (8–21), salon, gym or office (9–18).
+  - You pick the type; an owner arrives a few days later. Owners are characters with traits, moods, chat and gifts.
+  - Rent is a fixed part (0.8–1.1 of the apartment's rent) plus 8% of sales. Over a few years, in the sims a business earns about 1.2× (studio) to 1.9× (bar) what the same apartment would.
+  - Health bar: set by the area (centre is best for cafés and bars), season, owner mood, your reputation, upgrades and random bad patches. Below 35 the owner asks for help: cut the rent for 3 months, pay for marketing, or let them close. Below 15 for 20 days it closes on its own.
+  - Tenants react by type and trait, and the apartments right above feel it most: cafés please social tenants but early deliveries bother night workers; bars please night owls and party people and upset quiet tenants, early birds and families; shops please everyone a little, older tenants most; gyms please young tenants.
+  - Upgrades per type: outdoor seating, bakery oven, big sign, soundproofing, neon sign, loading zone, fridges, air conditioning.
+  - Events: daily life (delivery truck, queue, tasting night, bar noise, fresh bread), owner stories (baking competition, live band, chain store, booming business, one-year party) and tenants with businesses (a job, banned from the bar, a regular, a neighbour discount). Plus the help request.
+  - Shopfront with awning, window and name in the outside view; inside, the owner behind the counter and customers, closed signs out of hours. Customers walk in from the street.
+  - Tours: when a business can first be opened, and on the first business card.
+- *Your own business (designed 13 Dec 2026, next to build):* instead of renting the space out, you run it yourself.
+  - Staff: you work there yourself (free, but you get tired and have less time for tenants) or hire staff for a wage. Staff are characters with traits.
+  - Your decisions: price level (cheap, normal, premium), opening hours (short, normal, long), specials and campaigns (happy hour, lunch deal, loyalty card), and stock or menu (what you sell).
+  - Money: takings come in every day, costs (staff, stock, running costs) at month end, and the rent-day statement shows the month's profit or loss. A bad month costs you.
+  - Your landlord traits matter (for example charming sells more, handy fixes the shop cheaper).
+  - Tenants are customers: happy tenants spend more, and tenant discounts are a new way to make them happy.
+  - You can sell your business, either to a new owner who then rents the space, or as a going concern.
+- Play-testing: the preview's title screen has a "Test save: businesses" button (a level-10 city-centre block with a bakery open and an empty ground-floor apartment). It comes from `game/v5test.json`, written by `tools/sim/v5save.js`. Remove that file before V5 goes to main.
 
 **Later ideas**
 

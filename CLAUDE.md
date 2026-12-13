@@ -1,7 +1,7 @@
 # Landlord Simulator
 
 A mobile-first pixel-art browser game about running an apartment building. It is a plain static site in `game/`, with no build step and no server.
-The full design and roadmap are in `docs/game-design.md`. Read the Roadmap section first. V1–V4 are done; V5 (ground-floor businesses and weather/disasters) is next.
+The full design and roadmap are in `docs/game-design.md`. Read the Roadmap section first. V1–V4 are done; V5 (ground-floor businesses) is in progress outside main. Weather and disasters come after it.
 
 ## Working with the owner
 - The owner plays on a phone. Check every UI change at 390×800.
@@ -9,13 +9,14 @@ The full design and roadmap are in `docs/game-design.md`. Read the Roadmap secti
 - Keep the UI streamlined and icon-based, with tap-to-drill-down. Don't add helper or explanatory text in the UI; players learn through the tutorials (tours) instead.
 - After a feature lands, update the roadmap in `docs/game-design.md`.
 - After every change or fix, commit, push the work branch and merge it to `main` (`git push origin <branch>:main`); the owner has approved this. Pushing to main publishes the live site.
+- Exception while V5 is in progress: V5 lives on the work branch and does NOT go to main until the owner approves it. Play-test builds go to the private claude.ai artifact "Landlord Simulator · V5 preview" (slug ee8be105-a98c-42d9-adc1-d13d24e61283, publish every file in `game/`). A fix for the live game meanwhile goes to main on its own (for example cherry-picked onto a branch from main), never with V5 code. Remove `game/v5test.json` before V5 is merged.
 
 ## Running
 - Play: `cd game && python3 -m http.server 8765`, then open http://localhost:8765.
 - Saves go to localStorage keys `ll_slot1..3`, `ll_chars` and `ll_settings`. When the game runs as a claude.ai artifact, `initDb()` also mirrors them to the artifact db. Standalone, that part is skipped.
 
 ## Architecture (`game/`)
-- Scripts load in this order: data, logic, events, social, rules, upgrades, households, seasons, loans, stories, achievements, progression, lots, v3x, v4, art, facade, ui.
+- Scripts load in this order: data, logic, events, social, rules, upgrades, households, seasons, loans, stories, achievements, progression, lots, v3x, v4, biz, art, facade, bizart, ui. The list lives in `index.html`.
 - Game logic sits on the global `LL` (`L`); drawing sits on `LL.art` (`A`). `ui.js` handles DOM, HUD, sheets, modals and the main loop.
 - Later modules extend earlier functions by wrapping them: `const old = L.x; L.x = function (...) { ...old... }`. Wrapped chains include tick, endMonth, happyParts, makeListings, buy, moveTo, magnet, letter, acceptApplicant, moveTenant, moveOut and choicePreview. Keep this pattern and don't break the chains.
 - Events:
@@ -36,6 +37,8 @@ The full design and roadmap are in `docs/game-design.md`. Read the Roadmap secti
   - `v4sim.js`: families, dreams, meetings and inspections.
   - `hag.js`: haggling statistics.
   - `mksave.js`: writes a realistic late-game save to `/tmp/save.json`.
+  - `bizsim.js`: V5 businesses: income, health, closures and events by type and area.
+  - `v5save.js`: writes `game/v5test.json`, the V5 play-test save.
 - `tools/tests/t*.py` are Playwright browser tests.
   - Needs `pip install playwright && playwright install chromium`.
   - Run them from `tools/tests`, one at a time; each starts its own server on port 8765.

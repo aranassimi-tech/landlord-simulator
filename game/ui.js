@@ -206,7 +206,7 @@ function showMenu() {
   $('#mSet').onclick = () => modal(`<h2>Settings</h2>${settingsHtml(false)}<div class="ch"><button class="pri" id="mx">Done</button></div>`, b => { wireSettings(b, false); b.querySelector('#mx').onclick = closeModal; });
   if (!demo) demo = makeDemo();
   // play-test builds ship a ready-made save; the button only shows when that file exists
-  fetch('_v5test.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(T => { if (!T || !T.building || $('#mTest') || app.S) return; const x = document.createElement('button'); x.id = 'mTest'; x.innerHTML = `${ic('store')} Test save: businesses`; x.onclick = () => { T.savedAt = Date.now(); T.slot = 3; store.set('slot3', T); startGame(JSON.parse(JSON.stringify(T))); }; b.prepend(x); }).catch(() => { });
+  fetch('v5test.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(T => { if (!T || !T.building || $('#mTest') || app.S) return; const x = document.createElement('button'); x.id = 'mTest'; x.innerHTML = `${ic('store')} Test save: businesses`; x.onclick = () => { T.savedAt = Date.now(); T.slot = 3; store.set('slot3', T); startGame(JSON.parse(JSON.stringify(T))); }; b.prepend(x); }).catch(() => { });
 }
 function slotPicker(mode, cb) {
   const metas = [1, 2, 3].map(slotMeta);

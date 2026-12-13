@@ -1,4 +1,4 @@
-// Writes game/_v5test.json: a level-8 city-centre block, full of tenants, with a bakery already open and an empty
+// Writes game/v5test.json: a level-8 city-centre block, full of tenants, with a bakery already open and an empty
 // ground-floor apartment ready to become a business. The title screen shows a "Test save" button when this file exists.
 // Don't ship it to main.
 ['data','logic','events','social','rules','upgrades','households','seasons','loans','stories','achievements','progression','lots','v3x','v4','biz'].forEach(f=>require(require('path').join(__dirname,'../../game/',f+'.js'))); const L=LL; const R=Math.random;
@@ -23,5 +23,5 @@ const ui=fs.readFileSync(path.join(__dirname,'../../game/ui.js'),'utf8');
 const tours=ui.slice(ui.indexOf('const TOURS = {')); const keys=new Set([...tours.matchAll(/^  ([a-z_]+): \[/gm)].map(m=>m[1]));
 S.hints={}; keys.forEach(k=>{ if(k!=='biz'&&k!=='biz_open') S.hints['t_'+k]=1; }); [...ui.matchAll(/hint\('([a-z_]+)'/g)].forEach(m=>S.hints[m[1]]=1); ['start','problem','complaint','rentday','notice','apps'].forEach(k=>S.hints[k]=1);
 S.guide=0; S.savedAt=Date.now(); S.slot=3;
-fs.writeFileSync(path.join(__dirname,'../../game/_v5test.json'),JSON.stringify(S));
+fs.writeFileSync(path.join(__dirname,'../../game/v5test.json'),JSON.stringify(S));
 console.log('day',S.day,'tenants',L.tenantsList(S).length,'units',S.building.units.map((u,i)=>i+':'+(u.biz?L.bizName(u.biz):u.tenant?'T':'empty')).join(' '),'cash',S.cash,'lvl',P.lvl,'bakery h',Math.round(b.h));
