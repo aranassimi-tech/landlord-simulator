@@ -3,7 +3,7 @@ const C={}; let errs=0; const stat={babies:0,dreams:0,meet:0,awards:0,fines:0,wa
 for(let run=0;run<16;run++){ try{
  const S=L.newGame({slot:1,country:run%2?'sweden':'usa',name:'P',avatar:L.randomAvatar(30),traits:['handy','charming']}); S.cash=3e6; L.buy(S,{type:['block','town','tower','courtyard'][run%4],area:'suburbs',cond:70,price:1}); L.prog(S).lvl=10;
  for(let d=0; d<360*6; d++){
-  S.building.units.forEach((u,i)=>{ if(!u.tenant&&!u.notice) L.postNotice(S,i,'standard'); if(u.notice&&u.notice.apps.length&&!u.notice.arrivals.length){const a=u.notice.apps[0]; L.acceptApplicant(S,i,a.id,12,{});} if(u.problems.length && R()<.08) { u.problems.forEach((p,pi)=>{ if(!p.fix) try{ L.repair(S,i,pi,'pro'); }catch(e){} }); } });
+  S.building.units.forEach((u,i)=>{ if(!u.tenant&&!u.notice) L.postNotice(S,i,'standard'); if(u.notice&&u.notice.apps.length&&!u.notice.arrivals.length){const a=u.notice.apps[0]; L.acceptApplicant(S,i,a.id,12,{});} if(u.problems.length && R()<.08) { u.problems.forEach((p,pi)=>{ if(!p.fix) try{ L.repair(S,i,pi,'fast'); }catch(e){} }); } });
   if(d%90===45){ const ts=L.tenantsList(S); for(let k=0;k+1<ts.length;k+=3){ if(ts[k].unit!==ts[k+1].unit){ S.rel[L.relKey(ts[k].id,ts[k+1].id)]=40; } } }
   L.tick(S);
   let g=0; while(S.events.length && g++<20){ const e=S.events.shift(); C[e.kind]=(C[e.kind]||0)+1; if(e.kind==='insp'){ stat[e.data.kind==='award'?'awards':e.data.kind==='fine'?'fines':e.data.kind==='warn'?'warn':'pass']=(stat[e.data.kind==='award'?'awards':e.data.kind==='fine'?'fines':e.data.kind==='warn'?'warn':'pass']||0)+1; }

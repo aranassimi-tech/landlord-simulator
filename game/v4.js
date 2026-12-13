@@ -38,6 +38,10 @@
   // kids move with their family, and leave when the family leaves
   const oldMT = L.moveTenant;
   L.moveTenant = function (S, p, to) { const from = p.unit; const kids = (S.building.units[from] || {}).kids; const r = oldMT.apply(this, arguments); if (kids && kids.length && S.building.units[from].tenant !== p.id) { S.building.units[to].kids = kids; S.building.units[from].kids = []; } return r; };
+  // a single parent moving in with a partner brings the kids along
+  const oldMIW = L.moveInWith;
+  if (oldMIW) L.moveInWith = function (S, mover, ui) { const fu = S.building.units[mover.unit]; const r = oldMIW.apply(this, arguments);
+    if (fu && !fu.tenant) { const to = S.building.units[ui]; if (fu.kids && fu.kids.length) to.kids = (to.kids || []).concat(fu.kids); if (fu.babyDue && !to.babyDue) to.babyDue = fu.babyDue; fu.kids = []; fu.babyDue = null; } return r; };
   const oldMO = L.moveOut;
   L.moveOut = function (S, ui) { const r = oldMO.apply(this, arguments); const u = S.building.units[ui]; if (u && !u.tenant) u.kids = []; return r; };
 
