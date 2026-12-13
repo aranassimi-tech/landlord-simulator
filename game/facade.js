@@ -207,8 +207,8 @@
     for (let k = 0; k < nCat && A.roofTop; k++) {
       const t = t0 + k * 6100; const stray = k >= own;
       const col = stray ? '#8a7a68' : ['#e8893a', '#3a3a44', '#d8d8e0'][k], wh = '#fff4e8', eye = night ? '#ffe040' : '#80e0a0';
-      // drawn at double size around its feet so it reads like the dog
-      const cat = (x, y, dir, pose) => { ctx.save(); ctx.translate(x, y); ctx.scale(2, 2); ctx.translate(-x, -y); cat1(x, y, dir, pose); ctx.restore(); };
+      // drawn at 1.25x around its feet so it matches the dog
+      const cat = (x, y, dir, pose) => { ctx.save(); ctx.translate(x, y); ctx.scale(1.25, 1.25); ctx.translate(-x, -y); cat1(x, y, dir, pose); ctx.restore(); };
       const cat1 = (x, y, dir, pose) => {
         ctx.fillStyle = col;
         if (pose === 'sleep') { ctx.fillRect(x, y - 3, 8, 3); ctx.fillRect(x + 6, y - 4, 3, 2); ctx.fillRect(x - 1, y - 2, 2, 1); if (night) { ctx.fillStyle = eye; ctx.fillRect(x + 7, y - 4, 1, 1); } return; }
