@@ -1372,8 +1372,8 @@ function condInfo(S, i, back, disc) {
     <div class="bands">${L.COND_BANDS.slice().reverse().map(b => `<i style="background:${b.c};flex:${b === L.COND_BANDS[0] ? 20 : b.min === 0 ? 35 : b.min === 35 ? 25 : 20}" class="${b === bd ? 'on' : ''}"></i>`).join('')}<b style="left:${Math.round(u.cond)}%"></b></div>
     <div class="lbl">${ic('chart', 'in')} What it affects</div>
     <div class="ceff"><span>${ic('heart', 'in')} Home happiness<b>${hap(now.happy)}</b></span><span>${ic('bolt', 'in')} Breakdowns<b>${now.breaks}</b></span><span>${ic('trash', 'in')} Move-out clean-up<b>${L.fmt(S, now.moveOut)}</b></span><span>${ic('check', 'in')} Inspection<b class="${now.insp ? '' : 'bad'}">${now.insp ? 'OK' : 'Flagged'}</b></span></div>
-    ${why.length ? `<div class="lbl">${ic('q', 'in')} Why it wears</div><div class="cwhy">${why.map(w => `<span class="${w.bad ? 'bad' : 'good'}">${ic(w.icon, 'in')} ${esc(w.t)}</span>`).join('')}</div>` : ''}
     <div class="lbl">${ic('wrench', 'in')} Fix it</div>${opt('quick', q)}${opt('full', f)}
+    ${why.length ? `<div class="lbl">${ic('q', 'in')} Why it wears</div><div class="cwhy">${why.map(w => `<span class="${w.bad ? 'bad' : 'good'}">${ic(w.icon, 'in')} ${esc(w.t)}</span>`).join('')}</div>` : ''}
     <div class="ch"><button class="ghost" id="cNo">Close</button></div>`, b => {
     b.querySelector('#cNo').onclick = () => { closeModal(); if (back) back(); };
     const d = b.querySelector('#fDisc'); if (d) d.onchange = () => condInfo(S, i, back, d.checked);
