@@ -202,8 +202,10 @@
     // the cat: a stray visits the roof; the building cat roams the yard by day and sleeps on the roof at night
     const pend = e => e && e.kind === 'straycat'; const stray = !S.buildingCat && (S.catVisit > S.day || (S.events || []).some(pend) || (S.waiting || []).some(pend));
     if ((S.buildingCat || stray) && A.roofTop) {
-      const col = stray ? '#8a7a68' : '#77718c', wh = '#f4f0f8', eye = night ? '#ffe040' : '#80e0a0';
-      const cat = (x, y, dir, pose) => {
+      const col = stray ? '#8a7a68' : '#e8893a', wh = '#fff4e8', eye = night ? '#ffe040' : '#80e0a0';
+      // drawn at double size around its feet so it reads like the dog
+      const cat = (x, y, dir, pose) => { ctx.save(); ctx.translate(x, y); ctx.scale(2, 2); ctx.translate(-x, -y); cat1(x, y, dir, pose); ctx.restore(); };
+      const cat1 = (x, y, dir, pose) => {
         ctx.fillStyle = col;
         if (pose === 'sleep') { ctx.fillRect(x, y - 3, 8, 3); ctx.fillRect(x + 6, y - 4, 3, 2); ctx.fillRect(x - 1, y - 2, 2, 1); if (night) { ctx.fillStyle = eye; ctx.fillRect(x + 7, y - 4, 1, 1); } return; }
         if (pose === 'sit') { ctx.fillRect(x, y - 6, 4, 6); ctx.fillRect(x, y - 9, 4, 3); ctx.fillRect(x, y - 10, 1, 1); ctx.fillRect(x + 3, y - 10, 1, 1); const sw = Math.floor(t / 500) % 2; ctx.fillRect(x + 4, y - 2 - sw, 3, 1); ctx.fillRect(x + 6, y - 3 - sw, 1, 1); ctx.fillStyle = eye; ctx.fillRect(x + 1, y - 8, 1, 1); ctx.fillRect(x + 3, y - 8, 1, 1); if (!stray) { ctx.fillStyle = wh; ctx.fillRect(x + 1, y - 5, 2, 3); } return; }
@@ -212,10 +214,10 @@
       };
       if (stray || night) { // up on the roof: strolls, sits by the chimney, curls up at night
         const cyc = 21000, ph = (t % cyc) / cyc; const sit = (ph > .4 && ph < .62) || night; const tri = ph < .4 ? ph / .4 : ph > .62 ? 1 - (ph - .62) / .38 : 1;
-        const x = Math.round(bx + 10 + tri * (bw - 30)); const top = A.roofTop(S, lay, x + 3); const y = (top == null ? by - 2 : top) - 1;
+        const x = Math.round(bx + 10 + tri * (bw - 40)); const top = A.roofTop(S, lay, x + 3); const y = (top == null ? by - 2 : top) - 1;
         cat(x, y, ph < .5 ? 1 : -1, night ? 'sleep' : sit ? (stray && ph > .5 ? 'sleep' : 'sit') : 'walk');
       } else { // down in the yard: slinks along, sits to wash, naps in the sun
-        const cyc = 26000, ph = (t % cyc) / cyc; const left = Math.max(4, bx - 40), right = Math.min(W - 14, bx + bw + 40);
+        const cyc = 26000, ph = (t % cyc) / cyc; const left = Math.max(4, bx - 40), right = Math.min(W - 22, bx + bw + 40);
         const legs = [[0, .3], [.3, .42, 'sit'], [.42, .7], [.7, .82, 'sleep'], [.82, 1]]; const seg = legs.find(g => ph >= g[0] && ph < g[1]);
         const walkPos = ph < .3 ? ph / .3 * .55 : ph < .42 ? .55 : ph < .7 ? .55 + (ph - .42) / .28 * .45 : ph < .82 ? 1 : 1 - (ph - .82) / .18;
         const dir = ph < .7 ? 1 : -1; const x = Math.round(right - walkPos * (right - left)); // starts on the right, away from the doghouse
