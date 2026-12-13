@@ -3,3 +3,4 @@ tools/tests/rv/
 tools/tests/v3/
 tools/tests/v4/
 __pycache__/
+tools/tests/*.png
