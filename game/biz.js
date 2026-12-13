@@ -47,8 +47,8 @@
   L.bizBusy = u => !!(u && u.bizConv);
   L.bizList = S => S.building ? S.building.units.map((u, i) => i).filter(i => S.building.units[i].biz) : [];
   L.bizOwner = (S, u) => u && u.biz && u.biz.owner ? L.person(S, u.biz.owner) : null;
-  L.bizName = b => b.name || L.BIZ[b.t].vars[b.v];
-  L.bizKind = b => L.BIZ[b.t].vars[b.v] || L.BIZ[b.t].name;
+  L.bizName = b => b.name || (b.t ? L.BIZ[b.t].vars[b.v] : 'Business space');
+  L.bizKind = b => b.t ? L.BIZ[b.t].vars[b.v] || L.BIZ[b.t].name : 'Business space';
   L.bizOpen = (b, hour) => { const o = L.BIZ[b.t].open; const h = hour < 5 && o[1] > 24 ? hour + 24 : hour; return h >= o[0] && h < o[1]; };
   L.bizUnlocked = (S, t) => (S.prog ? S.prog.lvl : 1) >= L.BIZ[t].unlock;
   L.bizLevel = () => Math.min(...Object.values(L.BIZ).map(b => b.unlock));
@@ -58,11 +58,11 @@
   L.uncovertCost = (S, i) => Math.round(L.UNCONVERT_COST * (SIZEK[S.building.units[i].size] || 1) / 100) * 100;
   L.bizUpCost = (S, k, i) => Math.round(L.BIZ_UP[k].cost * (SIZEK[S.building.units[i].size] || 1) / 50) * 50;
 
-  // ---------- converting ----------
-  L.convertState = function (S, i, t) {
+  // ---------- converting: the apartment becomes an empty business space ----------
+  L.convertState = function (S, i) {
     const u = S.building.units[i];
     if (!L.isGround(S, i)) return { na: true };
-    if (t && !L.bizUnlocked(S, t)) return { locked: true, why: 'Level ' + L.BIZ[t].unlock };
+    if ((S.prog ? S.prog.lvl : 1) < L.bizLevel()) return { locked: true, why: 'Level ' + L.bizLevel() };
     if (u.biz || u.bizConv) return { na: true };
     if (u.tenant || S.livesIn === i) return { locked: true, why: 'Needs it empty' };
     if (u.notice) return { locked: true, why: 'Cancel the advert first' };
@@ -70,54 +70,108 @@
     const c = L.convertCost(S, i); if (S.cash < c) return { locked: true, why: 'Not enough savings', cost: c };
     return { ok: true, cost: c, days: L.CONVERT_DAYS };
   };
-  L.startConvert = function (S, i, t, v) {
-    const st = L.convertState(S, i, t); if (!st.ok) return st.why || 'Not possible';
-    S.cash -= st.cost; S.ledger.other += st.cost; S.building.units[i].bizConv = { to: t, v: v || Object.keys(L.BIZ[t].vars)[0], start: S.day, until: S.day + st.days, cost: st.cost };
+  L.startConvert = function (S, i) {
+    const st = L.convertState(S, i); if (!st.ok) return st.why || 'Not possible';
+    S.cash -= st.cost; S.ledger.other += st.cost; S.building.units[i].bizConv = { to: 'space', start: S.day, until: S.day + st.days, cost: st.cost };
     return null;
   };
-  // a closed business with no owner can be turned back into an apartment, or refitted as another type
-  L.uncovertState = function (S, i) { const u = S.building.units[i]; if (!u.biz || u.biz.owner || u.bizConv) return { na: true }; const c = L.uncovertCost(S, i); if (S.cash < c) return { locked: true, why: 'Not enough savings', cost: c }; return { ok: true, cost: c, days: L.UNCONVERT_DAYS }; };
-  L.startUnconvert = function (S, i) { const st = L.uncovertState(S, i); if (!st.ok) return st.why || 'Not possible'; S.cash -= st.cost; S.ledger.other += st.cost; S.building.units[i].bizConv = { to: 'apt', start: S.day, until: S.day + st.days, cost: st.cost }; return null; };
-  L.refitState = function (S, i, t) { const u = S.building.units[i]; if (!u.biz || u.biz.owner || u.bizConv) return { na: true }; if (!L.bizUnlocked(S, t)) return { locked: true, why: 'Level ' + L.BIZ[t].unlock }; const c = Math.round(L.convertCost(S, i) * .5 / 100) * 100; if (S.cash < c) return { locked: true, why: 'Not enough savings', cost: c }; return { ok: true, cost: c, days: 7 }; };
-  L.startRefit = function (S, i, t, v) { const st = L.refitState(S, i, t); if (!st.ok) return st.why || 'Not possible'; S.cash -= st.cost; S.ledger.other += st.cost; S.building.units[i].bizConv = { to: t, v: v || Object.keys(L.BIZ[t].vars)[0], start: S.day, until: S.day + st.days, cost: st.cost, refit: true }; return null; };
+  // an empty business space can be turned back into an apartment
+  L.uncovertState = function (S, i) { const u = S.building.units[i]; if (!u.biz || u.biz.owner || u.bizConv || (u.biz.ad && u.biz.ad.pitches.length)) return { na: true }; const c = L.uncovertCost(S, i); if (S.cash < c) return { locked: true, why: 'Not enough savings', cost: c }; return { ok: true, cost: c, days: L.UNCONVERT_DAYS }; };
+  L.startUnconvert = function (S, i) { const st = L.uncovertState(S, i); if (!st.ok) return st.why || 'Not possible'; L.cancelPitches(S, i); S.cash -= st.cost; S.ledger.other += st.cost; S.building.units[i].bizConv = { to: 'apt', start: S.day, until: S.day + st.days, cost: st.cost }; return null; };
 
+  function emptySpace(S) { return { t: null, v: null, name: null, owner: null, h: 60, up: {}, since: S.day, low: 0, sales: 0, paid: 0, hist: [] }; }
   function finishConvert(S, i) {
     const u = S.building.units[i]; const c = u.bizConv; u.bizConv = null;
     if (c.to === 'apt') { u.biz = null; u.setRent = u.rent; u.cond = Math.min(100, u.cond + 10); L.mail(S, { cat: 'building', from: 'Builders', subject: `Apartment ${i + 1} is a home again`, body: `The shop fittings are gone and apartment ${i + 1} is ready for tenants.` }); (S.toasts = S.toasts || []).push(`Apartment ${i + 1} is a home again`); return; }
-    const vName = pick(NAMES[c.v] || NAMES[c.to]);
-    u.biz = { t: c.to, v: c.v, name: vName, owner: null, h: 60, up: {}, since: S.day, wait: S.day + ri(2, 5), low: 0, sales: 0, paid: 0, hist: [] };
-    u.cond = 100; u.problems = [];
-    L.mail(S, { cat: 'building', from: 'Builders', subject: `${L.bizKind(u.biz)} space ready`, body: `The ${L.bizKind(u.biz).toLowerCase()} space in unit ${i + 1} is finished. An owner is already interested and moves in within a few days.` });
-    (S.toasts = S.toasts || []).push(`${L.bizKind(u.biz)} space ready`);
+    u.biz = emptySpace(S); u.cond = 100; u.problems = [];
+    L.mail(S, { cat: 'building', from: 'Builders', subject: `Business space ready`, body: `The business space in unit ${i + 1} is finished. Advertise it to find a business to rent it.` });
+    (S.toasts = S.toasts || []).push('Business space ready');
     if (L.xp) L.xp(S, 40, 'business');
   }
-  // the owner arrives a few days after the space is ready, or after you look for a new one
-  function ownerArrives(S, i) {
-    const u = S.building.units[i]; const b = u.biz;
-    const p = L.makePerson(S.country, { age: ri(26, 62) }); p.job = 'bizowner'; p.status = 'owner'; p.unit = -1; p.biz = i; p.moveIn = S.day; p.landMood = 4;
-    if (b.t === 'bar' && !p.traits.includes('night_owl') && R() < .6) p.traits[p.traits.length - 1] = 'night_owl';
-    if (b.t === 'cafe' && !p.traits.includes('social') && R() < .5) p.traits[p.traits.length - 1] = 'social';
-    p.known = [p.traits[0]]; p.happy = 65; S.pool.push(p);
-    b.owner = p.id; b.wait = null; b.h = clamp(55 + (L.BIZ[b.t].area[S.building.area] || 0) * .5 + ri(-5, 5), 30, 80); b.since = S.day; b.low = 0;
-    b.rent = Math.round(base(S, u) * L.BIZ[b.t].fixed / 10) * 10;
-    p.hist.push({ d: S.day, t: `Opened ${L.bizName(b)}` });
-    L.mail(S, { cat: 'building', from: p.first + ' ' + p.last, ref: p.id, subject: `${L.bizName(b)} is open!`, body: `Hello! I'm ${p.first}, and ${L.bizName(b)} opened its doors today in unit ${i + 1}. Rent is ${L.fmt(S, b.rent)} a month plus ${Math.round(L.BIZ_SHARE * 100)}% of sales. Do drop by!` });
-    (S.toasts = S.toasts || []).push(`${L.bizName(b)} is open!`);
-    L.note(S, `${p.first} opened ${L.bizName(b)} in unit ${i + 1}.`, 'good');
-    L.xp && L.xp(S, 30, 'business');
-  }
+
+  // ---------- pitches: renters send a business plan, you choose ----------
   L.BIZ_SHARE = .08;
-  L.findOwner = function (S, i) { const b = S.building.units[i].biz; if (!b || b.owner || b.wait) return 'Not possible'; const c = 300; if (S.cash < c) return 'Not enough savings'; S.cash -= c; S.ledger.notices += c; b.wait = S.day + ri(3, 7); return null; };
-  L.FIND_OWNER_COST = 300;
+  L.BIZ_AD_COST = 300;
+  const SKILL_LINE = {
+    hi: ['I have run a {k} for twelve years and know the trade inside out.', 'This will be my second {k}; the first one is still going strong across town.', 'I trained in the best {k} in the city and I\'m ready to run my own.'],
+    mid: ['I have worked in a {k} for a few years and now I want my own.', 'I\'ve saved up for this for a long time.', 'My partner does the books, I do the rest.'],
+    lo: ['This is my first business ever, but I have a lot of passion!', 'I don\'t have much experience, but I learn fast.', 'My friends say my {k} idea is brilliant.']
+  };
+  const IDEA = {
+    cafe: ['a cosy café with homemade cakes', 'a little espresso bar for busy mornings', 'a café with big tables for people who work on laptops'],
+    bakery: ['a sourdough bakery', 'a bakery with cinnamon buns every morning', 'a small bakery with bread from old family recipes'],
+    bar: ['a cocktail bar with low lights', 'a wine bar with small plates', 'a neighbourhood bar with a quiz night'],
+    pub: ['a proper pub with ale on tap', 'a pub with live music on Fridays', 'a cosy pub with a big fireplace'],
+    shop: ['a corner shop that is open late', 'a grocery with fresh fruit', 'a little shop with a bit of everything'],
+    kiosk: ['a kiosk with sweets, papers and coffee to go', 'a snack kiosk for the neighbourhood'],
+    salon: ['a hair salon', 'a barber shop with old leather chairs', 'a nail and beauty studio'],
+    gym: ['a small gym with early classes', 'a boxing and fitness studio', 'a yoga studio'],
+    office: ['a design studio for my small team', 'an office for my architecture firm', 'a quiet office for my accounting business']
+  };
+  // the person behind the pitch is kept out of the applicant pool until you decide
+  L.makePitch = function (S, i, t, v) {
+    const u = S.building.units[i]; const types = Object.keys(L.BIZ).filter(k => L.bizUnlocked(S, k)); t = t || pick(types); const T = L.BIZ[t]; v = v || pick(Object.keys(T.vars));
+    const p = L.makePerson(S.country, { age: ri(26, 62) }); p.job = 'bizowner'; p.status = 'pitch'; p.unit = -1;
+    if (t === 'bar' && !p.traits.includes('night_owl') && R() < .6) p.traits[p.traits.length - 1] = 'night_owl';
+    if (t === 'cafe' && !p.traits.includes('social') && R() < .5) p.traits[p.traits.length - 1] = 'social';
+    p.known = [p.traits[0]]; S.pool.push(p);
+    const skill = ri(-8, 10); const rent = Math.round(base(S, u) * T.fixed * (.85 + R() * .3) * (1 + skill / 100) / 10) * 10; const share = ri(5, 10) / 100;
+    const k = T.vars[v].toLowerCase(); const V = L.VOICES[R() < .5 ? 'plain' : 'formal'];
+    const lines = [pick(V.hi), `I'm ${p.first} ${p.last} and I'd love to open ${pick(IDEA[v])} in your building. I'll call it ${pick(NAMES[v])}.`];
+    const sk = skill >= 4 ? 'hi' : skill >= -2 ? 'mid' : 'lo'; lines.push(pick(SKILL_LINE[sk]).replace('{k}', k));
+    p.traits.slice(1).forEach(tr => { if (R() < .55 && L.HINTS[tr]) lines.push(pick(L.HINTS[tr])); });
+    lines.push(`I can offer ${L.fmt(S, rent)} a month plus ${Math.round(share * 100)}% of sales.`); lines.push(pick(V.bye) + '\n' + p.first);
+    const name = lines[1].match(/call it (.*)\.$/)[1];
+    return { id: p.id, t, v, name, rent, share, skill, letter: lines.join('\n'), day: S.day };
+  };
+  L.advertiseSpace = function (S, i) {
+    const b = S.building.units[i].biz; if (!b || b.owner || b.ad) return 'Not possible'; const c = Math.round(L.BIZ_AD_COST * (L.sk ? 1 - .15 * L.sk(S, 'adsavvy') : 1)); if (S.cash < c) return 'Not enough savings';
+    S.cash -= c; S.ledger.notices += c; const n = ri(3, 4); b.ad = { arrivals: Array.from({ length: n }, (_, k) => S.day + 2 + k * ri(1, 3)).sort((a, z) => a - z), pitches: [] }; return null;
+  };
+  L.cancelPitches = function (S, i) { const b = S.building.units[i].biz; if (!b || !b.ad) return; b.ad.pitches.forEach(x => dropPitch(S, i, x)); b.ad = null; };
+  function dropPitch(S, i, x) { const q = L.person(S, x.id); if (q && q.status === 'pitch') S.pool = S.pool.filter(z => z !== q); L.removeMail(S, m => m.cat === 'applications' && m.ref === x.id); }
+  L.pitchOf = (S, i, id) => { const b = S.building.units[i].biz; return b && b.ad ? b.ad.pitches.find(x => x.id === id) : null; };
+  L.rejectPitch = function (S, i, id) { const b = S.building.units[i].biz; const x = L.pitchOf(S, i, id); if (!x) return; dropPitch(S, i, x); b.ad.pitches = b.ad.pitches.filter(z => z !== x); };
+  // one question before deciding; the answer shows something real about them
+  L.PITCH_Q = {
+    exp: { q: 'How much experience do you have?', a: (S, x, p) => x.skill >= 4 ? 'Years and years. I know exactly what I\'m doing.' : x.skill >= -2 ? 'Some. Enough to know it\'s hard work.' : 'Honestly? Not much. But I\'m very motivated!' },
+    hours: { q: 'Will it be noisy for the tenants?', a: (S, x, p) => x.t === 'bar' ? (p.traits.includes('party') || p.traits.includes('loud_music') ? 'It\'s a bar! There will be music. Lots of it.' : 'We close at one and keep the music down after ten.') : x.t === 'cafe' ? 'Only the coffee machine, and deliveries early in the morning.' : 'Not at all. Quiet as a library.' },
+    why: { q: 'Why this building?', a: (S, x, p) => { const hid = p.traits.filter(t => !p.known.includes(t)); if (hid.length) { L.reveal(S, p, hid[0], 'business pitch'); return `${pick(L.HINTS[hid[0]] || ['It just feels right.'])}`; } return 'It just feels right. Good street, good people.'; } }
+  };
+  L.askPitch = function (S, i, id, k) { const x = L.pitchOf(S, i, id); if (!x || x.asked) return null; const p = L.person(S, id); x.asked = k; x.answer = L.PITCH_Q[k].a(S, x, p); if (k === 'exp') x.skillKnown = 1; return x.answer; };
+  // haggle: ask for more fixed rent or a bigger share; they may agree, refuse, or walk away
+  L.counterPitch = function (S, i, id, kind) {
+    const x = L.pitchOf(S, i, id); if (!x || x.countered) return null; const p = L.person(S, id); x.countered = 1;
+    let ch = kind === 'rent10' ? .6 : kind === 'rent20' ? .3 : .5; ch += x.skill / 40; if (p.traits.includes('pinch')) ch -= .25; if (p.traits.includes('easygoing')) ch += .2; if (L.hasLT(S, 'charming')) ch += .1; if (L.sk) ch += .05 * L.sk(S, 'haggler');
+    if (R() < ch) { if (kind === 'share') x.share = Math.round((x.share + .02) * 100) / 100; else x.rent = Math.round(x.rent * (kind === 'rent20' ? 1.2 : 1.1) / 10) * 10; return { ok: true, text: `${p.first}: "Fair enough. Deal, if you'll have me."` }; }
+    if (R() < (kind === 'rent20' ? .5 : .25)) { L.rejectPitch(S, i, id); return { gone: true, text: `${p.first}: "Then I'll look elsewhere." They withdraw their pitch.` }; }
+    return { text: `${p.first}: "Sorry, that's as far as I can go."` };
+  };
+  L.acceptPitch = function (S, i, id) {
+    const u = S.building.units[i]; const b = u.biz; const x = L.pitchOf(S, i, id); if (!x) return 'Not possible'; const p = L.person(S, id);
+    b.ad.pitches.filter(z => z !== x).forEach(z => dropPitch(S, i, z)); L.removeMail(S, m => m.cat === 'applications' && m.ref === x.id); b.ad = null;
+    Object.assign(b, { t: x.t, v: x.v, name: x.name, owner: p.id, rent: x.rent, share: x.share, skill: x.skill, since: S.day, low: 0, help: null, patch: null, leaving: null, up: {} });
+    b.h = clamp(55 + (L.BIZ[x.t].area[S.building.area] || 0) * .5 + x.skill + ri(-4, 4), 25, 85);
+    p.status = 'owner'; p.biz = i; p.moveIn = S.day; p.landMood = 4; p.happy = 65; p.hist.push({ d: S.day, t: `Opened ${x.name}` });
+    L.note(S, `${p.first} opened ${x.name} in unit ${i + 1}.`, 'good'); (S.toasts = S.toasts || []).push(`${x.name} is open!`);
+    L.xp && L.xp(S, 30, 'business'); return null;
+  };
+  function pitchDay(S, i) {
+    const b = S.building.units[i].biz; const ad = b.ad; if (!ad) return;
+    while (ad.arrivals.length && ad.arrivals[0] <= S.day) { ad.arrivals.shift(); const ty = Object.keys(L.BIZ).filter(k => L.bizUnlocked(S, k)); const fresh = ty.filter(k => !ad.pitches.some(z => z.t === k)); const x = L.makePitch(S, i, R() < .8 && fresh.length ? pick(fresh) : null); ad.pitches.push(x); const p = L.person(S, x.id); L.mail(S, { cat: 'applications', from: p.first + ' ' + p.last, subject: `Business plan: ${x.name}`, body: x.letter, unit: i, ref: p.id }); }
+    // pitches you leave too long find another place
+    ad.pitches.slice().forEach(x => { if (S.day - x.day > 25) { L.rejectPitch(S, i, x.id); } });
+  }
+
 
   // the owner leaves and the space stands empty
   L.bizClose = function (S, i, why) {
     const u = S.building.units[i]; const b = u.biz; const p = L.bizOwner(S, u); if (!b) return;
     if (p) { p.status = 'free'; p.unit = -1; p.biz = null; p.hist.push({ d: S.day, t: 'Closed their business' }); p.mem.bizGone = 1; }
     (b.hist = b.hist || []).push({ d: S.day, n: L.bizName(b), who: p ? p.first : '' });
-    b.owner = null; b.wait = null; b.help = null; b.patch = null; b.mk = null; b.low = 0; b.h = 50; b.leaving = null;
+    b.owner = null; b.help = null; b.patch = null; b.mk = null; b.low = 0; b.h = 50; b.leaving = null; b.t = null; b.v = null; b.name = null; b.up = {}; b.upW = null; b.ad = null;
     L.removeMail(S, m => m.act && m.bu === i);
-    if (why !== 'quiet') { L.mail(S, { cat: 'building', from: p ? p.first + ' ' + p.last : 'Building', subject: `${L.bizName(b)} has closed`, body: why || `${L.bizName(b)} has closed its doors. The space in unit ${i + 1} is empty. Open it to find a new owner, change the type, or turn it back into an apartment.` }); (S.toasts = S.toasts || []).push(`${L.bizName(b)} has closed`); }
+    if (why !== 'quiet') { L.mail(S, { cat: 'building', from: p ? p.first + ' ' + p.last : 'Building', subject: `${L.bizName(b)} has closed`, body: why || `${L.bizName(b)} has closed its doors. The space in unit ${i + 1} is empty. Open it to advertise for a new business, or turn it back into an apartment.` }); (S.toasts = S.toasts || []).push(`${L.bizName(b)} has closed`); }
   };
   // ask the owner to leave: they go at the end of next month and are not pleased
   L.bizEvict = function (S, i) { const u = S.building.units[i]; const b = u.biz; const p = L.bizOwner(S, u); if (!b || !p || b.leaving) return; b.leaving = S.day + 30; p.landMood = (p.landMood || 0) - 15; S.rep = clamp(Math.round((S.rep - .1) * 10) / 10, 1, 5); };
@@ -134,7 +188,7 @@
     Object.keys(b.up || {}).forEach(k => { const d = L.BIZ_UP[k]; if (d && d.sales) mult *= 1 + d.sales * (d.summer ? (sea === 'summer' ? 2 : sea === 'winter' ? .3 : 1) : 1) / 100; });
     return Math.round(base(S, u) * T.sales * mult / 10) * 10;
   };
-  L.bizIncome = function (S, i) { const b = S.building.units[i].biz; if (!b || !b.owner) return 0; const cut = b.help && b.help.until > S.day && b.help.k === 'cut' ? .7 : 1; return Math.round(b.rent * cut + L.bizSales(S, i) * L.BIZ_SHARE); };
+  L.bizIncome = function (S, i) { const b = S.building.units[i].biz; if (!b || !b.owner) return 0; const cut = b.help && b.help.until > S.day && b.help.k === 'cut' ? .7 : 1; return Math.round(b.rent * cut + L.bizSales(S, i) * (b.share || L.BIZ_SHARE)); };
 
   // health drifts toward a target set by the area, season, owner mood, upgrades, your help and bad patches
   L.bizTarget = function (S, i) {
@@ -142,6 +196,7 @@
     let t = 47 + (T.area[S.building.area] || 0) + (sea && T.season[sea] || 0) + (p ? (p.happy - 55) / 4 : 0) + ((S.rep || 3) - 3) * 4;
     Object.keys(b.up || {}).forEach(k => { const d = L.BIZ_UP[k]; if (d && d.health) t += d.health; });
     if (p) { if (has(p, 'neat')) t += 3; if (has(p, 'messy')) t -= 3; if (has(p, 'social')) t += 3; if (has(p, 'forgetful')) t -= 2; }
+    t += (b.skill || 0) * .6;
     if (b.help && b.help.until > S.day) t += 12;
     if (b.patch && b.patch.until > S.day) t -= b.patch.amt;
     if (b.buzz && b.buzz > S.day) t += 10;
@@ -156,7 +211,7 @@
       if (u.bizConv && u.bizConv.until <= S.day) finishConvert(S, i);
       const b = u.biz; if (!b) return;
       if (b.upW && b.upW.until <= S.day) finishBizUp(S, i);
-      if (!b.owner) { if (b.wait && b.wait <= S.day) ownerArrives(S, i); return; }
+      if (!b.owner) { pitchDay(S, i); return; }
       const p = L.bizOwner(S, u); if (!p) { b.owner = null; return; }
       if (b.leaving && b.leaving <= S.day) { L.bizClose(S, i, `${p.first} has packed up ${L.bizName(b)} and moved out, as you asked. The space in unit ${i + 1} is empty.`); return; }
       const T = L.BIZ[b.t];

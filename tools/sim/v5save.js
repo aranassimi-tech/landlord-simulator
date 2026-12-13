@@ -10,7 +10,8 @@ const answer=()=>{ let g=0; while(S.events.length && g++<30){ const e=S.events.s
 for(let d=0; d<130; d++){
   S.building.units.forEach((u,i)=>{ if(u.biz||u.bizConv||(i===2&&d>=40)||(i===0&&d>=100)) return; if(!u.tenant&&!u.notice&&u.cleanUntil<=S.day&&S.livesIn!==i) L.postNotice(S,i,'standard'); if(u.notice&&!u.notice.arrivals.length&&u.notice.apps.length){ const a=u.notice.apps[0]; L.acceptApplicant(S,i,a.id,12,{}); } u.problems.forEach((p,pi)=>{ if(!p.fix) try{ L.repair(S,i,pi,'fast'); }catch(x){} }); });
   if(d===40){ const u=S.building.units[2]; if(u.tenant) L.moveOut(S,2,'moved away'); (u.co||[]).slice().forEach(()=>{}); if(u.notice) L.cancelNotice(S,2); u.cleanUntil=-1; }
-  if(d===42){ S.cash+=20000; const e=L.startConvert(S,2,'cafe','bakery'); if(e) throw new Error('convert: '+e); }
+  if(d===42){ S.cash+=20000; const e=L.startConvert(S,2); if(e) throw new Error('convert: '+e); }
+  if(d>42 && S.building.units[2].biz && !S.building.units[2].biz.owner){ const b=S.building.units[2].biz; if(!b.ad) L.advertiseSpace(S,2); if(b.ad && !b.ad.arrivals.length && !b.owner){ b.ad.pitches.slice().forEach(x=>L.rejectPitch(S,2,x.id)); const x=L.makePitch(S,2,'cafe','bakery'); b.ad.pitches.push(x); L.acceptPitch(S,2,x.id); } }
   if(d===100){ const u=S.building.units[0]; if(u.notice) L.cancelNotice(S,0); if(u.tenant) L.moveOut(S,0,'bought a house'); }
   if(d>=100){ const u=S.building.units[0]; if(u.notice) L.cancelNotice(S,0); }
   L.tick(S); answer();

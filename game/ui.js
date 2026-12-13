@@ -777,7 +777,7 @@ function purgeNotes() { const S = app.S; if (!S || !app.noteSeen || !app.noteSee
 function shClose() { purgeNotes(); app.sheetKey = null; $('#sheet').classList.remove('on'); app.sel = -1; app.sheetLive = null; document.querySelectorAll('#bbar button').forEach(b => b.classList.remove('cur')); }
 function openSheet(kind, arg) {
   if (kind !== 'inbox' || app.inboxMode !== 'notes') purgeNotes();
-  setTimeout(() => { const S2 = app.S; if (!S2) return; const k2 = kind === 'money' && app.monTab === 'prov' ? 'prov' : kind === 'tenants' && app.tenTab === 'rel' ? 'rel' : kind === 'apt' ? (S2.building.units[arg].biz ? (S2.building.units[arg].biz.owner ? 'biz' : null) : S2.building.units[arg].bizConv ? null : !L.tenantOf(S2, S2.building.units[arg]) && S2.hints.t_apt_empty && $('.bizopt') ? 'biz_open' : L.tenantOf(S2, S2.building.units[arg]) ? ['apt_tenant', $('.dreamc') && 'dream', $('.kidrow') && 'kids'].find(t => t && !S2.hints['t_' + t]) || 'apt_tenant' : 'apt_empty') : kind === 'building' && S2.hints.t_building && S2.insp ? 'insp_tile' : kind; if (TOURS[k2] && $('#sheet').classList.contains('on') && !modalOpen()) tour(k2); }, 350);
+  setTimeout(() => { const S2 = app.S; if (!S2) return; const k2 = kind === 'money' && app.monTab === 'prov' ? 'prov' : kind === 'tenants' && app.tenTab === 'rel' ? 'rel' : kind === 'apt' ? (S2.building.units[arg].biz ? (S2.building.units[arg].biz.owner ? 'biz' : S2.building.units[arg].biz.ad && $('.pitches') ? 'biz_pitch' : null) : S2.building.units[arg].bizConv ? null : !L.tenantOf(S2, S2.building.units[arg]) && S2.hints.t_apt_empty && $('.bizopt') ? 'biz_open' : L.tenantOf(S2, S2.building.units[arg]) ? ['apt_tenant', $('.dreamc') && 'dream', $('.kidrow') && 'kids'].find(t => t && !S2.hints['t_' + t]) || 'apt_tenant' : 'apt_empty') : kind === 'building' && S2.hints.t_building && S2.insp ? 'insp_tile' : kind; if (TOURS[k2] && $('#sheet').classList.contains('on') && !modalOpen()) tour(k2); }, 350);
   if (kind === 'prov') { app.monTab = 'prov'; kind = 'money'; }
   const el = $('#sheet'); const key = kind + ':' + (arg == null ? '' : arg); if (!el.classList.contains('on') || app.sheetKey !== key) { el.classList.add('anim'); clearTimeout(app.animT); app.animT = setTimeout(() => el.classList.remove('anim'), 450); } if (app.sheetKey !== key) el.scrollTop = 0; app.sheetKey = key; el.classList.add('on'); app.sheetLive = null;
   document.querySelectorAll('#bbar button').forEach(b => b.classList.toggle('cur', b.dataset.s === ({ loan: 'money', costs: 'money', flow: 'money', worth: 'money', reviews: 'money', cond: 'building', home: 'building' }[kind] || kind)));
@@ -793,7 +793,7 @@ function openSheet(kind, arg) {
     <div class="list aptlist" style="margin-top:12px">${B.units.map((u, i) => { const occ = L.occupants ? L.occupants(S, u) : [L.tenantOf(S, u)].filter(Boolean); const me = S.livesIn === i;
       const names = (occ.length ? (occ.length <= 2 ? occ.map(q => esc(q.first)).join(' & ') : `${esc(occ[0].first)} +${occ.length - 1}`) : me ? 'You' : `<span class="mute">${u.notice ? 'Advertised' : 'Empty'}</span>`) + (occ.length && L.kidsOf && L.kidsOf(u).length ? ` <span class="kidn">+${L.kidsOf(u).length} kid${L.kidsOf(u).length > 1 ? 's' : ''}</span>` : '');
       const hp = occ.length ? occ.reduce((a, q) => a + q.happy, 0) / occ.length : null; const work = L.unitWork && L.unitWork(S, i);
-      if (u.biz || u.bizConv) { const bo = L.bizOwner(S, u); const T = L.BIZ[u.biz ? u.biz.t : u.bizConv.to]; return `<button class="li apt" data-a="${i}"><span class="num">${i + 1}</span><span class="avs">${bo ? pt(bo.avatar, 2) : `<span class="empty">${ic(T ? T.icon : 'home')}</span>`}</span><span class="grow"><b>${u.bizConv ? `<span class="mute">${ic('wrench', 'in')} ${T ? T.vars[u.bizConv.v] : 'Apartment'}</span>` : bo ? esc(L.bizName(u.biz)) : `<span class="mute">${u.biz.wait ? 'Opening soon' : 'Empty shop'}</span>`}</b><br><span class="mute small">${T ? (u.biz ? L.bizKind(u.biz) : T.name) : ''}${bo ? ' · ' + L.fmt(S, L.bizIncome(S, i)) : ''}</span></span>${bo ? face(u.biz.h) : ''}</button>`; }
+      if (u.biz || u.bizConv) { const bo = L.bizOwner(S, u); const T = L.BIZ[u.biz ? u.biz.t : null]; return `<button class="li apt" data-a="${i}"><span class="num">${i + 1}</span><span class="avs">${bo ? pt(bo.avatar, 2) : `<span class="empty">${ic(T ? T.icon : 'store')}</span>`}</span><span class="grow"><b>${u.bizConv ? `<span class="mute">${ic('wrench', 'in')} ${u.bizConv.to === 'apt' ? 'Apartment' : 'Business space'}</span>` : bo ? esc(L.bizName(u.biz)) : `<span class="mute">${u.biz.ad ? 'Advertised' : 'Empty space'}</span>`}</b><br><span class="mute small">${T ? (u.biz ? L.bizKind(u.biz) : T.name) : ''}${bo ? ' · ' + L.fmt(S, L.bizIncome(S, i)) : ''}</span></span>${bo ? face(u.biz.h) : ''}</button>`; }
       return `<button class="li apt" data-a="${i}"><span class="num">${i + 1}</span><span class="avs">${occ.length ? occ.slice(0, 3).map(q => pt(q.avatar, 2)).join('') : me ? pt(S.landlord.avatar, 2) : `<span class="empty">${ic(u.notice ? 'mega' : 'door')}</span>`}</span><span class="grow"><b>${names}</b><br><span class="mute small">${L.SIZES[u.size].name}${occ.length ? ' · ' + L.fmt(S, u.tenantRent) : ''}</span></span>${u.problems.some(x => !x.fix) ? `<span class="warn">${ic('wrench')}</span>` : ''}${work ? `<span class="mute">${ic('gear')}</span>` : ''}${hp != null ? face(hp) : ''}</button>`; }).join('')}</div>
     `);
     el.querySelectorAll('[data-a]').forEach(b => b.onclick = () => openApt(+b.dataset.a));
@@ -1072,10 +1072,12 @@ function mailView(id) {
   const wait = (S.waiting || []).find(w => w.mailId === m.id);
   if (wait) h += `<p><button class="pri" id="mAns">${ic('mail')} Answer</button> <span class="mute small">Unanswered by ${L.dateStr(wait.due)} counts as a no</span></p>`;
   if (pending) h += `<div class="row" style="margin-top:8px"><button class="pri grow" id="mAcc">${ic('check')} Accept</button><button id="mRej" class="ghost grow">${ic('x')} No</button></div>${ap.asked ? (ap.answer ? '' : '<p class="mute small">You asked a question — the answer arrives tomorrow.</p>') : `<p style="margin:8px 0 0"><button class="ghost" id="mAsk">${ic('q')} Ask a question</button></p>`}`;
+  else if (q && u && u.biz && L.pitchOf(S, m.unit, q.id)) h += `<p><button class="pri" id="mPitch">${ic('store')} Open the business space</button></p>`;
   else if (q && m.cat === 'applications') h += `<p class="mute">${q.status === 'tenant' && q.unit === m.unit ? 'They live here now.' : 'This application is closed.'}</p>`;
   mount(el, h);
   el.querySelector('#shX').onclick = shClose;
   el.querySelector('#mBack').onclick = () => openSheet('inbox');
+  if (el.querySelector('#mPitch')) el.querySelector('#mPitch').onclick = () => { app.openPitch = q.id; openApt(m.unit); };
   if (wait) el.querySelector('#mAns').onclick = () => { S.waiting = S.waiting.filter(w => w !== wait); shClose(); showEvent(wait); };
   if (pending) {
     el.querySelector('#mAcc').onclick = () => signLease(S, m.unit, q, () => { toast('New tenant moving in!'); mailView(id); pump(); });
@@ -1129,7 +1131,7 @@ function aptSheet(i) {
     else if (!u.notice) {
       h += `<div class="lbl">${ic('mega', 'in')} Advertise</div><div class="seg">${Object.entries(L.NOTICES).map(([k, n]) => `<button data-n="${k}" class="${app.adPick === k + ':' + i ? 'picked' : ''}" ${S.cash < n.cost ? 'disabled' : ''} aria-label="${n.name} advert"><span class="env">${ic('mail')}${n.n[0]}–${n.n[1]}</span><b>${L.fmt(S, n.cost)}</b><small>${n.name}</small></button>`).join('')}</div>${(pk => pk ? `<button class="pri" id="adSend" style="width:100%;margin-top:10px">${ic('mega')} Post ${L.NOTICES[pk].name.toLowerCase()} advert · ${L.fmt(S, L.NOTICES[pk].cost)} at ${L.fmt(S, u.setRent)}/month</button>` : ``)(app.adPick && app.adPick.endsWith(':' + i) ? app.adPick.split(':')[0] : null)}
       ${S.livesIn < 0 ? `<p><button id="aHome" class="ghost">${ic('key')} Move in yourself</button></p>` : ''}`;
-      if (L.BIZ && L.isGround(S, i) && L.prog(S).lvl >= L.bizLevel()) h += `<div class="lbl bizopt">${ic('store', 'in')} Open a business</div>${bizTypeBtns(S, i)}`;
+      if (L.BIZ && L.isGround(S, i) && L.prog(S).lvl >= L.bizLevel()) { const cs = L.convertState(S, i); h += `<div class="lbl bizopt">${ic('store', 'in')} Business</div><div class="ups bizt"><button class="upb ${cs.ok ? '' : 'cool'}" id="aConv">${ic('store')}<span><b>Make it a business space</b><small>${cs.ok ? L.fmt(S, cs.cost) + ' · ' + cs.days + ' d' : cs.why || ''}</small></span></button></div>`; }
     } else {
       const apps = u.notice.apps; const open = app.openApp;
       h += `<div class="lbl">${ic('mail', 'in')} ${apps.length}${u.notice.arrivals.length ? ` <span class="small">· ${ic('clock', 'in')} ${u.notice.arrivals.length} on the way</span>` : ''}</div>`;
@@ -1152,7 +1154,7 @@ function aptSheet(i) {
   el.querySelectorAll('[data-act]').forEach(b => b.onclick = () => runAction(S, p, b.dataset.act, again));
   el.querySelectorAll('[data-uup]').forEach(b => b.onclick = () => askUpgrade(S, b.dataset.uup, i, again));
   el.querySelectorAll('[data-hh]').forEach(b => b.onclick = () => { app.aptPid = b.dataset.hh; aptSheet(i); });
-  el.querySelectorAll('[data-bt]').forEach(b => b.onclick = () => askConvert(S, i, b.dataset.bt, 'convert', again));
+  if (el.querySelector('#aConv')) el.querySelector('#aConv').onclick = () => askConvert(S, i, again);
   if (!head) { ['#aNotice', '#aKick'].forEach(sel => { const x = el.querySelector(sel); if (x) x.remove(); }); }
   el.querySelectorAll('[data-nb]').forEach(b => b.onclick = () => openApt(+b.dataset.nb));
   el.querySelectorAll('[data-op]').forEach(b => b.onclick = () => { app.openApp = app.openApp === b.dataset.op ? null : b.dataset.op; again(); });
@@ -1173,51 +1175,54 @@ function aptSheet(i) {
   if (!p && !S.hints.apps && u.notice && u.notice.apps.length) { hint('apps', 'Choosing tenants', 'Tap a letter to read it. You only see age, job and looks — the words and the picture hint at the rest. You can ask each applicant one question.'); pump(); }
 }
 // ---------- V5: businesses ----------
-function bizTypeBtns(S, i, mode) {
-  return `<div class="ups bizt">${Object.keys(L.BIZ).map(t => { const T = L.BIZ[t]; const st = mode === 'refit' ? L.refitState(S, i, t) : L.convertState(S, i, t); const sub = st.locked ? st.why : `${L.fmt(S, st.cost)} · ${st.days} d`;
-    return `<button class="upb ${st.ok ? '' : 'cool'}" data-bt="${t}" style="--bc:${T.col}">${ic(T.icon)}<span><b>${Object.values(T.vars).join(' · ')}</b><small>${sub}</small></span></button>`; }).join('')}</div>`;
-}
-function askConvert(S, i, t, mode, done) {
-  const T = L.BIZ[t]; const st = mode === 'refit' ? L.refitState(S, i, t) : L.convertState(S, i, t); if (!st.ok) return toast(st.why || 'Not possible right now');
-  const u = S.building.units[i]; const rent = Math.round((u.baseRent != null ? u.baseRent : u.rent) * T.fixed / 10) * 10; let v = Object.keys(T.vars)[0];
-  const draw = () => modal(`<div class="evh" style="--c:${T.col}"><span class="evi">${ic(T.icon)}</span></div><h2>${T.vars[v]} · unit ${i + 1}</h2>
-    <div class="segc" id="bVar">${Object.entries(T.vars).map(([k, n]) => `<button data-v="${k}" class="${k === v ? 'on' : ''}">${n}</button>`).join('')}</div>
-    <p>${esc(T.desc)}</p>
-    <div class="kv">${tile('coins', L.fmt(S, st.cost), 'Shop fitting')}${tile('clock', st.days + ' days', 'Work time')}${tile('bank', L.fmt(S, rent), 'Fixed rent')}${tile('chart', '+' + Math.round(L.BIZ_SHARE * 100) + '%', 'Of sales')}</div>
+function askConvert(S, i, done) {
+  const st = L.convertState(S, i); if (!st.ok) return toast(st.why || 'Not possible right now');
+  modal(`<div class="evh" style="--c:var(--acc)"><span class="evi">${ic('store')}</span></div><h2>Business space · unit ${i + 1}</h2>
+    <div class="kv">${tile('coins', L.fmt(S, st.cost), 'Shop fitting')}${tile('clock', st.days + ' days', 'Work time')}</div>
     <div class="ch"><button class="pri" id="uGo">${ic('store')} Start the work</button><button class="ghost" id="uNo">Not now</button></div>`, b => {
-    b.querySelectorAll('[data-v]').forEach(x => x.onclick = () => { v = x.dataset.v; draw(); });
     b.querySelector('#uNo').onclick = closeModal;
-    b.querySelector('#uGo').onclick = () => { const err = mode === 'refit' ? L.startRefit(S, i, t, v) : L.startConvert(S, i, t, v); closeModal(); if (err) toast(err); else { toast('Builders booked'); snd('coin'); } if (done) done(); };
+    b.querySelector('#uGo').onclick = () => { const err = L.startConvert(S, i); closeModal(); if (err) toast(err); else { toast('Builders booked'); snd('coin'); } if (done) done(); };
   });
-  draw();
+}
+function pitchCard(S, i, x, open) {
+  const q = L.person(S, x.id); const T = L.BIZ[x.t]; const pct = Math.round(x.share * 100);
+  return `<div class="li col ${open ? 'open' : ''}"><button class="appbtn" data-pp="${x.id}"><span class="plogo" style="--bc:${T.col}">${ic(T.icon)}</span><span class="grow"><b>${esc(x.name)}</b><br><span class="mute small">${esc(T.vars[x.v])} · ${esc(q.first)}, ${q.age}</span></span><span class="pillsm">${L.fmt(S, x.rent)} +${pct}%</span></button>
+  ${open ? `<div class="who" style="margin-top:8px">${pt(q.avatar, 3)}<div class="grow"><b>${esc(q.first)} ${esc(q.last)}</b><br><span class="small">${traitChips(q)}</span></div></div><div class="letter">${esc(x.letter)}</div>
+  ${x.asked ? `<p class="small"><b>${esc(L.PITCH_Q[x.asked].q)}</b><br>"${esc(x.answer)}"</p>` : ''}
+  <div class="pills"><span title="Fixed rent">${ic('bank')} ${L.fmt(S, x.rent)}</span><span title="Share of sales">${ic('chart')} +${pct}%</span></div>
+  <div class="row" style="margin-top:8px"><button class="pri grow" data-pacc="${x.id}">${ic('check')} Accept</button><button class="ghost grow" data-prej="${x.id}">${ic('x')} No</button></div>
+  <div class="row" style="margin-top:8px">${x.asked ? '' : `<button class="ghost grow" data-pask="${x.id}">${ic('q')} Ask</button>`}${x.countered ? '' : `<button class="ghost grow" data-pctr="${x.id}">${ic('coins')} Counter</button>`}</div>` : ''}</div>`;
 }
 function hbar(h) { const c = h >= 60 ? 'var(--good)' : h >= 35 ? '#e8a010' : 'var(--bad)'; return `<span class="hbar"><i style="width:${Math.round(h)}%;background:${c}"></i></span>`; }
 function bizSheet(i) {
   const el = $('#sheet'); const S = app.S; const u = S.building.units[i]; const b = u.biz; const cv = u.bizConv; let h;
   if (cv) {
-    const T = cv.to === 'apt' ? null : L.BIZ[cv.to]; const prog = Math.round(Math.min(1, (S.day - cv.start) / Math.max(1, cv.until - cv.start)) * 100);
-    h = shHead(T ? T.vars[cv.v] : 'Apartment ' + (i + 1), 'Unit ' + (i + 1), T ? T.icon : 'home') + `<div class="bizc"><span class="di" style="--bc:${T ? T.col : '#8a8098'}">${ic('wrench')}</span><span class="grow"><b>${cv.to === 'apt' ? 'Becoming a home' : cv.refit ? 'Refitting' : 'Shop fitting'}</b>${hbar(prog)}</span><b class="small">${L.dateStr(cv.until)}</b></div>`;
+    const T = cv.to === 'apt' ? null : { icon: 'store', col: '#ff9a3c', vars: { x: 'Business space' } }; cv.v = 'x'; const prog = Math.round(Math.min(1, (S.day - cv.start) / Math.max(1, cv.until - cv.start)) * 100);
+    h = shHead(T ? T.vars[cv.v] : 'Apartment ' + (i + 1), 'Unit ' + (i + 1), T ? T.icon : 'home') + `<div class="bizc"><span class="di" style="--bc:${T ? T.col : '#8a8098'}">${ic('wrench')}</span><span class="grow"><b>${cv.to === 'apt' ? 'Becoming a home' : 'Shop fitting'}</b>${hbar(prog)}</span><b class="small">${L.dateStr(cv.until)}</b></div>`;
   } else {
-    const T = L.BIZ[b.t]; const p = L.bizOwner(S, u);
-    h = shHead(p ? L.bizName(b) : L.bizKind(b), L.bizKind(b) + ' · unit ' + (i + 1), T.icon);
+    const T = L.BIZ[b.t] || { icon: 'store', col: '#8a8098', open: [0, 0] }; const p = L.bizOwner(S, u);
+    h = shHead(p ? L.bizName(b) : 'Business space', p ? L.bizKind(b) + ' · unit ' + (i + 1) : 'Unit ' + (i + 1), T.icon);
     if (p) {
       const help = b.help && b.help.until > S.day; const inc = L.bizIncome(S, i); const o = T.open;
       const fx = L.tenantsList(S).map(q => ({ q, v: L.bizMood(S, q.unit, q, i) })).filter(x => Math.abs(x.v) >= 2);
       h += `<div class="who">${pt(p.avatar, 4)}<div class="grow"><b class="px big">${esc(p.first)} ${esc(p.last)}</b><br><span class="mute">${p.age} · Owner</span>${b.leaving ? `<br><span class="bad small">Moving out ${L.dateStr(b.leaving)}</span>` : ''}</div><div class="mood">${face(p.happy, 40)}<b style="color:${moodCol(p.happy)}">${p.happy}</b></div></div>
       <div class="bizc"><span class="di" style="--bc:${T.col}">${ic(T.icon)}</span><span class="grow"><b>${b.h >= 70 ? 'Booming' : b.h >= 50 ? 'Doing fine' : b.h >= 35 ? 'Slow' : 'Struggling'}</b>${hbar(b.h)}</span><b class="dp">${Math.round(b.h)}</b></div>
-      <div class="pills"><span title="Fixed rent">${ic('bank')} ${L.fmt(S, Math.round(b.rent * (help && b.help.k === 'cut' ? .7 : 1)))}${help ? ' ' + ic('heart', 'in') : ''}</span><span title="Share of sales">${ic('chart')} +${L.fmt(S, Math.round(L.bizSales(S, i) * L.BIZ_SHARE))}</span><span title="Opening hours">${ic('clock')} ${o[0]}–${o[1] % 24}</span></div>
+      <div class="pills"><span title="Fixed rent">${ic('bank')} ${L.fmt(S, Math.round(b.rent * (help && b.help.k === 'cut' ? .7 : 1)))}${help ? ' ' + ic('heart', 'in') : ''}</span><span title="Share of sales">${ic('chart')} +${L.fmt(S, Math.round(L.bizSales(S, i) * (b.share || L.BIZ_SHARE)))}</span><span title="Opening hours">${ic('clock')} ${o[0]}–${o[1] % 24}</span></div>
       ${b.paid ? `<p class="small mute" style="margin:6px 0 0">${ic('coins', 'in')} ${L.fmt(S, b.paid)} last month</p>` : ''}
       ${fx.length ? `<div class="lbl">${ic('people', 'in')} Tenants</div><div class="nbs">${fx.map(x => `<button class="nbb" data-nb="${x.q.unit}" aria-label="${esc(x.q.first)}">${pt(x.q.avatar, 3)}<span class="nbic ${x.v > 0 ? 'good' : 'bad'}">${x.v > 0 ? ic('heart') : ic('bolt')}</span><b>${esc(x.q.first)}</b></button>`).join('')}</div>` : ''}
       <div class="lbl">${ic('puzzle', 'in')} Personality</div><div>${traitChips(p)}</div>
       <div class="lbl">${ic('people', 'in')} Interact</div><div class="acts">${L.ownerActions.map(k => { const a = L.ACTIONS[k]; const ok = L.actionReady(S, p, k); return `<button data-act="${k}" class="${ok ? '' : 'cool'}">${ic({ chat: 'q', gift: 'heart' }[k])}${a.label}${a.cost && ok ? `<small>${L.fmt(S, a.cost)}</small>` : ''}</button>`; }).join('')}</div>
-      <div class="lbl">${ic('wrench', 'in')} Upgrades${b.upW ? ` <span class="small">· ${esc(L.BIZ_UP[b.upW.k].name)} ready ${L.dateStr(b.upW.until)}</span>` : ''}</div><div class="ups">${L.BIZ_UPS[b.t].map(k => upBtn(L.BIZ_UP[k], L.bizUpState(S, i, k), L.bizUpCost(S, k, i), `data-bup2="${k}"`)).join('')}</div>
+      <div class="lbl">${ic('wrench', 'in')} Upgrades${b.upW ? ` <span class="small">· ${esc(L.BIZ_UP[b.upW.k].name)} ready ${L.dateStr(b.upW.until)}</span>` : ''}</div><div class="ups">${(L.BIZ_UPS[b.t] || []).map(k => upBtn(L.BIZ_UP[k], L.bizUpState(S, i, k), L.bizUpCost(S, k, i), `data-bup2="${k}"`)).join('')}</div>
       <details class="fold"><summary>${ic('book', 'in')} History</summary><div class="log">${p.hist.slice(-6).reverse().map(x => `<div><span class="mute">${L.dateStr(x.d)}</span> ${esc(x.t)}</div>`).join('')}${(b.hist || []).slice(-4).reverse().map(x => `<div><span class="mute">${L.dateStr(x.d)}</span> ${esc(x.n)} closed</div>`).join('')}</div>${b.leaving ? '' : `<div class="row" style="margin-top:10px"><button id="bEvict" class="ghost bad">${ic('door')} Ask them to leave</button></div>`}</details>`;
-    } else if (b.wait) {
-      h += `<div class="bizc"><span class="di" style="--bc:${T.col}">${ic('clock')}</span><span class="grow"><b>Owner on the way</b><br><span class="small mute">${L.dateStr(b.wait)}</span></span></div>`;
+    } else if (b.ad) {
+      const ad = b.ad; const open = app.openPitch;
+      h += `<div class="lbl pitches">${ic('mail', 'in')} ${ad.pitches.length}${ad.arrivals.length ? ` <span class="small">· ${ic('clock', 'in')} ${ad.arrivals.length} on the way</span>` : ''}</div><div class="list">${ad.pitches.map(x => pitchCard(S, i, x, open === x.id)).join('')}</div>`;
+      if (!ad.pitches.length && ad.arrivals.length) h += `<p class="empty-note">${ic('mail')}<br>Business plans are on their way</p>`;
+      if (!ad.pitches.length && !ad.arrivals.length) h += `<p class="mute">No plans left.</p>`;
+      h += `<p><button id="bCancel" class="ghost">${ic('x')} ${ad.pitches.length || ad.arrivals.length ? 'Cancel advert' : 'Close advert'}</button></p>`;
     } else {
       h += `<div class="bizc"><span class="di" style="--bc:#8a8098">${ic('door')}</span><span class="grow"><b>Empty</b>${(b.hist || []).length ? `<br><span class="small mute">${esc(b.hist[b.hist.length - 1].n)} closed ${L.dateStr(b.hist[b.hist.length - 1].d)}</span>` : ''}</span></div>
-      <p><button class="pri" id="bFind" style="width:100%" ${S.cash < L.FIND_OWNER_COST ? 'disabled' : ''}>${ic('mega')} Find a new owner · ${L.fmt(S, L.FIND_OWNER_COST)}</button></p>
-      <div class="lbl">${ic('store', 'in')} Change type</div>${bizTypeBtns(S, i, 'refit')}
+      <p><button class="pri" id="bAd" style="width:100%" ${S.cash < L.BIZ_AD_COST ? 'disabled' : ''}>${ic('mega')} Advertise the space · ${L.fmt(S, L.BIZ_AD_COST)}</button></p>
       <p><button class="ghost" id="bBack">${ic('home')} Make it a home again · ${L.fmt(S, L.uncovertCost(S, i))} · ${L.UNCONVERT_DAYS} d</button></p>`;
     }
   }
@@ -1228,11 +1233,16 @@ function bizSheet(i) {
   el.querySelectorAll('[data-nb]').forEach(x => x.onclick = () => openApt(+x.dataset.nb));
   el.querySelectorAll('[data-bup2]').forEach(x => x.onclick = () => { const k = x.dataset.bup2; const st = L.bizUpState(S, i, k); if (st.done) return toast(L.BIZ_UP[k].name + ' is already done'); if (!st.ok) return toast(st.why || 'Not possible right now'); const d = L.BIZ_UP[k];
     modal(`<div class="evh" style="--c:var(--acc)"><span class="evi">${ic(d.icon)}</span></div><h2>${d.name}</h2><div class="kv">${tile('coins', L.fmt(S, st.cost), 'Paid from savings')}${tile('clock', d.days + ' days', 'Work time')}${tile(d.quiet ? 'vol' : d.sales ? 'chart' : 'heart', d.quiet ? '−50%' : d.sales ? '+' + d.sales + '%' : '+' + d.health, d.quiet ? 'Noise' : d.sales ? 'Sales' + (d.summer ? ' (summer ×2)' : '') : 'Health')}</div><div class="ch"><button class="pri" id="uGo">Start the work</button><button class="ghost" id="uNo">Not now</button></div>`, m => { m.querySelector('#uNo').onclick = closeModal; m.querySelector('#uGo').onclick = () => { const e = L.startBizUp(S, i, k); closeModal(); if (e) toast(e); else { toast('Builders booked'); snd('coin'); } again(); }; }); });
-  el.querySelectorAll('[data-bt]').forEach(x => x.onclick = () => askConvert(S, i, x.dataset.bt, 'refit', again));
-  if (q('#bFind')) q('#bFind').onclick = () => { const e = L.findOwner(S, i); if (e) toast(e); else { snd('coin'); toast('Looking for an owner'); } again(); };
+  if (q('#bAd')) q('#bAd').onclick = () => { const e = L.advertiseSpace(S, i); if (e) toast(e); else { snd('coin'); toast('Advert posted'); } again(); };
+  if (q('#bCancel')) q('#bCancel').onclick = () => { L.cancelPitches(S, i); again(); };
+  el.querySelectorAll('[data-pp]').forEach(x => x.onclick = () => { app.openPitch = app.openPitch === x.dataset.pp ? null : x.dataset.pp; again(); });
+  el.querySelectorAll('[data-pacc]').forEach(x => x.onclick = () => { const pi = L.pitchOf(S, i, x.dataset.pacc); ask(`Rent to ${pi.name}?`, `${L.fmt(S, pi.rent)} a month plus ${Math.round(pi.share * 100)}% of sales.`, ['Sign', 'Cancel'], c => { closeModal(); if (c === 0) { const e = L.acceptPitch(S, i, pi.id); if (e) toast(e); else { snd('coin'); app.openPitch = null; } } again(); pump(); }); });
+  el.querySelectorAll('[data-prej]').forEach(x => x.onclick = () => { L.rejectPitch(S, i, x.dataset.prej); app.openPitch = null; again(); });
+  el.querySelectorAll('[data-pask]').forEach(x => x.onclick = () => { const ks = Object.keys(L.PITCH_Q); ask('Ask one question', '', ks.map(k => L.PITCH_Q[k].q).concat('Cancel'), c => { if (c < ks.length) { L.askPitch(S, i, x.dataset.pask, ks[c]); } closeModal(); again(); }); });
+  el.querySelectorAll('[data-pctr]').forEach(x => x.onclick = () => { const ks = ['rent10', 'rent20', 'share']; ask('Counter offer', '', ['10% more rent', '20% more rent', '2% more of sales', 'Cancel'], c => { if (c < 3) { const r = L.counterPitch(S, i, x.dataset.pctr, ks[c]); if (r) { if (r.gone) app.openPitch = null; result(r.text); } else closeModal(); } else closeModal(); again(); }); });
   if (q('#bBack')) q('#bBack').onclick = () => ask('Make it a home again?', `${L.fmt(S, L.uncovertCost(S, i))} · ${L.UNCONVERT_DAYS} days`, ['Start the work', 'Cancel'], c => { closeModal(); if (c === 0) { const e = L.startUnconvert(S, i); if (e) toast(e); else snd('coin'); } again(); });
   if (q('#bEvict')) q('#bEvict').onclick = () => ask('Ask them to leave?', `${p.first} packs up ${L.bizName(b)} within 30 days. They won't be happy, and your reputation takes a small hit.`, ['Ask them to leave', 'Cancel'], c => { if (c === 0) { L.bizEvict(S, i); result(`${p.first} will move out by ${L.dateStr(b.leaving)}.`); } else closeModal(); again(); });
-  const sig = () => JSON.stringify([!!u.bizConv, b && b.owner, b && b.wait, b && Math.round(b.h / 5), b && b.upW, p && p.happy, p && p.known.length]);
+  const sig = () => JSON.stringify([!!u.bizConv, b && b.owner, b && b.ad && b.ad.pitches.map(x => x.id + (x.answer || '')), b && b.ad && b.ad.arrivals.length, b && Math.round(b.h / 5), b && b.upW, p && p.happy, p && p.known.length]);
   const s0 = sig(); app.sheetLive = () => { if (sig() !== s0 && !modalOpen()) again(); };
 }
 function qaHtml(a) { if (!a.asked) return ''; if (!a.answer) return '<p class="mute small">You asked a question — the answer arrives tomorrow.</p>'; return `<div class="note small"><b>You:</b> ${esc(a.answer.q)}<br><b>Them:</b> ${esc(a.answer.a)}</div>`; }
@@ -1417,7 +1427,8 @@ const TOURS = {
   prov: [['.provlist .pcard', 'A provider contract', 'Who you use, what it costs and when the contract ends. Cheap is cheap for a reason; premium keeps tenants happier.'], ['[data-pv]', 'Compare offers', 'Pick a contract length, choose an offer and try to haggle the price down. Push too hard and they walk away.']],
   inbox: [['#sheet', 'Mailbox', 'Applications, tenant news and bills. Tap a letter to read it; applications let you accept, ask a question or say no.']],
   apt_empty: [['.stepper', 'Set the rent', 'Market rent is a good start. Lower rent brings more applicants; higher rent fewer.'], ['#sheet .seg', 'Advertise', 'Bigger adverts cost more but bring more letters. Letters arrive over a few days.'], ['.ups', 'Upgrades', 'An empty apartment is the perfect time for a new kitchen, bathroom or floors.']],
-  biz_open: [['.bizopt', 'Businesses', 'Ground-floor apartments can become a café, bar, shop or studio. An owner moves in and pays a fixed rent plus a share of their sales.'], ['.bizt', 'Pick a type', 'Each type earns differently and affects the tenants above in its own way.']],
+  biz_pitch: [['.pitches', 'Business plans', 'Each plan has a business idea, its owner and a rent offer: a fixed rent plus a share of sales. Read between the lines, ask one question, or haggle before you choose.']],
+  biz_open: [['.bizopt', 'Businesses', 'Ground-floor apartments can become a café, bar, shop or studio. A business pays a fixed rent plus a share of its sales.'], ['#aConv', 'A business space', 'Convert it first. Then advertise it: cafés, bars, shops and studios send business plans with their rent offer.']],
   biz: [['#sheet .who', 'The owner', 'Owners have moods and personalities, like tenants. Chat and gifts work on them too.'], ['.bizc', 'Business health', 'Good health means more customers and more money for you. When it drops, the owner asks for help.'], ['#sheet .pills', 'Rent', 'Fixed rent, your share of this month\'s sales and the opening hours.'], ['#sheet .ups', 'Upgrades', 'Boost sales or cut the nuisance for your tenants.']],
   apt_tenant: [['#sheet .who', 'Tenant card', 'Who lives here, their rent and lease.'], ['.moodbars', 'Why they feel this way', 'Neighbours, the home itself, rent and how you treat them all add up to their happiness.'], ['.acts', 'Interact', 'Chat, give a gift, remind about rent or offer a discount. Each has a cool-down.'], ['.contract', 'The lease', 'Length, notice period and the house rules you agreed on.']],
   sign: [['#sLease', 'Lease length', 'The ♥ marks what they wished for. Matching their wish makes them happier.'], ['#sNotice', 'Notice period', 'Three months makes tenants feel secure — but your own notice also takes three months.'], ['.rule', 'House rules', 'Pick rules for this lease. Strict rules prevent trouble, but tenants who clash with them may break them.']],

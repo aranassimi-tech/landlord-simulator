@@ -26,7 +26,7 @@
       ctx.fillStyle = dimc('#9a8a7a', d); ctx.fillRect(r.x, fl, r.w, 4);
       ctx.fillStyle = '#ffd040'; for (let xx = r.x; xx < r.x + r.w - 3; xx += 8) ctx.fillRect(xx, fl - 3, 4, 3); ctx.fillStyle = '#2a2040'; for (let xx = r.x + 4; xx < r.x + r.w - 3; xx += 8) ctx.fillRect(xx, fl - 3, 4, 3);
       if (!night) { const wx = r.x + 8 + Math.round((Math.sin(t / 900 + i) * .5 + .5) * (r.w - 24)); A.sprite(ctx, WORKER, wx, fl - 18, Math.floor(t / 220), 'stand', 'carpenter', 40); ctx.fillStyle = 'rgba(230,220,200,.6)'; for (let q = 0; q < 4; q++) { const ph = ((t / 1200) + q * .25) % 1; ctx.fillRect(Math.round(r.x + 10 + q * (r.w - 20) / 3), Math.round(fl - 4 - ph * 14), 3, 2); } }
-      if (c.to !== 'apt') sign(ctx, r, L.BIZ[c.to].vars[c.v] || L.BIZ[c.to].name, '#fff4dc', '#2a2040', r.y + 3, 11);
+      if (c.to !== 'apt') sign(ctx, r, 'Shop fitting', '#fff4dc', '#2a2040', r.y + 3, 11);
       tag(ctx, r, i, selected); return;
     }
     const v = b.v; const p = L.bizOwner(S, u); const open = !!p && L.bizOpen(b, hour); const d = open ? 1 : night ? .4 : .75; const T = L.BIZ[b.t];
@@ -36,7 +36,13 @@
     if (v === 'bar' || v === 'pub') { ctx.fillStyle = dimc(v === 'pub' ? '#7a4a2a' : '#6a3a5a', d); ctx.fillRect(r.x, fl - 12, r.w, 10); ctx.fillStyle = dimc('#000000', .25); for (let x = r.x + 4; x < r.x + r.w; x += 8) ctx.fillRect(x, fl - 12, 1, 10); }
     // the type's furniture
     const W = r.w, X = r.x; const cx = X + Math.round(W * .62);
-    if (b.t === 'cafe') {
+    if (!b.t) {
+      // an empty space: bare walls, a stepladder and paint pots
+      ctx.fillStyle = dimc('#d8d4e0', d); ctx.fillRect(r.x, r.y, r.w, fl - r.y); ctx.fillStyle = dimc('#c4c0d0', d); ctx.fillRect(r.x, fl - 6, r.w, 2);
+      ctx.fillStyle = dimc('#9a8a7a', d); ctx.fillRect(X + 10, fl - 16, 2, 16); ctx.fillRect(X + 18, fl - 16, 2, 16); for (let y = fl - 13; y < fl; y += 4) ctx.fillRect(X + 10, y, 10, 1);
+      ctx.fillStyle = dimc('#e8e8f0', d); ctx.fillRect(X + W - 18, fl - 6, 6, 6); ctx.fillStyle = dimc('#4c8cff', d); ctx.fillRect(X + W - 18, fl - 6, 6, 2); ctx.fillStyle = dimc('#e8e8f0', d); ctx.fillRect(X + W - 10, fl - 5, 5, 5);
+      if (b.ad) { ctx.fillStyle = '#ffffff'; ctx.fillRect(cx - 6, r.y + 14, 12, 9); ctx.fillStyle = '#ff7a59'; ctx.fillRect(cx - 4, r.y + 16, 8, 1); ctx.fillRect(cx - 4, r.y + 18, 6, 1); ctx.fillRect(cx - 4, r.y + 20, 7, 1); }
+    } else if (b.t === 'cafe') {
       shelf(ctx, X + 4, r.y + 8, Math.min(30, W * .35), d, v === 'bakery' ? ['#c8884a', '#e0a860', '#a8683a'] : ['#ffffff', '#c8884a', '#ff9ab8', '#7ad0ff'], i);
       ctx.fillStyle = dimc('#8a5a3a', d); ctx.fillRect(cx - 4, fl - 12, Math.min(34, X + W - cx), 12); ctx.fillStyle = dimc('#fff4e0', d); ctx.fillRect(cx - 4, fl - 13, Math.min(34, X + W - cx), 2);
       ctx.fillStyle = dimc('#9aa0b0', d); ctx.fillRect(cx + 14, fl - 20, 7, 7); ctx.fillStyle = open ? '#ff5050' : dimc('#803030', d); ctx.fillRect(cx + 15, fl - 19, 1, 1);
@@ -65,7 +71,7 @@
     // lamps
     if (open && night) { ctx.fillStyle = 'rgba(255,220,120,.14)'; ctx.fillRect(r.x, r.y, r.w, r.h); }
     // the name board along the top; empty spaces show a sign
-    sign(ctx, r, p ? L.bizName(b) : b.wait ? 'Opening soon' : 'To let', p ? T.col : '#ffffff', p ? '#ffffff' : '#2a2040', r.y + 2, 11);
+    sign(ctx, r, p ? L.bizName(b) : 'To let', p ? T.col : '#ffffff', p ? '#ffffff' : '#2a2040', r.y + 2, 11);
     if (p && !open) { const s = 'CLOSED'; const tw = s.length * 4 + 5, sx = r.x + Math.round((r.w - tw) / 2); ctx.fillStyle = '#ff5a6e'; ctx.fillRect(sx, r.y + 24, tw, 9); ctx.fillStyle = '#ffffff'; A.drawText(ctx, s, sx + 3, r.y + 26); }
     if (b.upW) { ctx.fillStyle = '#ffd040'; for (let xx = r.x; xx < r.x + r.w - 3; xx += 8) ctx.fillRect(xx, r.y + r.h - 7, 4, 3); }
     if (b.h < 35 && p) { const g = .3 + .2 * Math.sin(t / 400); ctx.strokeStyle = `rgba(255,170,60,${g})`; ctx.lineWidth = 2; ctx.strokeRect(r.x, r.y, r.w, r.h); }
@@ -92,7 +98,7 @@
     // awning
     const col = p ? T.col : '#a8a0b0'; for (let x = r.x + 1; x < r.x + r.w - 1; x += 6) { ctx.fillStyle = ((x - r.x) / 6 | 0) % 2 ? '#ffffff' : col; ctx.fillRect(x, wy - 6, Math.min(6, r.x + r.w - 1 - x), 5); }
     ctx.fillStyle = col; for (let x = r.x + 1; x < r.x + r.w - 1; x += 6) ctx.fillRect(x + 1, wy - 1, 4, 1);
-    sign(ctx, r, p ? L.bizName(b) : b.wait ? 'Opening soon' : 'To let', p ? '#fff4dc' : '#ffffff', '#2a2040', r.y + 3);
+    sign(ctx, r, p ? L.bizName(b) : 'To let', p ? '#fff4dc' : '#ffffff', '#2a2040', r.y + 3);
     if ((b.up || {}).terrace && open && !night) { for (let k = 0; k < 2; k++) { const tx = r.x + 6 + k * 14; ctx.fillStyle = '#ffffff'; ctx.fillRect(tx, lay.by + lay.bh + 2, 8, 1); ctx.fillRect(tx + 3, lay.by + lay.bh + 3, 1, 3); } }
     if ((b.up || {}).neon && open) { const on = Math.floor(t / 600) % 5; ctx.fillStyle = on ? '#ff4fd8' : '#a03080'; ctx.fillRect(wx + 3, wy + 3, 10, 1); ctx.fillRect(wx + 3, wy + 3, 1, 5); ctx.fillRect(wx + 12, wy + 3, 1, 5); ctx.fillRect(wx + 3, wy + 8, 10, 1); }
   }
