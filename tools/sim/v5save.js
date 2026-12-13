@@ -1,0 +1,27 @@
+// Writes game/_v5test.json: a level-8 city-centre block, full of tenants, with a bakery already open and an empty
+// ground-floor apartment ready to become a business. The title screen shows a "Test save" button when this file exists.
+// Don't ship it to main.
+['data','logic','events','social','rules','upgrades','households','seasons','loans','stories','achievements','progression','lots','v3x','v4','biz'].forEach(f=>require(require('path').join(__dirname,'../../game/',f+'.js'))); const L=LL; const R=Math.random;
+const fs=require('fs'); const path=require('path');
+const S=L.newGame({slot:3,country:'usa',name:'Alex',avatar:L.randomAvatar(34),traits:['handy','charming'],customs:[]});
+L.takeLoan(S,2); const price=Math.round(L.BUILDINGS.block.price*L.AREAS.centre.mult*1.02/1000)*1000; L.buy(S,{type:'block',area:'centre',cond:82,price});
+S.cash=Math.max(S.cash,60000); const P=L.prog(S); P.lvl=8; P.pts=3; P.total=1400;
+const answer=()=>{ let g=0; while(S.events.length && g++<30){ const e=S.events.shift(); try{ if(L.eventStale(S,e)) continue; const pv=L.choicePreview(S,e); L.resolveEvent(S,e,0); }catch(x){} } S.waiting=[]; };
+for(let d=0; d<130; d++){
+  S.building.units.forEach((u,i)=>{ if(u.biz||u.bizConv||(i===2&&d>=40)||(i===0&&d>=100)) return; if(!u.tenant&&!u.notice&&u.cleanUntil<=S.day&&S.livesIn!==i) L.postNotice(S,i,'standard'); if(u.notice&&!u.notice.arrivals.length&&u.notice.apps.length){ const a=u.notice.apps[0]; L.acceptApplicant(S,i,a.id,12,{}); } u.problems.forEach((p,pi)=>{ if(!p.fix) try{ L.repair(S,i,pi,'fast'); }catch(x){} }); });
+  if(d===40){ const u=S.building.units[2]; if(u.tenant) L.moveOut(S,2,'moved away'); (u.co||[]).slice().forEach(()=>{}); if(u.notice) L.cancelNotice(S,2); u.cleanUntil=-1; }
+  if(d===42){ S.cash+=20000; const e=L.startConvert(S,2,'cafe','bakery'); if(e) throw new Error('convert: '+e); }
+  if(d===100){ const u=S.building.units[0]; if(u.notice) L.cancelNotice(S,0); if(u.tenant) L.moveOut(S,0,'bought a house'); }
+  if(d>=100){ const u=S.building.units[0]; if(u.notice) L.cancelNotice(S,0); }
+  L.tick(S); answer();
+}
+const u0=S.building.units[0]; u0.cleanUntil=-1; u0.notice=null;
+const b=S.building.units[2].biz; if(!b||!b.owner) throw new Error('bakery not open');
+S.cash=180000; S.events=[]; S.waiting=[]; S.toasts=[]; S.achPop=[]; S.xpPop=[]; S.storyQ=[]; S.bizQ=[];
+// every tip and tour seen, except the business ones
+const ui=fs.readFileSync(path.join(__dirname,'../../game/ui.js'),'utf8');
+const tours=ui.slice(ui.indexOf('const TOURS = {')); const keys=new Set([...tours.matchAll(/^  ([a-z_]+): \[/gm)].map(m=>m[1]));
+S.hints={}; keys.forEach(k=>{ if(k!=='biz'&&k!=='biz_open') S.hints['t_'+k]=1; }); [...ui.matchAll(/hint\('([a-z_]+)'/g)].forEach(m=>S.hints[m[1]]=1); ['start','problem','complaint','rentday','notice','apps'].forEach(k=>S.hints[k]=1);
+S.guide=0; S.savedAt=Date.now(); S.slot=3;
+fs.writeFileSync(path.join(__dirname,'../../game/_v5test.json'),JSON.stringify(S));
+console.log('day',S.day,'tenants',L.tenantsList(S).length,'units',S.building.units.map((u,i)=>i+':'+(u.biz?L.bizName(u.biz):u.tenant?'T':'empty')).join(' '),'cash',S.cash,'lvl',P.lvl,'bakery h',Math.round(b.h));

@@ -1,4 +1,4 @@
-['data','logic','events','social','rules','upgrades','households','seasons','loans','stories','achievements','progression','lots','v3x','v4'].forEach(f=>require(require('path').join(__dirname,'../../game/',f+'.js'))); const L=LL;
+['data','logic','events','social','rules','upgrades','households','seasons','loans','stories','achievements','progression','lots','v3x','v4','biz'].forEach(f=>require(require('path').join(__dirname,'../../game/',f+'.js'))); const L=LL;
 const R=Math.random; const TY=Object.keys(L.BUILDINGS); const issues={}; let errs=0;
 const note=(k,m)=>{ issues[k]=(issues[k]||0)+1; if(issues[k]<=2) console.log('ISSUE',k,m); };
 function check(S,tag){

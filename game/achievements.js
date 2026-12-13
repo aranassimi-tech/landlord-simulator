@@ -6,7 +6,7 @@
   // cur(S) → progress number, goal → target. reward: cash, rep or a facade colour
   L.ACH = [
     { k: 'first', name: 'Open for business', desc: 'Get your first tenant', icon: 'key', goal: 1, cur: S => Math.min(1, st(S).housed || 0), reward: { cash: 500 } },
-    { k: 'full', name: 'Full house', desc: 'Every apartment rented at once', icon: 'home', goal: 1, cur: S => { const u = S.building.units.filter((u, i) => S.livesIn !== i); return u.length && u.every(x => x.tenant) ? 1 : 0; }, reward: { rep: .1 } },
+    { k: 'full', name: 'Full house', desc: 'Every apartment rented at once', icon: 'home', goal: 1, cur: S => { const u = S.building.units.filter((u, i) => S.livesIn !== i); return u.length && u.every(x => x.tenant || (x.biz && x.biz.owner)) ? 1 : 0; }, reward: { rep: .1 } },
     { k: 'happy', name: 'Happy home', desc: 'Average happiness 75+ with at least 3 tenants', icon: 'heart', goal: 75, cur: S => L.tenantsList(S).length >= 3 ? Math.round(avgHappy(S)) : 0, reward: { paint: 'mint' } },
     { k: 'longstay', name: 'Part of the furniture', desc: 'A tenant stays 2 years', icon: 'cal', goal: 720, cur: S => Math.max(0, ...L.tenantsList(S).map(p => S.day - (p.moveIn || S.day))), reward: { cash: 1000 } },
     { k: 'friends', name: 'Good neighbours', desc: '5 friendships at the same time', icon: 'people', goal: 5, cur: S => L.pairs ? L.pairs(S).filter(x => L.friendly(x.st)).length : 0, reward: { paint: 'lavender' } },
@@ -58,7 +58,7 @@
       return;
     }
     if ((S.chalCd || 0) > S.day || S.day < 20) return;
-    const empty = S.building.units.map((u, i) => i).filter(i => !S.building.units[i].tenant && S.livesIn !== i && S.building.units[i].cleanUntil <= S.day && !(L.unitWork && L.unitWork(S, i)));
+    const empty = S.building.units.map((u, i) => i).filter(i => !S.building.units[i].tenant && !S.building.units[i].biz && !S.building.units[i].bizConv && S.livesIn !== i && S.building.units[i].cleanUntil <= S.day && !(L.unitWork && L.unitWork(S, i)));
     const feud = L.pairs ? L.pairs(S).find(x => x.st === 'feud') : null;
     const probs = S.building.units.reduce((a, u) => a + u.problems.filter(p => !p.fix).length, 0);
     const ok = k => !((S.chalKCd || {})[k] > S.day); // the same kind of challenge never comes back-to-back

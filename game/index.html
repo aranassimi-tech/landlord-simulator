@@ -339,6 +339,9 @@ body.calm *,body.calm *::before,body.calm *::after{animation:none!important;tran
 details.fold .contract{margin-top:8px}
 .conf{position:fixed;top:-12px;width:8px;height:12px;z-index:90;pointer-events:none;border-radius:2px;animation:conf 1.8s ease-in forwards}@keyframes conf{to{transform:translate(var(--dx),105vh) rotate(720deg)}}
 .kidrow{display:flex;gap:8px;flex-wrap:wrap}.kidc{display:flex;flex-direction:column;align-items:center;background:#fff;border-radius:14px;padding:6px 10px;box-shadow:0 2px 0 var(--line)}.kidc b{font-size:13px}.kidc small{font-size:11px;color:var(--mute)}
+.hbar{display:block;height:8px;border-radius:9px;background:#efe6f4;overflow:hidden;margin-top:4px}.hbar i{display:block;height:100%;border-radius:9px;transition:width .4s}
+.bizc{display:flex;align-items:center;gap:10px;background:#fff;border-radius:16px;padding:10px 12px;box-shadow:0 2px 0 var(--line);margin-top:10px}.bizc .di{width:36px;height:36px;border-radius:12px;background:var(--bc);color:#fff;display:grid;place-items:center;flex:none}.bizc .di svg{width:20px;height:20px}.bizc .dp{font-size:18px}
+.bizt .upb svg{color:var(--bc)}
 .dreamc{display:flex;align-items:center;gap:10px;background:#fff;border-radius:16px;padding:10px 12px;box-shadow:0 2px 0 var(--line)}.dreamc .di{width:36px;height:36px;border-radius:12px;background:linear-gradient(135deg,#ff7ab8,#b07ae0);color:#fff;display:flex;align-items:center;justify-content:center;flex:none}.dreamc.done .di{background:#2fcf8f}.dreamc{cursor:pointer}#mbox .dreamc{cursor:default;margin-top:6px}.dreamc .dbar{display:block;height:8px;border-radius:9px;background:#f1eafc;margin-top:5px;overflow:hidden}.dreamc .dbar i{display:block;height:100%;background:linear-gradient(90deg,#ff7ab8,#b07ae0);border-radius:9px}.dreamc .dp{color:#b07ae0}
 .kidn{font-size:11px;color:var(--mute);font-weight:700}
 body.bgrun:has(#sheet.on) .clock{z-index:12;transform:scale(.8);transform-origin:bottom left;bottom:92px;box-shadow:0 4px 14px rgba(40,20,80,.25)}body.bgrun #sheet{padding-bottom:84px}
@@ -383,7 +386,7 @@ body.bgrun:has(#sheet.on) .clock{z-index:12;transform:scale(.8);transform-origin
 <script>
 // LL_VER is stamped by the publish workflow; each version loads fresh files instead of old cached ones
 window.LL_VER = 'dev';
-['data', 'logic', 'events', 'social', 'rules', 'upgrades', 'households', 'seasons', 'loans', 'stories', 'achievements', 'progression', 'lots', 'v3x', 'v4', 'art', 'facade', 'ui']
+['data', 'logic', 'events', 'social', 'rules', 'upgrades', 'households', 'seasons', 'loans', 'stories', 'achievements', 'progression', 'lots', 'v3x', 'v4', 'biz', 'art', 'facade', 'bizart', 'ui']
   .forEach(n => document.write('<script src="' + n + '.js?v=' + encodeURIComponent(LL_VER === 'dev' ? Date.now() : LL_VER) + '"><\/script>'));
 </script>
 </body>

@@ -399,7 +399,7 @@
   const QUIET = ['dinner', 'gossip', 'cleaner', 'burglar', 'leaving'];
   function ev(S, kind, title, text, choices, data) {
     if (QUIET.includes(kind)) { const e = { kind, title, text, choices, data: data || {} }; const out = L.resolveEvent(S, e, 0); const who = data && data.p ? (L.person(S, data.p) || {}).first : 'Tenant'; L.mail(S, { cat: 'tenants', from: who || 'Tenant', subject: title, body: text + (out && out !== 'Noted.' ? '\n\n' + out : '') }); (S.toasts = S.toasts || []).push(title); return; }
-    const evo = { kind, title, text, choices, data: data || {} }; S.events.push(evo); S.evMonth = (S.evMonth || 0) + 1; const cat = { late: 'bank', missed: 'bank', problem: 'building' }[kind] || 'tenants'; if (kind !== 'renew' && kind !== 'problem') evo.mailId = L.mail(S, { act: true, cat, from: cat === 'bank' ? 'The bank' : (data && (data.p || data.a) ? (L.person(S, data.p || data.a) || {}).first : 'Tenant') || 'Tenant', subject: title, body: text }); }
+    const evo = { kind, title, text, choices, data: data || {} }; S.events.push(evo); S.evMonth = (S.evMonth || 0) + 1; const cat = { late: 'bank', missed: 'bank', problem: 'building' }[kind] || 'tenants'; if (kind !== 'renew' && kind !== 'problem') evo.mailId = L.mail(S, { act: true, cat, from: cat === 'bank' ? 'The bank' : (data && (data.p || data.a || data.o) ? (L.person(S, data.p || data.a || data.o) || {}).first : 'Tenant') || 'Tenant', subject: title, body: text }); }
   function noiseMaker(p) { return ['loud_music', 'party', 'night_owl', 'dog'].find(t => p.traits.includes(t)); }
   function sensitive(p) { return ['quiet', 'night_shift', 'early_bird', 'homebody', 'complainer'].find(t => p.traits.includes(t)); }
   function rollEvents(S) {

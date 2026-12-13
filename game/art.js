@@ -434,6 +434,7 @@
     if (p.traits.includes('cat')) { const ph = (t / 13000 + i * .53) % 1; const sit = ph > .55 && ph < .8; const tri = ph < .55 ? ph / .55 : 1 - (ph - .55) / .45; const cx = Math.round(r.x + 6 + tri * span * .9); ctx.fillStyle = shade('#6a6070', dim); if (sit) { ctx.fillRect(cx, fl - 6, 4, 6); ctx.fillRect(cx, fl - 8, 4, 3); ctx.fillRect(cx, fl - 9, 1, 1); ctx.fillRect(cx + 3, fl - 9, 1, 1); ctx.fillRect(cx + 4, fl - 2, 3, 1); } else { const step = Math.floor(t / 220) % 2; ctx.fillRect(cx, fl - 5, 6, 3); ctx.fillRect(cx + 5, fl - 7, 3, 3); ctx.fillRect(cx + 5, fl - 8, 1, 1); ctx.fillRect(cx + 7, fl - 8, 1, 1); ctx.fillRect(cx + (step ? 0 : 1), fl - 2, 1, 2); ctx.fillRect(cx + (step ? 4 : 5), fl - 2, 1, 2); ctx.fillRect(cx - 2, fl - 7 + step, 2, 1); } ctx.fillStyle = '#ffd040'; ctx.fillRect(sit ? cx + 1 : cx + 6, sit ? fl - 7 : fl - 6, 1, 1); }
   }
   function drawUnit(ctx, S, lay, u, i, t, hour, selected, wk) {
+    if ((u.biz || u.bizConv) && A.drawBizUnit) return A.drawBizUnit(ctx, S, lay, u, i, t, hour, selected);
     const r = lay.rects[i]; const night = A.isNight(hour);
     const p = L.tenantOf(S, u); const mine = S.livesIn === i;
     const occ = p || mine;
