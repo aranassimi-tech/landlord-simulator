@@ -111,9 +111,9 @@
     kid_party: { cd: 300, when: (S, p) => !!kidOf(S, p, 'kid'), data: kd('kid'), t: 'Birthday party', x: (S, p, d) => `${kidName(S, d)} turns ${L.kidAge(S, unitOf(S, p).kids.find(x => x.id === d.k)) + 1}! ${p.first} asks if they can have a party in the yard.`,
       c: (S, d, p) => [C('Of course — and here is a present', all(S, q => q === p ? 5 : has(q, 'quiet') ? -2 : has(q, 'social') ? 1 : 0), () => 'Balloons, cake and a bouncy castle. Pure chaos, pure joy.', { cost: 25 }),
         C('Sure, until 6 pm', all(S, q => q === p ? 3 : 0), () => 'A lovely afternoon.'), C('Not in the yard', [[p, -3]], () => 'They rent a play centre instead.')] },
-    teen_music: { cd: 220, when: (S, p) => !!kidOf(S, p, 'teen'), data: kd('teen'), t: 'The drummer', x: (S, p, d) => `${kidName(S, d)} got a drum kit. The whole building can hear the practice.`,
+    teen_music: { cd: 220, when: (S, p) => !!kidOf(S, p, 'teen') && !S.building.units[p.unit].sound, data: kd('teen'), t: 'The drummer', x: (S, p, d) => `${kidName(S, d)} got a drum kit. The whole building can hear the practice.`,
       c: (S, d, p) => { const nb = L.neighbours(S, p.unit).map(n => L.tenantOf(S, S.building.units[n])).filter(Boolean); return [
-        C('Buy a sound-damping mat', [[p, 3]].concat(nb.map(q => [q, 2])), () => 'Thud instead of BANG. Everyone can live with that.', { cost: 180 }),
+        C('Buy a sound-damping mat', [[p, 3]].concat(nb.map(q => [q, 2])), () => { S.building.units[p.unit].sound = 1; return 'Thud instead of BANG. Everyone can live with that.'; }, { cost: 180 }),
         C('Practice only 4–6 pm', [[p, 1]].concat(nb.map(q => [q, 1])), () => 'A truce is signed.'),
         C('Ignore it', nb.map(q => [q, -3]), () => 'The neighbours learn every beat of the song.')]; } },
     teen_job: { cd: 360, when: (S, p) => !!kidOf(S, p, 'teen'), data: kd('teen'), t: 'A summer job', x: (S, p, d) => `${kidName(S, d)} asks if they can earn some money helping around the building this summer.`,
@@ -259,8 +259,8 @@
   // =====================================================================
   L.inspIssues = function (S) {
     const out = []; const U = S.building.units;
-    U.forEach((u, i) => { u.problems.filter(pr => S.day - pr.day > 7).forEach(pr => out.push({ t: `${L.PROBLEMS[pr.type].name} in apartment ${i + 1}`, ui: i })); if (u.cond < 35) out.push({ t: `Apartment ${i + 1} is run down: condition ${u.cond}%, needs 35%`, ui: i }); if (u.tenant && L.crowded(S, u)) out.push({ t: `Apartment ${i + 1} is overcrowded`, ui: i }); });
-    const avg = U.reduce((a, u) => a + u.cond, 0) / U.length; if (avg < 45) { const worst = U.map((u, i) => ({ u, i })).sort((a, z) => a.u.cond - z.u.cond).slice(0, 2); out.push({ t: `The building is in poor shape: average condition ${Math.round(avg)}%, needs 45% (worst: ${worst.map(w => `apartment ${w.i + 1} at ${w.u.cond}%`).join(', ')})`, ui: worst[0].i }); }
+    U.forEach((u, i) => { u.problems.filter(pr => S.day - pr.day > 7).forEach(pr => out.push({ t: `${L.PROBLEMS[pr.type].name} in apartment ${i + 1}`, ui: i })); if (u.cond < 35) out.push({ t: `Apartment ${i + 1} is run down: condition ${Math.round(u.cond)}%, needs 35%`, ui: i }); if (u.tenant && L.crowded(S, u)) out.push({ t: `Apartment ${i + 1} is overcrowded`, ui: i }); });
+    const avg = U.reduce((a, u) => a + u.cond, 0) / U.length; if (avg < 45) { const worst = U.map((u, i) => ({ u, i })).sort((a, z) => a.u.cond - z.u.cond).slice(0, 2); out.push({ t: `The building is in poor shape: average condition ${Math.round(avg)}%, needs 45% (worst: ${worst.map(w => `apartment ${w.i + 1} at ${Math.round(w.u.cond)}%`).join(', ')})`, ui: worst[0].i }); }
     return out;
   };
   L.inspAvg = S => Math.round(S.building.units.reduce((a, u) => a + u.cond, 0) / S.building.units.length);

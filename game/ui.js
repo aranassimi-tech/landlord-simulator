@@ -919,7 +919,11 @@ function openSheet(kind, arg) {
     el.querySelectorAll('[data-paint]').forEach(b => b.onclick = () => { const v = b.dataset.paint; const key = /^\d$/.test(v) ? +v : v; if (!L.paintUnlocked(S, key)) return toast('Locked — earn the achievement first'); if (String(S.building.paint || 0) === String(key)) return; ask('Repaint the facade?', `Costs ${L.fmt(S, L.paintCost)}. Everyone likes a fresh look.`, ['Paint it', 'Cancel'], c => { closeModal(); if (c === 0) { const e = L.paintBuilding(S, key); if (e) toast(e); else snd('coin'); } openSheet('upgrades'); }); });
     el.querySelectorAll('[data-a]').forEach(b => b.onclick = () => openApt(+b.dataset.a));
   } else if (kind === 'cond') {
-    mount(el, `${shHead('Condition', '', 'wrench')}<div class="list">${S.building.units.map((u, i) => `<button class="li" data-a="${i}"><span class="num">${i + 1}</span><span class="grow"><div class="bar"><i style="width:${Math.round(u.cond)}%;background:${u.cond >= 60 ? 'var(--mint)' : u.cond >= 35 ? '#ffc23d' : '#ff6a80'}"></i></div></span><b>${Math.round(u.cond)}%</b>${u.problems.some(x => !x.fix) ? `<span class="warn">${ic('wrench')}</span>` : ''}</button>`).join('')}</div>${backBtn('building')}`);
+    const fixBtn = (i, k) => { const st = L.fixState(S, i, k); if (st.na || st.done) return ''; return `<button class="chip ${st.ok ? '' : 'cool'}" data-fix="${k}" data-fu="${i}">${ic(k === 'quick' ? 'wrench' : 'sparkle', 'in')} ${k === 'quick' ? '+' + (st.gain || 15) + '%' : '95%'} · ${L.fmt(S, st.cost || 0)}</button>`; };
+    const rows = S.building.units.map((u, i) => ({ u, i })).filter(x => !x.u.biz && !x.u.bizConv).sort((a, z) => a.u.cond - z.u.cond);
+    mount(el, `${shHead('Condition', '', 'wrench')}<div class="list">${rows.map(({ u, i }) => `<div class="li col condr"><button class="row grow" data-a="${i}"><span class="num">${i + 1}</span><span class="grow"><div class="bar"><i style="width:${Math.round(u.cond)}%;background:${u.cond >= 60 ? 'var(--mint)' : u.cond >= 35 ? '#ffc23d' : '#ff6a80'}"></i></div></span><b>${Math.round(u.cond)}%</b>${u.problems.some(x => !x.fix) ? `<span class="warn">${ic('wrench')}</span>` : ''}</button>
+      <div class="row fixes">${u.refurb ? `<span class="chip cool">${ic('clock', 'in')} ${Math.max(1, u.refurb.until - S.day)} d</span>` : fixBtn(i, 'quick') + fixBtn(i, 'full')}</div></div>`).join('')}</div>${backBtn('building')}`);
+    el.querySelectorAll('[data-fix]').forEach(b => b.onclick = () => { const i = +b.dataset.fu, k = b.dataset.fix; const st = L.fixState(S, i, k); if (!st.ok) return toast(st.cost ? `${st.why}: ${L.fmt(S, st.cost)}` : st.why); const e = L.startFix(S, i, k); if (e) toast(e); else { snd('coin'); toast(k === 'quick' ? `Apartment ${i + 1} fixed up` : 'Builders booked'); } openSheet('cond'); });
   } else if (kind === 'home') {
     const B = S.building;
     mount(el, `${shHead('Where you live', S.livesIn >= 0 ? 'Apartment ' + (S.livesIn + 1) : 'Elsewhere · ' + L.fmt(S, L.LIVING_COST) + ' / month', 'key')}<div class="list">${S.livesIn >= 0 ? `<button class="li" id="bOut"><span class="empty">${ic('door')}</span><span class="grow">Move out and live elsewhere<br><span class="mute small">${L.fmt(S, L.LIVING_COST)} / month</span></span></button>` : ''}${B.units.map((u, i) => !u.tenant && !u.notice && S.livesIn !== i ? `<button class="li" data-mi="${i}"><span class="num">${i + 1}</span><span class="grow">Move into apartment ${i + 1}<br><span class="mute small">${L.SIZES[u.size].name} · gives up ${L.fmt(S, u.rent)} rent</span></span></button>` : '').join('') || (S.livesIn < 0 ? '<p class="mute">No empty apartment to move into.</p>' : '')}</div>
@@ -1078,7 +1082,7 @@ function openApt(i, pid) { app.sel = i; app.aptPid = pid || null; openSheet('apt
 function aptSheet(i) {
   const el = $('#sheet'); const S = app.S; const u = S.building.units[i]; const occ = L.occupants ? L.occupants(S, u) : []; let p = L.tenantOf(S, u); if (app.aptPid && occ.some(q => q.id === app.aptPid)) p = occ.find(q => q.id === app.aptPid); const head = !p || u.tenant === p.id;
   const probs = u.problems.length ? `<div class="list" style="margin-top:12px">${u.problems.map((pr, k) => `<div class="li prob"><span class="warn big2">${ic(pr.fix ? 'clock' : 'wrench')}</span><span class="grow"><b>${L.PROBLEMS[pr.type].name}</b><br><span class="mute small">${pr.fix ? 'Being fixed until ' + L.dateStr(pr.fix.until) : 'Since ' + L.dateStr(pr.day)}</span></span>${pr.fix ? '' : `<button class="pri" data-fix="${k}">${ic('wrench')} Fix</button>`}</div>`).join('')}</div>` : '';
-  const sub = `${ic('bed', 'in')} ${L.SIZES[u.size].name} &nbsp; ${ic('wrench', 'in')} ${Math.round(u.cond)}%${L.hasBalcony(S, i) ? ' &nbsp; balcony' : ''}`;
+  const sub = `${ic('bed', 'in')} ${L.SIZES[u.size].name} &nbsp; <button class="condg ${u.cond < 35 ? 'bad' : u.cond < 60 ? 'mid' : ''}" id="aCond">${ic('wrench', 'in')} ${Math.round(u.cond)}%</button>${L.hasBalcony(S, i) ? ' &nbsp; balcony' : ''}`;
   let h;
   if (S.livesIn === i) {
     h = shHead('Apartment ' + (i + 1), sub) + `<div class="who">${pt(S.landlord.avatar, 4)}<div><b class="px big">${esc(S.landlord.name)}</b><br><span class="mute">That's you</span></div></div>` + probs;
@@ -1135,7 +1139,7 @@ function aptSheet(i) {
   }
   if (L.UNIT_UP) h += unitUpHtml(S, i);
   mount(el, h);
-  el.querySelector('#shX').onclick = shClose;
+  el.querySelector('#shX').onclick = shClose; if (el.querySelector('#aCond')) el.querySelector('#aCond').onclick = () => openSheet('cond');
   const again = () => aptSheet(i);
   { const dc = el.querySelector('.dreamc'); if (dc && p) dc.onclick = () => dreamPop(S, p); }
   const q = s => el.querySelector(s);
@@ -1206,7 +1210,7 @@ function sg(v) { v = Math.round(v); return `<b class="${v > 0 ? 'good' : v < 0 ?
 document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame(); });
 // ---------- upgrades ----------
 function upBtn(d, st, cost, attr) {
-  const sub = st.done ? `${ic('check', 'in')} Done` : st.busy ? (st.why || 'Busy') : st.locked ? st.why : `${L.fmt(S0(), cost)} · ${d.days} d`;
+  const sub = st.done ? `${ic('check', 'in')} Done` : st.busy ? (st.why || 'Busy') : st.locked ? (cost && st.why === 'Not enough savings' ? `${ic('coins', 'in')} ${L.fmt(S0(), cost)} · ${d.days} d` : st.why) : `${L.fmt(S0(), cost)} · ${d.days} d`;
   return `<button class="upb ${st.done ? 'done' : st.ok ? '' : 'cool'}" ${attr}>${ic(d.icon)}<span><b>${d.name}</b><small>${sub}</small></span></button>`;
 }
 const S0 = () => app.S;
@@ -1268,7 +1272,7 @@ function askOutdoor(S, k) {
   });
 }
 function askFloor(S) {
-  const st = L.floorState(S); if (!st.ok) return toast(st.why || 'Not possible right now'); const top = L.topTenants(S);
+  const st = L.floorState(S); if (!st.ok) return toast(st.cost ? `${st.why}: ${L.fmt(S, st.cost)}` : st.why || 'Not possible right now'); const top = L.topTenants(S);
   const go = how => { const e = L.startFloor(S, how); closeModal(); if (e) toast(e); else { toast('Construction started'); snd('coin'); } openSheet('upgrades'); };
   modal(`<div class="evh" style="--c:var(--acc)"><span class="evi">${ic('plus')}</span></div><h2>Add a floor</h2><p>${L.floorUnits(S).length} new apartments on top of the building. Takes about 6 months; the whole building hears it, the top floor most of all.</p>
     <div class="kv">${tile('coins', L.fmt(S, st.cost), 'Paid from savings')}${tile('clock', '~6 months', 'Work time')}</div>

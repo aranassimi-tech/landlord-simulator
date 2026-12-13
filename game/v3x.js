@@ -89,15 +89,15 @@
         C('Emergency technician, now', [[p, 4]], () => `Out in twenty minutes. ${p.first} is shaken but grateful.`, { cost: 350 }),
         C('Wait for the regular technician', [[p, -4]], () => `${p.first} waited an hour. They'll take the stairs for a while.`, { cost: 80 }),
         C('Pull the doors open yourself', [[p, 2]], () => { if (R() < .3) { S.cash -= 600; S.ledger.repairs += 600; return `${p.first} is out — but you bent the door rail. That repair cost 600.`; } return `With some effort, the doors slide open. ${p.first} climbs out laughing.`; }, { risk: true })] },
-    tailgater: { cd: 220, when: (S, p) => isT(S, 'tower', 'courtyard', 'walkup'), t: 'A stranger in the stairwell', x: (S, p) => `${p.first} held the front door for someone who "lived upstairs". Since then, two parcels have gone missing.`,
+    tailgater: { cd: 220, when: (S, p) => isT(S, 'tower', 'courtyard', 'walkup') && !(S.building.fixed || {}).camera, t: 'A stranger in the stairwell', x: (S, p) => `${p.first} held the front door for someone who "lived upstairs". Since then, two parcels have gone missing.`,
       c: (S, d, p) => [
-        C('Install a camera by the door', all(S, 2), () => 'Nobody wants to be on camera. The parcels stop disappearing.', { cost: 1200 }),
+        C('Install a camera by the door', all(S, 2), () => { (S.building.fixed = S.building.fixed || {}).camera = 1; return 'Nobody wants to be on camera. The parcels stop disappearing.'; }, { cost: 1200 }),
         C('Put up a sign: don\'t hold the door', all(S, 0), () => { next(S, 45, 'tailgater_again', {}); return 'Most people follow it. Most.'; }, { risk: true }),
         C(`Have a word with ${p.first}`, [[p, -4]], () => `${p.first} feels blamed, but will be more careful.`)] },
     tailgater_again: { t: 'Another visitor', x: () => 'A neighbour spotted the same stranger trying door handles on the third floor.',
-      c: (S) => [C('Camera and a new door lock', all(S, 3), () => 'The building feels safe again.', { cost: 1600 }), C('Call the police', all(S, 1), () => 'The police patrol the area for a week. The stranger is gone.')] },
-    intercom: { cd: 250, when: (S, p) => isT(S, 'tower', 'block', 'courtyard'), t: 'Intercom chaos', x: (S, p) => `The entry phone is buzzing the wrong apartments. ${p.first} let in a pizza delivery for someone else — twice.`,
-      c: (S, d, p) => [C('Replace the panel', all(S, 2), () => 'A shiny new panel with names you can actually read.', { cost: 700 }), C('Reprogram it yourself', all(S, 0), () => R() < .5 ? 'Fixed! Mostly.' : 'Now apartment 3 buzzes apartment 7. Progress?', { risk: true }), C('Ignore it', all(S, -2), () => 'Delivery drivers start shouting names from the street.')] },
+      c: (S) => [C('Camera and a new door lock', all(S, 3), () => { (S.building.fixed = S.building.fixed || {}).camera = 1; return 'The building feels safe again.'; }, { cost: 1600 }), C('Call the police', all(S, 1), () => 'The police patrol the area for a week. The stranger is gone.')] },
+    intercom: { cd: 250, when: (S, p) => isT(S, 'tower', 'block', 'courtyard') && !(S.building.fixed || {}).intercom, t: 'Intercom chaos', x: (S, p) => `The entry phone is buzzing the wrong apartments. ${p.first} let in a pizza delivery for someone else — twice.`,
+      c: (S, d, p) => [C('Replace the panel', all(S, 2), () => { (S.building.fixed = S.building.fixed || {}).intercom = 1; return 'A shiny new panel with names you can actually read.'; }, { cost: 700 }), C('Reprogram it yourself', all(S, 0), () => R() < .5 ? 'Fixed! Mostly.' : 'Now apartment 3 buzzes apartment 7. Progress?', { risk: true }), C('Ignore it', all(S, -2), () => 'Delivery drivers start shouting names from the street.')] },
     fire_drill: { cd: 360, when: (S, p) => isT(S, 'tower', 'walkup', 'courtyard') && ts(S).length >= 6, t: 'Fire safety check', x: () => 'The fire department recommends a fire drill in buildings this size.',
       c: (S) => [C('Hold a drill', all(S, -1), () => { S.rep = Math.min(5, Math.round((S.rep + .1) * 10) / 10); return 'Everyone grumbles down the stairs in slippers. Reputation +0.1.'; }, { cost: 150 }), C('Just test the alarms', all(S, 0), () => 'All alarms beep. Good enough.', { cost: 60 })] },
     // student house
@@ -108,7 +108,7 @@
         C('No parties in exam season', sts.map(q => [q, -3]).concat(others(S, sts).map(q => [q, 2])), () => 'They go to a club instead. The house sleeps.')]; } },
     exam_week: { cd: 180, when: (S, p) => isT(S, 'student') && job(p, 'student'), t: 'Exam week', x: (S, p) => `It's exam week. ${p.first} asks if the house could have quiet hours and maybe a coffee machine in the kitchen.`,
       c: (S, d, p) => { const sts = students(S); return [
-        C('Buy a coffee machine', sts.map(q => [q, 4]), () => { st(S).examHelp = (st(S).examHelp || 0) + 1; return 'The kitchen smells like espresso and panic.'; }, { cost: 250 }),
+        C('Buy a coffee machine', sts.map(q => [q, 4]), () => { (S.building.fixed = S.building.fixed || {}).coffee = 1; st(S).examHelp = (st(S).examHelp || 0) + 1; return 'The kitchen smells like espresso and panic.'; }, { cost: 250 }),
         C('Post quiet hours', sts.map(q => [q, 2]), () => 'Shhh. Even the fridge sounds quieter.'),
         C('Good luck!', sts.map(q => [q, -1]), () => 'They survive on instant coffee.')]; } },
     chore_war: { cd: 200, when: (S, p) => isT(S, 'student') && ts(S).length >= 3, t: 'Whose turn is it?', x: (S, p) => `The shared kitchen sink has a tower of dishes. ${p.first} put up an angry note: "WHO?!"`,
@@ -216,8 +216,8 @@
 (function () {
   const L = LL; const { C, all, has } = L.storyKit;
   L.addStories({
-    straycat: { cd: 500, when: (S) => !S.buildingCat, t: 'A cat on the roof', x: (S) => (S.catVisit = S.day + 60) && `A scruffy cat has moved onto the roof. It sunbathes by the chimney and the tenants have named it ${S.country === 'sweden' ? 'Misse' : 'Mittens'}.`,
-      c: (S) => [C('Adopt it as the building cat', all(S, q => has(q, 'allergic') ? -4 : has(q, 'cat') ? 5 : 2), () => { S.buildingCat = true; S.catVisit = 0; return `${S.country === 'sweden' ? 'Misse' : 'Mittens'} now rules the roof — and the yard.`; }),
+    straycat: { cd: 500, when: (S) => (+S.buildingCat || 0) < 3, t: 'A cat on the roof', x: (S) => (S.catVisit = S.day + 60) && `A scruffy cat has moved onto the roof. It sunbathes by the chimney and the tenants have named it ${S.country === 'sweden' ? 'Misse' : 'Mittens'}.`,
+      c: (S) => [C((+S.buildingCat || 0) ? 'Adopt it too' : 'Adopt it as the building cat', all(S, q => has(q, 'allergic') ? -4 : has(q, 'cat') ? 5 : 2), () => { const n = (+S.buildingCat || 0); S.buildingCat = n + 1; S.catVisit = 0; return n ? 'Another cat joins the roof gang.' : `${S.country === 'sweden' ? 'Misse' : 'Mittens'} now rules the roof — and the yard.`; }),
         C('Call the animal shelter', all(S, q => has(q, 'cat') ? -3 : 0), () => { S.catVisit = 0; return 'The shelter finds it a home.'; }),
         C('Leave it be', all(S, 0), () => { S.catVisit = S.day + 4; return 'The cat wanders off one day.'; })] }
   });

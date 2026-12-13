@@ -398,7 +398,7 @@
   function hasT(p, t) { return p && p.traits.includes(t); }
   const QUIET = ['dinner', 'gossip', 'cleaner', 'burglar', 'leaving'];
   function ev(S, kind, title, text, choices, data) {
-    if (QUIET.includes(kind)) { const e = { kind, title, text, choices, data: data || {} }; const out = L.resolveEvent(S, e, 0); const who = data && data.p ? (L.person(S, data.p) || {}).first : 'Tenant'; L.mail(S, { cat: 'tenants', from: who || 'Tenant', subject: title, body: text + (out && out !== 'Noted.' ? '\n\n' + out : '') }); (S.toasts = S.toasts || []).push(title); return; }
+    if (QUIET.includes(kind)) { const e = { kind, title, text, choices, data: data || {} }; const out = L.resolveEvent(S, e, 0); const who = data && data.p ? (L.person(S, data.p) || {}).first : 'Tenant'; L.mail(S, { cat: 'tenants', from: who || 'Tenant', subject: title, body: text + (out && out !== 'Noted.' ? '\n\n' + out : '') }); if (kind === 'burglar' || kind === 'leaving') (S.toasts = S.toasts || []).push(title); return; }
     const evo = { kind, title, text, choices, data: data || {} }; S.events.push(evo); S.evMonth = (S.evMonth || 0) + 1; const cat = { late: 'bank', missed: 'bank', problem: 'building' }[kind] || 'tenants'; if (kind !== 'renew' && kind !== 'problem') evo.mailId = L.mail(S, { act: true, cat, from: cat === 'bank' ? 'The bank' : (data && (data.p || data.a) ? (L.person(S, data.p || data.a) || {}).first : 'Tenant') || 'Tenant', subject: title, body: text }); }
   function noiseMaker(p) { return ['loud_music', 'party', 'night_owl', 'dog'].find(t => p.traits.includes(t)); }
   function sensitive(p) { return ['quiet', 'night_shift', 'early_bird', 'homebody', 'complainer'].find(t => p.traits.includes(t)); }
@@ -408,7 +408,7 @@
     for (const p of ts) {
       const nm = noiseMaker(p); if (!nm) continue;
       for (const n of L.neighbours(S, p.unit)) {
-        const q = L.tenantOf(S, units[n]); if (!q) continue;
+        const q = L.tenantOf(S, units[n]); if (!q) continue; if (units[n].sound || units[p.unit].sound) continue;
         const s = sensitive(q); if (!s) continue; if (L.evCool && L.evCool(S, 'noise', p)) break;
         if (R() < .008 * (q.traits.includes('complainer') ? 1.6 : 1) * (L.ruleFactor ? L.ruleFactor(S, 'noise', p) : 1)) {
           const what = { loud_music: 'blasting music at 2am', party: 'throwing a loud party', night_owl: 'stomping around in the middle of the night', dog: 'letting their dog bark for hours' }[nm];
@@ -435,7 +435,7 @@
     if (hasT(p, 'neat')) opts.push('cleaner');
     if (hasT(p, 'watchful')) opts.push('burglar');
     if (R() < .35) opts.push('paint');
-    if (R() < .3) opts.push('trash'); if (!opts.length) opts.push('paint'); if (ts.length >= 2 && !S.building.wifi && S.day - (S.building.wifiAsk || -999) > 300) opts.push('wifi');
+    if (R() < (L.providerInfo && L.provNone && !L.provNone(S, 'cleaning') && L.providerInfo(S, 'cleaning').clean > 0 ? .1 : .3)) opts.push('trash'); if (!opts.length) opts.push('paint'); if (ts.length >= 2 && !S.building.wifi && S.day - (S.building.wifiAsk || -999) > 300) opts.push('wifi');
     if (L.evCool) { const pend = (S.events || []).concat(S.waiting || []); const o2 = opts.filter(k => !L.evCool(S, k, p) && !pend.some(e => e.kind === k)); opts.length = 0; opts.push(...(o2.length ? o2 : [])); }
     if (!opts.length) return;
     S.lastEv = S.day;
@@ -573,7 +573,7 @@
       else if (!p.leaving && R() < .0006 * (L.friendsOf && L.friendsOf(S, p).length ? .5 : 1)) { p.leaving = { day: S.day + (L.noticeDays ? L.noticeDays(S, p) : 30), reason: pick(['new job in another city', 'moving closer to family', 'buying their own place']) }; ev(S, 'leaving', 'Tenant gives notice', `${p.first} (apt ${i + 1}) is leaving: ${p.leaving.reason}. They move out in ${L.noticeText(S, p)}.`, ['OK'], { p: p.id }); }
       // lease end
       if (!p.leaving && p.leaseEnd <= S.day) {
-        ev(S, 'renew', 'Lease renewal', `${p.first}'s ${p.lease}-month lease in apartment ${i + 1} is up. Rent is ${L.fmt(S, u.tenantRent)}. Their mood is ${p.happy}/100.`, ['Renew, same rent', 'Renew, +5% rent', 'Renew, +10% rent', 'Do not renew'], { p: p.id });
+        ev(S, 'renew', 'Lease renewal', `${p.first}'s ${p.lease}-month lease in apartment ${i + 1} is up. Rent is ${L.fmt(S, u.tenantRent)}. Their mood is ${Math.round(p.happy)}/100.`, ['Renew, same rent', 'Renew, +5% rent', 'Renew, +10% rent', 'Do not renew'], { p: p.id });
         p.leaseEnd = S.day + 9999;
       }
     });

@@ -176,17 +176,19 @@
 
 
   // ---------- the building's own pets: Buster the dog runs around the yard, the cat prowls the roof ----------
-  A.buildingPets = function (ctx, S, lay, t, hour) {
+  A.buildingPets = function (ctx, S, lay, t0, hour) { const t = t0;
     const { bx, by, bw, bh } = lay; const gy = by + bh; const night = A.isNight(hour); const W = lay.W;
-    if (S.buildingDog) {
+    const nDog = Math.min(3, +S.buildingDog || 0);
+    for (let k = 0; k < nDog; k++) {
+      const t = t0 + k * 4700;
       // doghouse by the left wall
-      const hx = Math.max(4, bx - 30); ctx.fillStyle = '#a0603a'; ctx.fillRect(hx, gy - 12, 16, 12); ctx.fillStyle = '#7a4028'; for (let k = 0; k < 6; k++) ctx.fillRect(hx - 2 + k, gy - 13 - k, 20 - 2 * k, 1); ctx.fillStyle = '#3a2418'; ctx.fillRect(hx + 5, gy - 8, 6, 8); ctx.fillStyle = '#fff4dc'; ctx.fillRect(hx + 3, gy - 11, 10, 2);
-      const col = '#c8884a', dark = '#8a5a2a';
+      const hx = Math.max(4, bx - 30); if (k === 0) { ctx.fillStyle = '#a0603a'; ctx.fillRect(hx, gy - 12, 16, 12); ctx.fillStyle = '#7a4028'; for (let k = 0; k < 6; k++) ctx.fillRect(hx - 2 + k, gy - 13 - k, 20 - 2 * k, 1); ctx.fillStyle = '#3a2418'; ctx.fillRect(hx + 5, gy - 8, 6, 8); ctx.fillStyle = '#fff4dc'; ctx.fillRect(hx + 3, gy - 11, 10, 2); }
+      const col = ['#c8884a', '#4a4048', '#e8e0d0'][k], dark = ['#8a5a2a', '#2a2228', '#a89880'][k];
       if (night) { // curled up asleep in front of the doghouse
-        const x = hx + 2; ctx.fillStyle = col; ctx.fillRect(x, gy - 4, 11, 4); ctx.fillRect(x + 9, gy - 5, 4, 3); ctx.fillStyle = dark; ctx.fillRect(x + 11, gy - 5, 1, 1); ctx.fillStyle = '#c8d8ff'; const z = Math.floor(t / 600) % 3; ctx.fillRect(x + 13 + z * 2, gy - 9 - z * 3, 2, 1);
+        const x = hx + 2 + (k ? 14 + k * 13 : 0); ctx.fillStyle = col; ctx.fillRect(x, gy - 4, 11, 4); ctx.fillRect(x + 9, gy - 5, 4, 3); ctx.fillStyle = dark; ctx.fillRect(x + 11, gy - 5, 1, 1); ctx.fillStyle = '#c8d8ff'; const z = Math.floor(t / 600) % 3; ctx.fillRect(x + 13 + z * 2, gy - 9 - z * 3, 2, 1);
       } else {
         // runs back and forth, stops to sniff and wag
-        const cyc = 14000, ph = (t % cyc) / cyc; const left = Math.max(4, bx - 44), right = Math.min(W - 18, bx + bw + 44);
+        const cyc = 14000 + k * 1700, ph = (t % cyc) / cyc; const left = Math.max(4, bx - 44), right = Math.min(W - 18, bx + bw + 44);
         const stop = (ph > .42 && ph < .52) || (ph > .9); const tri = ph < .5 ? Math.min(1, ph / .42) : Math.max(0, 1 - (ph - .52) / .38); const x = Math.round(left + tri * (right - left)); const dir = ph < .5 ? 1 : -1;
         const run = !stop; const step = Math.floor(t / (run ? 90 : 300)) % 2; const hop = run && step ? 1 : 0; const y = gy - hop;
         ctx.fillStyle = col; ctx.fillRect(x, y - 7, 10, 4); // body
@@ -200,9 +202,11 @@
       }
     }
     // the cat: a stray visits the roof; the building cat roams the yard by day and sleeps on the roof at night
-    const pend = e => e && e.kind === 'straycat'; const stray = !S.buildingCat && (S.catVisit > S.day || (S.events || []).some(pend) || (S.waiting || []).some(pend));
-    if ((S.buildingCat || stray) && A.roofTop) {
-      const col = stray ? '#8a7a68' : '#e8893a', wh = '#fff4e8', eye = night ? '#ffe040' : '#80e0a0';
+    const pend = e => e && e.kind === 'straycat'; const visit = (S.catVisit > S.day || (S.events || []).some(pend) || (S.waiting || []).some(pend));
+    const own = Math.min(3, +S.buildingCat || 0); const nCat = own + (visit ? 1 : 0);
+    for (let k = 0; k < nCat && A.roofTop; k++) {
+      const t = t0 + k * 6100; const stray = k >= own;
+      const col = stray ? '#8a7a68' : ['#e8893a', '#3a3a44', '#d8d8e0'][k], wh = '#fff4e8', eye = night ? '#ffe040' : '#80e0a0';
       // drawn at double size around its feet so it reads like the dog
       const cat = (x, y, dir, pose) => { ctx.save(); ctx.translate(x, y); ctx.scale(2, 2); ctx.translate(-x, -y); cat1(x, y, dir, pose); ctx.restore(); };
       const cat1 = (x, y, dir, pose) => {
@@ -213,11 +217,11 @@
         [step ? 0 : 1, step ? 5 : 4].forEach(k => ctx.fillRect(x + k, y - 1, 1, 1)); ctx.fillRect(dir > 0 ? x - 1 : x + 7, y - 6, 1, 3); ctx.fillRect(dir > 0 ? x - 2 : x + 8, y - 7, 1, 1); ctx.fillStyle = eye; ctx.fillRect(dir > 0 ? x + 7 : x - 1, y - 5, 1, 1); if (!stray) { ctx.fillStyle = wh; [step ? 0 : 1, step ? 5 : 4].forEach(k => ctx.fillRect(x + k, y - 1, 1, 1)); ctx.fillRect(dir > 0 ? x + 6 : x, y - 3, 1, 1); }
       };
       if (stray || night) { // up on the roof: strolls, sits by the chimney, curls up at night
-        const cyc = 21000, ph = (t % cyc) / cyc; const sit = (ph > .4 && ph < .62) || night; const tri = ph < .4 ? ph / .4 : ph > .62 ? 1 - (ph - .62) / .38 : 1;
+        const cyc = 21000 + k * 2300, ph = (t % cyc) / cyc; const sit = (ph > .4 && ph < .62) || night; const tri = ph < .4 ? ph / .4 : ph > .62 ? 1 - (ph - .62) / .38 : 1;
         const x = Math.round(bx + 10 + tri * (bw - 40)); const top = A.roofTop(S, lay, x + 3); const y = (top == null ? by - 2 : top) - 1;
         cat(x, y, ph < .5 ? 1 : -1, night ? 'sleep' : sit ? (stray && ph > .5 ? 'sleep' : 'sit') : 'walk');
       } else { // down in the yard: slinks along, sits to wash, naps in the sun
-        const cyc = 26000, ph = (t % cyc) / cyc; const left = Math.max(4, bx - 40), right = Math.min(W - 22, bx + bw + 40);
+        const cyc = 26000 + k * 3100, ph = (t % cyc) / cyc; const left = Math.max(4, bx - 40), right = Math.min(W - 22, bx + bw + 40);
         const legs = [[0, .3], [.3, .42, 'sit'], [.42, .7], [.7, .82, 'sleep'], [.82, 1]]; const seg = legs.find(g => ph >= g[0] && ph < g[1]);
         const walkPos = ph < .3 ? ph / .3 * .55 : ph < .42 ? .55 : ph < .7 ? .55 + (ph - .42) / .28 * .45 : ph < .82 ? 1 : 1 - (ph - .82) / .18;
         const dir = ph < .7 ? 1 : -1; const x = Math.round(right - walkPos * (right - left)); // starts on the right, away from the doghouse

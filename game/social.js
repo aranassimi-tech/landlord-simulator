@@ -10,7 +10,9 @@
   const SENS = ['quiet', 'night_shift', 'early_bird', 'homebody'];
   const mood = (S, p, v, show) => { if (!p) return; p.landMood = (p.landMood || 0) + v; if (show) L.react(S, p.id, v > 1 ? 1 : v < -1 ? -1 : 0); };
   // small social news goes to the activity log and a toast, not the mailbox
-  const quiet = (S, from, subject, body) => { L.note(S, body, 'good'); (S.toasts = S.toasts || []).push(subject); };
+  // only the big moments pop up; small favours and gossip just go in the log
+  const BIG = ['Best friends', 'Love in the stairwell', 'A break-up'];
+  const quiet = (S, from, subject, body) => { L.note(S, body, 'good'); if (BIG.includes(subject) || subject.startsWith('A new ')) (S.toasts = S.toasts || []).push(subject); };
 
   // ---------- relationship values and status ----------
   // S.rel[key]: -40..40. Friends at 15, best friends at 30, feud at -15. S.couples[key] = day they started dating.

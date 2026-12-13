@@ -485,6 +485,14 @@ Design first, then build. Answers from the V2 question rounds on 12 Dec 2026.
 * **Story events (13 Dec 2026).** Over 25 new events, about 40 counting follow-ups, at the same overall rate as before. Quirky: trumpet lessons → a concert, pigeons nesting → mess, mixed-up mail, a mystery gnome → more gnomes, karaoke night. Jobs: a nurse's daytime sleep, a chef's building dinner, an influencer filming → going viral (+reputation, more applicants), student exams → results, a lawyer reviewing your leases (fines can't be disputed for a year), a tradesperson's fix-it day, a DJ set, a neighbourhood watch, a retiree tending the entrance. Building life: a parcel thief → again, a mystery smell, a blackout candle evening, lost keys, a stuck elevator, a stray dog → vet bill. Personal: a new job → lease extension, a lost job → an update, visiting parents, a puppy → a chewed door → puppy school, birthdays, heartbreak, graduation. Recently seen kinds of event are much less likely to repeat, and each story has a long cool-down.
 * **Fairer reactions.** Letting one tenant paint or redecorate no longer makes others jealous. The risk is a poor DIY job you pay to fix later. Jealousy now only follows money favours: rent cuts, discounts and letting rent slide. What you choose in an event decides how soon it can return; after “sort it out yourself”, a locked-out tenant never calls again.
 * **Adverts:** picking an advert size only selects it. A “Post advert” button sends it, showing the cost and rent.
+* **Fixes (13 Dec 2026, beta):**
+  - Condition can be fixed at any time from Building → Condition (worst first): a quick fix (+15% at once, the tenant mildly annoyed) or a full refurbish (to 95% in 7 days, annoyed at first, happy when done). The condition on an apartment card is coloured and opens that list.
+  - Permanent fixes stay fixed: soundproofing ends noise complaints between those apartments (unless the job is botched), and a parcel box, door camera, new intercom panel or sound mat stops their events coming back.
+  - With a cleaning company, trash in the stairwell is rarer and an extra visit is cheaper.
+  - Inspection issues round percentages and name the limit and the worst apartments.
+  - Small social news (favours, gossip, dinners, pet-sitting, the snowman and the ice cream van) goes to the log or mail with no pop-up.
+  - Up to three building dogs and three cats can be adopted, and all of them show in the yard and on the roof.
+  - XP and money pop-ups are white pills, and upgrade buttons show the price even when you can't afford it.
 
 ## V3 design (portfolio)
 
