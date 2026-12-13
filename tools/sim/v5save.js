@@ -22,7 +22,7 @@ S.cash=180000; S.events=[]; S.waiting=[]; S.toasts=[]; S.achPop=[]; S.xpPop=[]; 
 // every tip and tour seen, except the business ones
 const ui=fs.readFileSync(path.join(__dirname,'../../game/ui.js'),'utf8');
 const tours=ui.slice(ui.indexOf('const TOURS = {')); const keys=new Set([...tours.matchAll(/^  ([a-z_]+): \[/gm)].map(m=>m[1]));
-S.hints={}; keys.forEach(k=>{ if(k!=='biz'&&k!=='biz_open') S.hints['t_'+k]=1; }); [...ui.matchAll(/hint\('([a-z_]+)'/g)].forEach(m=>S.hints[m[1]]=1); ['start','problem','complaint','rentday','notice','apps'].forEach(k=>S.hints[k]=1);
+S.hints={}; keys.forEach(k=>{ if(!k.startsWith('biz')) S.hints['t_'+k]=1; }); [...ui.matchAll(/hint\('([a-z_]+)'/g)].forEach(m=>S.hints[m[1]]=1); ['start','problem','complaint','rentday','notice','apps'].forEach(k=>S.hints[k]=1);
 S.guide=0; S.savedAt=Date.now(); S.slot=3;
 fs.writeFileSync(path.join(__dirname,'../../game/v5test.json'),JSON.stringify(S));
 console.log('day',S.day,'tenants',L.tenantsList(S).length,'units',S.building.units.map((u,i)=>i+':'+(u.biz?L.bizName(u.biz):u.tenant?'T':'empty')).join(' '),'cash',S.cash,'lvl',P.lvl,'bakery h',Math.round(b.h));
