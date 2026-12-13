@@ -42,20 +42,20 @@
   L.PROVIDERS = {
     power: { name: 'Electricity', icon: 'bolt', base: 25, tiers: [{ cost: .8, outage: .004 }, { cost: 1, outage: .0012 }, { cost: 1.25, outage: 0, green: true }] },
     water: { name: 'Water', icon: 'drip', base: 15, tiers: [{ cost: .85, outage: .003 }, { cost: 1, outage: .001 }, { cost: 1.2, outage: 0, pure: true }] },
-    cleaning: { name: 'Stairwell cleaning', icon: 'sparkle', base: 10, tiers: [{ cost: .7, clean: -1 }, { cost: 1, clean: 0 }, { cost: 1.4, clean: 1 }] },
-    insurance: { name: 'Insurance', icon: 'key', tiers: [{ cost: .6, cover: 0 }, { cost: 1, cover: .25 }, { cost: 1.7, cover: .5 }] },
-    repairs: { name: 'Repair company', icon: 'wrench', tiers: [{ cost: .8, days: 2, redo: .18 }, { cost: 1, days: 0, redo: .05 }, { cost: 1.35, days: -1, redo: 0, bonus: 2 }] }
+    cleaning: { name: 'Stairwell cleaning', icon: 'sparkle', base: 10, none: { cost: 0, clean: -1 }, tiers: [{ cost: .7, clean: -1 }, { cost: 1, clean: 0 }, { cost: 1.4, clean: 1 }] },
+    insurance: { name: 'Insurance', icon: 'key', none: { cost: 0, cover: 0 }, tiers: [{ cost: .6, cover: .1 }, { cost: 1, cover: .25 }, { cost: 1.7, cover: .5 }] },
+    repairs: { name: 'Repair company', icon: 'wrench', none: { cost: 1.5, days: 2, redo: .25 }, tiers: [{ cost: .8, days: 2, redo: .18 }, { cost: 1, days: 0, redo: .05 }, { cost: 1.35, days: -1, redo: 0, bonus: 2 }] }
   };
   L.COMPANIES = {
     usa: {
-      insurance: [['Budget Shield', 'Cheapest premium, but pays nothing towards repairs.'], ['HomeSafe Mutual', 'Solid cover: pays a quarter of every repair bill.'], ['Granite Premier', 'Expensive, but pays half of every repair bill.']],
+      insurance: [['Budget Shield', 'Cheapest premium: pays a tenth of every repair bill.'], ['HomeSafe Mutual', 'Solid cover: pays a quarter of every repair bill.'], ['Granite Premier', 'Expensive, but pays half of every repair bill.']],
       power: [['ValueVolt', 'Cheap power, but outages are common.'], ['MetroGrid', 'Reliable and fairly priced.'], ['GreenSpark Energy', 'Pricier, 100% green and never cuts out. Green-thumb tenants love it.']],
       water: [['AquaBasic', 'Cheap, but the pressure drops now and then.'], ['CityWater Co.', 'Steady supply at a normal price.'], ['ClearSpring Utilities', 'Filtered and always on. Tenants notice the difference.']],
       cleaning: [['QuickMop', 'Cheap, but the stairwell is often a bit grubby. Neat tenants notice.'], ['Shine & Co.', 'Clean stairs every week.'], ['Sparkle Premium', 'Spotless stairwell, slower wear. Everyone appreciates it.']],
       repairs: [["Handy Hank's", 'Cheap, but slow — and the fix doesn\'t always hold.'], ['FixRight Co.', 'Fair prices and decent work.'], ['Apex Property Care', 'Premium: a day faster, spotless work, tenants are impressed.']]
     },
     sweden: {
-      insurance: [['Sparskydd', 'Cheapest premium, but pays nothing towards repairs.'], ['Trygghem', 'Solid cover: pays a quarter of every repair bill.'], ['Granit Försäkring', 'Expensive, but pays half of every repair bill.']],
+      insurance: [['Sparskydd', 'Cheapest premium: pays a tenth of every repair bill.'], ['Trygghem', 'Solid cover: pays a quarter of every repair bill.'], ['Granit Försäkring', 'Expensive, but pays half of every repair bill.']],
       power: [['Billigström', 'Cheap power, but outages are common.'], ['Nordkraft', 'Reliable and fairly priced.'], ['Grönvind Energi', 'Pricier, 100% green and never cuts out. Green-thumb tenants love it.']],
       water: [['Vattenbas', 'Cheap, but the pressure drops now and then.'], ['Kommunvatten', 'Steady supply at a normal price.'], ['Källklar', 'Filtered and always on. Tenants notice the difference.']],
       cleaning: [['Snabbstäd', 'Cheap, but the stairwell is often a bit grubby. Neat tenants notice.'], ['Rent & Fint', 'Clean stairs every week.'], ['Glans Premium', 'Spotless stairwell, slower wear. Everyone appreciates it.']],
@@ -70,17 +70,24 @@
     return S.pc[k];
   };
   L.provider = (S, k) => L.pcontract(S, k).t;
-  L.providerInfo = (S, k, tier) => { const t = tier == null ? L.provider(S, k) : tier; const c = (L.COMPANIES[S.country] || L.COMPANIES.usa)[k][t]; return Object.assign({ name: c[0], desc: c[1], tier: t }, L.PROVIDERS[k].tiers[t]); };
-  L.flex = (S, k) => S.day > L.pcontract(S, k).end;
-  L.priceMult = (S, k) => { const c = L.pcontract(S, k); return L.PROVIDERS[k].tiers[c.t].cost * c.price * (L.flex(S, k) ? 1.3 : 1); };
+  // optional services: cleaning, insurance and repairs can be dropped (tier -1)
+  L.PROV_OPT = { cleaning: 1, insurance: 1, repairs: 1 };
+  const NONE = { cleaning: ['No cleaning', 'The stairwell gets dirty unless you clean it yourself.'], insurance: ['No insurance', 'You pay every repair bill in full.'], repairs: ['Handyman per job', 'No contract: every job costs more, takes longer and fails more often.'] };
+  L.provNone = (S, k) => L.pcontract(S, k).t < 0;
+  L.canDrop = (S, k) => !!L.PROV_OPT[k] && !L.provNone(S, k) && L.pcontract(S, k).end - S.day <= 0;
+  L.noneContract = S => ({ t: -1, price: 1, start: S.day, end: 1e9, len: 0 });
+  L.dropProvider = (S, k) => { if (!L.canDrop(S, k)) return false; S.pc[k] = L.noneContract(S); return true; };
+  L.providerInfo = (S, k, tier) => { const t = tier == null ? L.provider(S, k) : tier; if (t < 0) return Object.assign({ name: NONE[k][0], desc: NONE[k][1], tier: -1, none: true }, L.PROVIDERS[k].none); const c = (L.COMPANIES[S.country] || L.COMPANIES.usa)[k][t]; return Object.assign({ name: c[0], desc: c[1], tier: t }, L.PROVIDERS[k].tiers[t]); };
+  L.flex = (S, k) => !L.provNone(S, k) && S.day > L.pcontract(S, k).end;
+  L.priceMult = (S, k) => { const c = L.pcontract(S, k); return L.providerInfo(S, k).cost * c.price * (L.flex(S, k) ? 1.3 : 1); };
   L.provCost = function (S, k, t, price) { // monthly cost of a type at a tier and price factor
-    const B = S.building; const neg = L.hasLT(S, 'negotiator') ? .85 : 1; const m = L.PROVIDERS[k].tiers[t].cost * price;
+    if (t < 0) return 0; const B = S.building; const neg = L.hasLT(S, 'negotiator') ? .85 : 1; const m = L.PROVIDERS[k].tiers[t].cost * price;
     if (k === 'insurance') return B.price * .0003 * neg * m;
     if (k === 'repairs') return 0;
     return L.PROVIDERS[k].base * B.units.length * neg * m;
   };
   L.setProvider = (S, k, t) => { const c = L.pcontract(S, k); c.t = t; };
-  L.earlyFee = (S, k) => { const left = L.pcontract(S, k).end - S.day; return left > 60 ? Math.round(Math.max(150, L.provCost(S, k, L.provider(S, k), L.pcontract(S, k).price) * 2) / 10) * 10 : 0; };
+  L.earlyFee = (S, k) => { if (L.provNone(S, k)) return 0; const left = L.pcontract(S, k).end - S.day; return left > 60 ? Math.round(Math.max(150, L.provCost(S, k, L.provider(S, k), L.pcontract(S, k).price) * 2) / 10) * 10 : 0; };
   // offers change every month: three companies, prices drift ±12%
   L.offers = function (S, k) {
     const m = Math.floor(S.day / 30); return [0, 1, 2].map(t => { let h = 7 + t; const sd = k + ':' + m + ':' + t + (S.landlord ? S.landlord.name : ''); for (const ch of sd) h = (h * 31 + ch.charCodeAt(0)) | 0; const price = Math.round((.88 + (Math.abs(h) % 1000) / 1000 * .24) * 100) / 100; return Object.assign(L.providerInfo(S, k, t), { t, price }); });
@@ -117,10 +124,10 @@
     const rc = oldRC(S); const pm = k => L.provCost(S, k, L.provider(S, k), L.pcontract(S, k).price) * (L.flex(S, k) ? 1.3 : 1);
     rc.parts = { power: pm('power'), water: pm('water'), cleaning: pm('cleaning') }; rc.utilities = rc.parts.power + rc.parts.water + rc.parts.cleaning; rc.insurance = pm('insurance'); return rc;
   };
-  L.cleanWear = S => 1 - L.providerInfo(S, 'cleaning').clean * .1;
+  L.cleanWear = S => L.provNone(S, 'cleaning') ? 1.1 + (S.dirt || 0) * .003 : 1 - L.providerInfo(S, 'cleaning').clean * .1;
   const oldOF = L.oldFactor;
   L.oldFactor = S => oldOF(S) * L.priceMult(S, 'repairs') * (1 - L.providerInfo(S, 'insurance').cover);
-  L.repairDays = (S, how) => Math.max(1, L.REPAIR[how].days + (how === 'slow' ? L.providerInfo(S, 'repairs').days : how === 'fast' ? Math.min(0, L.providerInfo(S, 'repairs').days) : 0));
+  L.repairDays = (S, how) => Math.max(1, L.REPAIR[how].days + (how === 'slow' ? L.providerInfo(S, 'repairs').days : how === 'fast' ? (L.provNone(S, 'repairs') ? 1 : Math.min(0, L.providerInfo(S, 'repairs').days)) : 0));
   const oldRepair = L.repair;
   L.repair = function (S, ui, pi, how) {
     const pr = S.building.units[ui].problems[pi]; const type = pr && pr.type;
@@ -137,8 +144,8 @@
   const oldParts = L.happyParts;
   L.happyParts = function (S, ui) {
     const pr = oldParts(S, ui); if (!pr) return pr; const p = L._hp || L.tenantOf(S, S.building.units[ui]);
-    const cl = L.providerInfo(S, 'cleaning').clean;
-    pr.extra = (p.notice === 90 ? 3 : 0) + (L.providerInfo(S, 'power').green && has(p, 'green') ? 3 : 0) + (L.providerInfo(S, 'water').pure ? 1 : 0) + (cl < 0 && has(p, 'neat') ? -4 : cl > 0 ? 2 + (has(p, 'neat') ? 2 : 0) : 0); return pr;
+    const cl = L.providerInfo(S, 'cleaning').clean; const dirt = L.provNone(S, 'cleaning') ? S.dirt || 0 : 0;
+    pr.extra = (p.notice === 90 ? 3 : 0) + (L.providerInfo(S, 'power').green && has(p, 'green') ? 3 : 0) + (L.providerInfo(S, 'water').pure ? 1 : 0) + (dirt ? -Math.round(dirt / 30) - (has(p, 'neat') ? Math.round(dirt / 15) : 0) : cl < 0 && has(p, 'neat') ? -4 : cl > 0 ? 2 + (has(p, 'neat') ? 2 : 0) : 0); return pr;
   };
 
   // ---------- rule breaking ----------
@@ -185,6 +192,29 @@
     const ts = L.tenantsList(S); ts.forEach(p => mood(S, p, has(p, 'online') || has(p, 'homebody') ? -4 : -2));
     L.mail(S, { cat: 'building', from: info.name, subject: 'Power outage', body: `The power was out for several hours. ${ts.length ? 'Tenants are grumbling' : 'Luckily no one was home'}.` }); (S.toasts = S.toasts || []).push('Power outage');
   }
+  // ---------- no cleaning service: the stairwell gets dirty ----------
+  function dirtDay(S) {
+    if (!L.provNone(S, 'cleaning')) { if (S.dirt) S.dirt = Math.max(0, S.dirt - 10); return; }
+    const was = S.dirt || 0; const messy = L.tenantsList(S).filter(p => has(p, 'messy')).length;
+    S.dirt = Math.min(100, was + 1 + messy * .25);
+    if (was < 50 && S.dirt >= 50) { L.mail(S, { cat: 'building', from: 'Building', subject: 'A dirty stairwell', body: 'Dust, muddy footprints and a sticky handrail. Tenants are starting to notice.' }); (S.toasts = S.toasts || []).push('The stairwell is getting dirty'); }
+    if (S.dirt >= 60 && !(S.pestsCd > S.day) && R() < .004 * S.dirt / 100 && !S.events.some(e => e.kind === 'stairpests')) { S.pestsCd = S.day + 60; L._ev(S, 'stairpests', 'Mice in the stairwell', 'Crumbs and dust have attracted mice. Tenants have seen them by the bins and on the stairs.', ['a', 'b', 'c'], {}); }
+  }
+  L.cleanStairs = function (S) {
+    if (!L.provNone(S, 'cleaning') || !(S.dirt > 0)) return null;
+    if (S.landlordTired > S.day) return 'You are too tired today. Try again tomorrow.';
+    S.dirt = 0; S.landlordTired = S.day + 2; L.tenantsList(S).forEach(p => { if (has(p, 'neat')) mood(S, p, 2); }); if (L.xp) L.xp(S, 5, 'cleaning');
+    return 'You scrubbed the stairwell top to bottom. It shines — and you are exhausted.';
+  };
+  L.EV_EXTRA = L.EV_EXTRA || {};
+  L.EV_EXTRA.stairpests = function (S) {
+    const ts = L.tenantsList(S);
+    return [
+      { label: 'Call pest control', cost: 300, eff: ts.map(q => [q, 1]), go(S) { this.apply(S); S.dirt = Math.min(S.dirt || 0, 40); return 'The mice are gone. For now.'; } },
+      { label: 'Set traps and clean up yourself', cost: 40, eff: ts.map(q => [q, has(q, 'neat') ? 1 : 0]), go(S) { this.apply(S); S.dirt = 0; S.landlordTired = S.day + 2; return 'A long evening with a mop and a bag of traps.'; } },
+      { label: 'Ignore it', eff: ts.map(q => [q, has(q, 'neat') || has(q, 'allergic') ? -5 : -3]), risk: true, go(S) { this.apply(S); S.building.units.forEach(u => { u.cond = Math.max(0, u.cond - 2); }); return 'The mice are making themselves at home.'; } }
+    ];
+  };
   // parties allowed: party people just throw one now and then
   function freeParties(S) {
     L.tenantsList(S).forEach(p => { if (!L.ruleFactor(S, 'party_free', p) || !has(p, 'party') || R() > .006) return; const u = S.building.units[p.unit]; if (u.fx && u.fx.party > S.day - 7) return; u.fx = Object.assign(u.fx || {}, { party: S.day + ((5 - L.weekday(S.day) + 7) % 7 || 7), loud: R() < .5 }); L.mail(S, { cat: 'tenants', from: p.first, subject: 'Party this weekend', body: `${p.first} is throwing a party this weekend. Their lease allows parties, so they didn't ask.` }); });
@@ -193,6 +223,6 @@
   L.tick = function (S) {
     const r = oldTick(S); if (S.over) return r;
     if (S.rulLater && S.rulLater.length) S.rulLater = S.rulLater.filter(x => { if (x.day > S.day) return true; if (LATER[x.kind]) LATER[x.kind](S, x); return false; });
-    rollBreaks(S); outages(S); waterOut(S); contracts(S); freeParties(S); return r;
+    rollBreaks(S); outages(S); waterOut(S); contracts(S); freeParties(S); dirtDay(S); return r;
   };
 })();

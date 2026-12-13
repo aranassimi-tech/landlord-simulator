@@ -598,6 +598,8 @@ Built:
 
 - *Polish after V4 (13 Dec 2026):* two new jobs (Media manager: social butterfly, steady pay; Film worker: night owl, uneven pay), tap a dream to see its reward and your past choices, tours for dreams, kids, the meeting, inspections, skills, moving and trophies (each shown the first time it comes up), no more page zoom on iPhone, holding an apartment works on iPhone, kids now follow a single parent who moves in with a partner
 
+- *Optional services (13 Dec 2026):* electricity and water are required; stairwell cleaning, insurance and the repair company can be set to None at setup or when a contract ends (sign up again any time). No cleaning: the stairwell gets dirtier day by day (mood drops, neat tenants mind most, faster wear, mice), or clean it yourself for free but tired. No insurance: every repair bill in full (the cheap insurer now pays 10%). No repair company: a handyman per job, pricier, slower and more often botched
+
 **V5 – businesses and weather** · *next up*
 
 - Weather and disasters: rare floods, storms or fires, where your insurance choice really matters (moved here from V4 on 13 Dec 2026)
