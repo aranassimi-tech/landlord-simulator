@@ -7,12 +7,15 @@
   const FLOOR = { cafe: '#b8865a', bakery: '#c8a070', bar: '#2a1a28', pub: '#6a4428', shop: '#c8ccd4', kiosk: '#d8c8a0', salon: '#f0f0f0', gym: '#3a4048', office: '#a8b0c0' };
   const WORKER = { skin: 2, hair: 'short', hairc: 1, face: 'round', eyes: 'dot', beard: 'none', glasses: 'none', hat: 'none', outfit: 3, acc: 'none' };
   let CUST = null; const cust = k => { if (!CUST) CUST = Array.from({ length: 10 }, (_, n) => L.randomAvatar(20 + (n * 7) % 50)); return CUST[k % CUST.length]; };
-  A.bizCustomers = (S, b, hour) => { if (!b || !b.owner || !L.bizOpen(b, hour)) return 0; const busy = L.BIZ[b.t].open; const peak = b.t === 'bar' ? (hour >= 20 || hour < 1) : b.t === 'cafe' ? (hour >= 7.5 && hour < 10) || (hour >= 12 && hour < 14) : true; return Math.max(0, Math.min(4, Math.round(b.h / 28 + (peak ? 1 : -.5)))); };
+  A.bizCustomers = (S, b, hour) => { if (!L.bizRun(b) || !L.bizOpen(b, hour)) return 0; const busy = L.BIZ[b.t].open; const peak = b.t === 'bar' ? (hour >= 20 || hour < 1) : b.t === 'cafe' ? (hour >= 7.5 && hour < 10) || (hour >= 12 && hour < 14) : true; return Math.max(0, Math.min(4, Math.round(b.h / 28 + (peak ? 1 : -.5)))); };
 
   // pad: room kept clear on the left for the unit number inside
-  function sign(ctx, r, txt, bg, fg, y, pad) {
-    pad = pad || 0; const max = Math.max(3, Math.floor((r.w - pad - 10) / 4)); let s = txt.toUpperCase().replace(/[^A-Z0-9 &'-]/g, ''); if (s.length > max) s = s.replace(/^THE /, ''); if (s.length > max) s = s.split(' ').reduce((o, w) => (o + ' ' + w).trim().length <= max ? (o + ' ' + w).trim() : o, '') || s.slice(0, max); s = s.trim(); const tw = s.length * 4 + 5; const sx = r.x + pad + Math.round((r.w - pad - tw) / 2);
+  function face(S, u) { const b = u.biz; if (!L.bizRun(b)) return null; return L.bizFace(S, u) || (b.mine ? { avatar: S.landlord.avatar, age: S.landlord.age || 35 } : null); }
+  function badge(ctx, x, y, lg) { ctx.fillStyle = '#2a2040'; ctx.fillRect(x - 1, y - 1, 9, 9); ctx.fillStyle = lg.c1; if (lg.shape === 'round') { ctx.fillRect(x + 1, y, 5, 7); ctx.fillRect(x, y + 1, 7, 5); } else if (lg.shape === 'diamond') { for (let k = 0; k < 4; k++) ctx.fillRect(x + 3 - k, y + k, 1 + k * 2, 1); for (let k = 0; k < 3; k++) ctx.fillRect(x + 1 + k, y + 4 + k, 5 - k * 2, 1); } else ctx.fillRect(x, y, 7, 7); ctx.fillStyle = lg.c2; ctx.fillRect(x + 2, y + 2, 3, 3); }
+  function sign(ctx, r, txt, bg, fg, y, pad, lg) {
+    pad = (pad || 0) + (lg ? 10 : 0); const max = Math.max(3, Math.floor((r.w - pad - 10) / 4)); let s = txt.toUpperCase().replace(/[^A-Z0-9 &'-]/g, ''); if (s.length > max) s = s.replace(/^THE /, ''); if (s.length > max) s = s.split(' ').reduce((o, w) => (o + ' ' + w).trim().length <= max ? (o + ' ' + w).trim() : o, '') || s.slice(0, max); s = s.trim(); const tw = s.length * 4 + 5; const sx = r.x + pad + Math.round((r.w - pad - tw) / 2);
     ctx.fillStyle = '#2a2040'; ctx.fillRect(sx - 1, y - 1, tw + 2, 9); ctx.fillStyle = bg; ctx.fillRect(sx, y, tw, 7); ctx.fillStyle = fg; A.drawText(ctx, s, sx + 3, y + 1);
+    if (lg) badge(ctx, sx - 10, y, lg);
   }
   function table(ctx, x, fl, d) { ctx.fillStyle = dimc('#8a5a3a', d); ctx.fillRect(x, fl - 9, 10, 2); ctx.fillRect(x + 4, fl - 7, 2, 7); ctx.fillRect(x + 2, fl - 1, 6, 1); }
   function stool(ctx, x, fl, d, c) { ctx.fillStyle = dimc(c || '#c8484a', d); ctx.fillRect(x, fl - 8, 6, 2); ctx.fillStyle = dimc('#5a5068', d); ctx.fillRect(x + 2, fl - 6, 2, 6); }
@@ -29,7 +32,7 @@
       if (c.to !== 'apt') sign(ctx, r, 'Shop fitting', '#fff4dc', '#2a2040', r.y + 3, 11);
       tag(ctx, r, i, selected); return;
     }
-    const v = b.v; const p = L.bizOwner(S, u); const open = !!p && L.bizOpen(b, hour); const d = open ? 1 : night ? .4 : .75; const T = L.BIZ[b.t];
+    const v = b.v; const p = face(S, u); const open = !!p && L.bizOpen(b, hour); const lg = b.mine && b.mine.logo; const d = open ? 1 : night ? .4 : .75; const T = L.BIZ[b.t];
     ctx.fillStyle = dimc(WALL[v] || '#eee', d); ctx.fillRect(r.x, r.y, r.w, r.h);
     // floor: tiles or boards
     ctx.fillStyle = dimc(FLOOR[v] || '#aaa', d); ctx.fillRect(r.x, fl, r.w, 4); ctx.fillStyle = dimc('#000000', .2); for (let x = r.x + 3; x < r.x + r.w; x += 6) ctx.fillRect(x, fl + 1, 1, 3);
@@ -71,7 +74,7 @@
     // lamps
     if (open && night) { ctx.fillStyle = 'rgba(255,220,120,.14)'; ctx.fillRect(r.x, r.y, r.w, r.h); }
     // the name board along the top; empty spaces show a sign
-    sign(ctx, r, p ? L.bizName(b) : 'To let', p ? T.col : '#ffffff', p ? '#ffffff' : '#2a2040', r.y + 2, 11);
+    sign(ctx, r, p ? L.bizName(b) : 'To let', lg ? lg.c1 : p ? T.col : '#ffffff', lg ? (lg.c2 === lg.c1 ? '#2a2040' : lg.c2) : p ? '#ffffff' : '#2a2040', r.y + 2, 11, lg);
     if (p && !open) { const s = 'CLOSED'; const tw = s.length * 4 + 5, sx = r.x + Math.round((r.w - tw) / 2); ctx.fillStyle = '#ff5a6e'; ctx.fillRect(sx, r.y + 24, tw, 9); ctx.fillStyle = '#ffffff'; A.drawText(ctx, s, sx + 3, r.y + 26); }
     if (b.upW) { ctx.fillStyle = '#ffd040'; for (let xx = r.x; xx < r.x + r.w - 3; xx += 8) ctx.fillRect(xx, r.y + r.h - 7, 4, 3); }
     if (b.h < 35 && p) { const g = .3 + .2 * Math.sin(t / 400); ctx.strokeStyle = `rgba(255,170,60,${g})`; ctx.lineWidth = 2; ctx.strokeRect(r.x, r.y, r.w, r.h); }
@@ -87,7 +90,7 @@
   function front(ctx, S, lay, u, i, t, hour) {
     const r = lay.rects[i]; const night = A.isNight(hour); const b = u.biz; const fl = r.y + r.h - 4;
     if (u.bizConv) { ctx.fillStyle = '#c8b898'; ctx.fillRect(r.x + 2, r.y + 8, r.w - 4, r.h - 8); ctx.fillStyle = '#ffd040'; for (let xx = r.x + 2; xx < r.x + r.w - 5; xx += 8) ctx.fillRect(xx, r.y + 8, 4, r.h - 8); return; }
-    const p = L.bizOwner(S, u); const open = !!p && L.bizOpen(b, hour); const T = L.BIZ[b.t];
+    const p = face(S, u); const open = !!p && L.bizOpen(b, hour); const T = L.BIZ[b.t]; const lg = b.mine && b.mine.logo;
     const wx = r.x + 4, ww = r.w - 8; const wy = r.y + 16, wh = fl - wy;
     ctx.fillStyle = '#3a3448'; ctx.fillRect(wx - 1, wy - 1, ww + 2, wh + 1);
     ctx.fillStyle = open ? (night ? '#ffd86a' : '#bfe4ff') : night ? '#2a3058' : '#8ab0d0'; ctx.fillRect(wx, wy, ww, wh);
@@ -96,15 +99,15 @@
     // door
     const dx = wx + ww - 12; ctx.fillStyle = '#5a3a2a'; ctx.fillRect(dx, fl - 20, 10, 20); ctx.fillStyle = open ? '#ffe8a0' : '#8ab0d0'; ctx.fillRect(dx + 2, fl - 18, 6, 8); ctx.fillStyle = '#ffd040'; ctx.fillRect(dx + 8, fl - 9, 1, 2);
     // awning
-    const col = p ? T.col : '#a8a0b0'; for (let x = r.x + 1; x < r.x + r.w - 1; x += 6) { ctx.fillStyle = ((x - r.x) / 6 | 0) % 2 ? '#ffffff' : col; ctx.fillRect(x, wy - 6, Math.min(6, r.x + r.w - 1 - x), 5); }
+    const col = lg ? lg.c1 : p ? T.col : '#a8a0b0'; for (let x = r.x + 1; x < r.x + r.w - 1; x += 6) { ctx.fillStyle = ((x - r.x) / 6 | 0) % 2 ? '#ffffff' : col; ctx.fillRect(x, wy - 6, Math.min(6, r.x + r.w - 1 - x), 5); }
     ctx.fillStyle = col; for (let x = r.x + 1; x < r.x + r.w - 1; x += 6) ctx.fillRect(x + 1, wy - 1, 4, 1);
-    sign(ctx, r, p ? L.bizName(b) : 'To let', p ? '#fff4dc' : '#ffffff', '#2a2040', r.y + 3);
+    sign(ctx, r, p ? L.bizName(b) : 'To let', p ? '#fff4dc' : '#ffffff', '#2a2040', r.y + 3, 0, lg);
     if ((b.up || {}).terrace && open && !night) { for (let k = 0; k < 2; k++) { const tx = r.x + 6 + k * 14; ctx.fillStyle = '#ffffff'; ctx.fillRect(tx, lay.by + lay.bh + 2, 8, 1); ctx.fillRect(tx + 3, lay.by + lay.bh + 3, 1, 3); } }
     if ((b.up || {}).neon && open) { const on = Math.floor(t / 600) % 5; ctx.fillStyle = on ? '#ff4fd8' : '#a03080'; ctx.fillRect(wx + 3, wy + 3, 10, 1); ctx.fillRect(wx + 3, wy + 3, 1, 5); ctx.fillRect(wx + 12, wy + 3, 1, 5); ctx.fillRect(wx + 3, wy + 8, 10, 1); }
   }
   // people walking in from the street while it's open
   function walkers(ctx, S, lay, u, i, t, hour) {
-    const b = u.biz; if (!b || !b.owner || u.bizConv) return; const n = A.bizCustomers(S, b, hour); if (!n) return; const r = lay.rects[i]; const gy = lay.by + lay.bh; const door = r.x + r.w - 10;
+    const b = u.biz; if (!L.bizRun(b) || u.bizConv) return; const n = A.bizCustomers(S, b, hour); if (!n) return; const r = lay.rects[i]; const gy = lay.by + lay.bh; const door = r.x + r.w - 10;
     for (let k = 0; k < Math.min(2, n); k++) {
       const cyc = 9000 + k * 2300, ph = ((t + i * 1700 + k * 4100) % cyc) / cyc; if (ph > .7) continue; const fromLeft = (k + i) % 2 === 0; const start = fromLeft ? 4 : lay.W - 16; const x = Math.round(start + (door - start) * (ph / .7));
       A.sprite(ctx, cust(k + 5 + i), x, gy - 18, Math.floor(t / 180) + k, 'stand', null, 30);

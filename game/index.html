@@ -35,6 +35,17 @@ canvas.pt{image-rendering:pixelated;background:linear-gradient(180deg,#e9e1ff,#f
 @keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @keyframes bounce{0%,100%{transform:scale(1)}40%{transform:scale(1.25)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.ochoice{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.ochoice button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 8px;background:#fff;box-shadow:0 3px 0 var(--line);border-radius:18px}.ochoice b{font-size:15px}.ochoice small{color:var(--mute);font-weight:800}
+.olg{width:var(--sz);height:var(--sz);display:inline-flex;align-items:center;justify-content:center;background:var(--c1);color:var(--c2);border-radius:50%;flex:none;box-shadow:inset 0 0 0 2px rgba(0,0,0,.12)}.olg.square{border-radius:22%}.olg.diamond{border-radius:12%;transform:rotate(45deg) scale(.8)}.olg.diamond i{transform:rotate(-45deg)}.olg i{display:flex}.olg .ic{width:calc(var(--sz)*.55);height:calc(var(--sz)*.55)}
+.osign{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:16px;background:#2d2346;color:#fff;margin:4px 0 10px;width:100%;min-height:0;box-shadow:0 3px 0 #1a1430}.osign b{font-size:19px;flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.osign>.ic{opacity:.6}
+.otypes{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.otypes button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 2px;font-size:12px;background:#fff;box-shadow:0 2px 0 var(--line);min-height:0}.otypes button.on{box-shadow:0 0 0 3px var(--ink)}.otypes button:disabled{opacity:.5}
+.oicons{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.oicons button{min-height:40px;padding:0;background:#fff;box-shadow:0 2px 0 var(--line)}.oicons button.on{background:var(--ink);color:#fff}
+.ocols{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin-top:8px}.ocols button{min-height:32px;padding:0;border-radius:50%;aspect-ratio:1;box-shadow:inset 0 0 0 2px rgba(0,0,0,.12)}.ocols button[data-oc2]{background:#3a2f55;color:var(--c)}.ocols button .ic{width:16px;height:16px}.ocols button.on{box-shadow:0 0 0 3px var(--acc)}
+.tin{width:100%;font:inherit;font-size:16px;font-weight:800;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:#fff;box-sizing:border-box}
+.omoney{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.omoney span{display:flex;flex-direction:column;align-items:center;background:#fff;border-radius:12px;padding:6px 2px;box-shadow:0 2px 0 var(--line);font-size:12px}.omoney b{font-size:13px}.omoney small{color:var(--mute);font-size:10px}.omoney .tot{grid-column:1/-1;flex-direction:row;gap:8px;justify-content:center}.omoney .tot b{font-size:18px}.omoney b.good{color:#138a52}.omoney b.bad{color:#e5484d}
+.ohist{display:flex;align-items:flex-end;gap:6px;height:30px;margin-top:8px;padding:0 4px}.ohist i{flex:1;border-radius:4px 4px 0 0;background:#2fcf8f}.ohist i.dn{background:#ff6a80}
+.oset{margin:6px 0}.oset>span{display:block;font-size:13px;font-weight:800;margin-bottom:4px}.oset .segc button.cool{opacity:.45}
+.stars{letter-spacing:-1px;font-size:14px}.stars .sx{color:#d9cdef!important;font-weight:400}.stars .sx.on{color:#ffb020!important}
 </style>
 </head>
 <body>
