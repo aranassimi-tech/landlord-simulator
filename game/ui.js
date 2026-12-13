@@ -156,7 +156,8 @@ function show(id) { document.querySelectorAll('.screen').forEach(s => s.classLis
 
 // ---------------- modal ----------------
 function modal(html, onMount) { mount($('#mbox'), html); $('#modal').classList.add('on'); if (onMount) onMount($('#mbox')); }
-function closeModal() { A.highlight = -1; $('#modal').classList.remove('on'); $('#mbox').innerHTML = ''; setTimeout(pump, 50); }
+function closeModalB() { const o = document.querySelector('.trbub'); if (o) o.remove(); }
+function closeModal() { closeModalB(); A.highlight = -1; $('#modal').classList.remove('on'); $('#mbox').innerHTML = ''; setTimeout(pump, 50); }
 function ask(title, text, choices, cb, look) {
   look = look || {};
   const head = look.icon ? `<div class="evh" style="--c:${look.color || 'var(--acc)'}"><span class="evi">${ic(look.icon)}</span>${look.apt ? `<span class="evapt">${ic('home', 'in')} ${look.apt}</span>` : ''}</div>` : '';
@@ -1267,7 +1268,18 @@ function bizSheet(i) {
 }
 // ---------- your own business ----------
 function bizTrs(T, full) { return `<div class="btrs">${T.traits.map(k => { const d = L.BIZ_TRAITS[k]; return `<span class="btr ${d.bad ? 'bad' : ''}" data-btr="${k}">${ic(d.icon, 'in')} ${d.n}${full ? `<small>${esc(d.d)}</small>` : ''}</span>`; }).join('')}</div>`; }
-function bindTrs(el) { el.querySelectorAll('[data-btr]').forEach(x => x.onclick = e => { e.stopPropagation(); toast(L.BIZ_TRAITS[x.dataset.btr].d); }); }
+// a little speech bubble next to a trait icon: its name and what it does
+function trBubble(x, k) {
+  const old = document.querySelector('.trbub'); if (old) { const same = old.dataset.k === k && old._at === x; old.remove(); if (same) return; }
+  const d = L.BIZ_TRAITS[k]; const bb = document.createElement('div'); bb.className = 'trbub' + (d.bad ? ' bad' : ''); bb.dataset.k = k; bb._at = x;
+  bb.innerHTML = `<b>${ic(d.icon, 'in')} ${d.n}</b><span>${esc(d.d)}</span>`; document.body.appendChild(bb);
+  const r = x.getBoundingClientRect(); const w = Math.min(260, innerWidth - 16); bb.style.width = w + 'px';
+  const left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)); bb.style.left = left + 'px'; bb.style.setProperty('--ax', (r.left + r.width / 2 - left) + 'px');
+  const h = bb.offsetHeight; const up = r.top - h - 10 > 8; bb.style.top = (up ? r.top - h - 10 : r.bottom + 10) + 'px'; bb.classList.add(up ? 'up' : 'down');
+  const off = e => { if (e.target.closest && e.target.closest('[data-btr]')) return; bb.remove(); document.removeEventListener('pointerdown', off, true); };
+  setTimeout(() => document.addEventListener('pointerdown', off, true), 0); setTimeout(() => bb.remove(), 6000);
+}
+function bindTrs(el) { el.querySelectorAll('[data-btr]').forEach(x => x.onclick = e => { e.stopPropagation(); e.preventDefault(); trBubble(x, x.dataset.btr); }); }
 function logoHtml(lg, sz) { return `<span class="olg ${lg.shape}" style="--c1:${lg.c1};--c2:${lg.c2};--sz:${sz || 40}px"><i>${ic(lg.icon)}</i></span>`; }
 function stars(n) { return `<span class="stars">${[0, 1, 2, 3, 4].map(k => `<b class="sx${k < n ? ' on' : ''}">★</b>`).join('')}</span>`; }
 const skillStars = q => Math.max(1, Math.min(5, Math.round(((q.skill || 0) + 6) / 4) + 1));
@@ -1279,8 +1291,9 @@ function ownStartFlow(S, i, ed, done) {
   const draw = () => {
     const T = L.bizDef(st.v); const LG = L.LOGO; const cost = L.ownSetupCost(S, i, st.v);
     if (page === 'pick') {
-      modal(`<h2>${ic('store', 'in')} Run it yourself</h2><div class="blist">${keys.map(k => { const D = L.bizDef(k); const ok = L.bizUnlockedV(S, k); return `<button data-ok="${k}" class="${st.v === k ? 'on' : ''}" ${ok ? '' : 'disabled'}><span class="di" style="--bc:${ok ? D.col : '#a8a0b8'}">${ic(ok ? D.icon : 'lock')}</span><span class="grow"><b>${D.name}</b><span class="btri">${ok ? D.traits.map(t => `<i class="${L.BIZ_TRAITS[t].bad ? 'bad' : ''}">${ic(L.BIZ_TRAITS[t].icon)}</i>`).join('') : `${ic('star', 'in')} Level ${D.lv}`}</span></span>${ok ? `<small>${L.fmt(S, L.ownSetupCost(S, i, k))}</small>` : ''}</button>`; }).join('')}</div>
+      modal(`<h2>${ic('store', 'in')} Run it yourself</h2><div class="blist">${keys.map(k => { const D = L.bizDef(k); const ok = L.bizUnlockedV(S, k); return `<button data-ok="${k}" class="${st.v === k ? 'on' : ''}" ${ok ? '' : 'disabled'}><span class="di" style="--bc:${ok ? D.col : '#a8a0b8'}">${ic(ok ? D.icon : 'lock')}</span><span class="grow"><b>${D.name}</b><span class="btri">${ok ? D.traits.map(t => `<i class="${L.BIZ_TRAITS[t].bad ? 'bad' : ''}" data-btr="${t}">${ic(L.BIZ_TRAITS[t].icon)}</i>`).join('') : `${ic('star', 'in')} Level ${D.lv}`}</span></span>${ok ? `<small>${L.fmt(S, L.ownSetupCost(S, i, k))}</small>` : ''}</button>`; }).join('')}</div>
         <div class="ch"><button class="ghost" id="oNo">Cancel</button></div>`, m => {
+        bindTrs(m); m.querySelector('.blist').addEventListener('scroll', () => { const o = document.querySelector('.trbub'); if (o) o.remove(); });
         m.querySelectorAll('[data-ok]').forEach(x => x.onclick = () => { const old = L.BIZD[st.v]; st.v = x.dataset.ok; const D = L.BIZD[st.v]; if (st.logo.icon === old.icon) st.logo.icon = D.icon; if (st.logo.c1 === old.col) st.logo.c1 = D.col; page = 'look'; draw(); });
         m.querySelector('#oNo').onclick = () => { closeModal(); done && done(); };
       });
