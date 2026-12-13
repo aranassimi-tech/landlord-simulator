@@ -553,7 +553,7 @@ The 16-type pool from the Building pool section, unlocked by level. Early unlock
 
 ## Roadmap
 
-The game is built in layers, and each version is playable on its own. **Where we are (13 Dec 2026):** V1, V2 and V3 are done, tested and live. Next up is V4, then V5; everything after that is in Later ideas.
+The game is built in layers, and each version is playable on its own. **Where we are (13 Dec 2026):** V1–V4 are done, tested and live. Next up is V5; everything after that is in Later ideas.
 
 **V1 – one building** · *done 12 Dec 2026*
 

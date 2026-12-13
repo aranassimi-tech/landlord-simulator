@@ -449,7 +449,7 @@ window.addEventListener('resize', () => { if (app.S) { app.z.fit = true; sizeCan
   const v = $('#view'); const pts = new Map(); let start = null, moved = false, pinch = null, holdT = null, held = false;
   const unitAtClient = (cx, cy) => { const S = app.S; if (!S || !app.lay) return -1; const r = $('#cv').getBoundingClientRect(); return A.unitAt(app.lay, (cx - r.left) / r.width * app.lay.W, (cy - r.top) / r.height * app.lay.H, S.building.units.length); };
   ['contextmenu', 'selectstart'].forEach(t => { v.addEventListener(t, e => e.preventDefault()); $('#radial').addEventListener(t, e => e.preventDefault()); });
-  v.addEventListener('pointerdown', e => { if (e.target.closest('.mark,.relm')) return; v.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); moved = false; held = false; clearTimeout(holdT); if (pts.size === 1) holdT = setTimeout(() => { if (moved || pts.size !== 1) return; const i = unitAtClient(e.clientX, e.clientY); if (i >= 0 && L.tenantOf(app.S, app.S.building.units[i])) { held = true; showRadial(i, e.clientX, e.clientY); if (navigator.vibrate) try { navigator.vibrate(15); } catch (x) { } } }, 450); start = { x: e.clientX, y: e.clientY, zx: app.z.x, zy: app.z.y };
+  v.addEventListener('pointerdown', e => { if (e.target.closest('.mark,.relm')) return; if (e.isPrimary) { pts.clear(); pinch = null; } try { v.setPointerCapture(e.pointerId); } catch (x) { } pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); moved = false; held = false; clearTimeout(holdT); if (pts.size === 1) holdT = setTimeout(() => { if (moved || pts.size !== 1) return; const i = unitAtClient(e.clientX, e.clientY); if (i >= 0 && L.tenantOf(app.S, app.S.building.units[i])) { held = true; showRadial(i, e.clientX, e.clientY); if (navigator.vibrate) try { navigator.vibrate(15); } catch (x) { } } }, 450); start = { x: e.clientX, y: e.clientY, zx: app.z.x, zy: app.z.y };
     if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), s: app.z.s }; } });
   v.addEventListener('pointermove', e => {
     if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -467,6 +467,9 @@ window.addEventListener('resize', () => { if (app.S) { app.z.fit = true; sizeCan
     if (pts.size === 1) { const p = [...pts.values()][0]; start = { x: p.x, y: p.y, zx: app.z.x, zy: app.z.y }; }
   };
   v.addEventListener('pointerup', end); v.addEventListener('pointercancel', end);
+  // a touch whose release never arrives (app switch, system gesture) must not block later taps
+  const reset = () => { pts.clear(); pinch = null; moved = false; clearTimeout(holdT); };
+  window.addEventListener('blur', reset); document.addEventListener('visibilitychange', reset);
   v.addEventListener('wheel', e => { e.preventDefault(); const r = v.getBoundingClientRect(); zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
   const mid = () => { const r = v.getBoundingClientRect(); return [r.width / 2, r.height / 2]; };
   if (!$('#zView')) { const b = document.createElement('button'); b.id = 'zView'; b.className = 'bub'; $('#zoom').prepend(b); }
@@ -982,7 +985,7 @@ function openSheet(kind, arg) {
     const zoomBy = (f, cx, cy) => { const ns = Math.max(.35, Math.min(1.6, z.s * f)); const k = ns / z.s; z.x = cx - (cx - z.x) * k; z.y = cy - (cy - z.y) * k; z.s = ns; apply(); };
     apply();
     const ptrs = new Map(); let moved = 0, pinch = null;
-    view.addEventListener('pointerdown', e => { ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); moved = 0; if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) }; } });
+    view.addEventListener('pointerdown', e => { if (e.isPrimary) { ptrs.clear(); pinch = null; } ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); moved = 0; if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) }; } });
     view.addEventListener('pointermove', e => { const p = ptrs.get(e.pointerId); if (!p) return; const r = view.getBoundingClientRect();
       if (ptrs.size === 2 && pinch) { p.x = e.clientX; p.y = e.clientY; const [a, b] = [...ptrs.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); zoomBy(d / pinch.d, (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top); pinch.d = d; moved = 99; return; }
       const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; moved += Math.abs(dx) + Math.abs(dy); z.x += dx; z.y += dy; apply(); });
