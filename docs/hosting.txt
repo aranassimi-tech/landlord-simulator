@@ -1,0 +1,30 @@
+Landlord Simulator: how to put it online
+
+The game is a plain static website: index.html plus its .js files.
+It needs no server code and no build step. Saves are kept in the
+player's own browser (localStorage).
+
+Netlify (easiest)
+1. Go to app.netlify.com/drop and sign in.
+2. Drag this whole folder onto the page.
+3. You get a link like https://something.netlify.app. Rename it under
+   Site configuration > Change site name.
+
+Cloudflare Pages
+1. Go to dash.cloudflare.com > Workers & Pages > Create > Pages >
+   Upload assets.
+2. Name the project and drop this folder in.
+3. You get a link like https://name.pages.dev.
+
+GitHub Pages
+1. Create a new public repository and upload all files in this folder
+   to its root.
+2. Settings > Pages > Source: "Deploy from a branch", branch main, / (root).
+3. After a minute the game is at https://USERNAME.github.io/REPO/.
+
+To update: upload the new folder again (Netlify/Cloudflare: new deploy;
+GitHub: replace the files).
+
+Moving your save: saves don't move between sites by themselves. In the
+old version open Menu > Settings > Copy save code, then on the new site
+open Settings > Load save code.

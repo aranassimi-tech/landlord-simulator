@@ -1,0 +1,1382 @@
+// Landlord Simulator — UI
+{
+const L = LL, A = L.art;
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const app = { S: null, sel: -1, speed: 1, acc: 0, last: 0, walkers: {}, queue: [], lay: null, db: null, uid: null, chars: [] };
+window.__app = app;
+setTimeout(() => { window.__dbg = { settings, SND, MUS }; }, 0);
+const DAY_MS = 10000;
+const SET_DEF = { bgRun: false, dayLen: 10, pauseOn: 'all', textSize: 'normal', calm: false, faces: true, tips: true, autosave: 'month', sound: true, music: false };
+// ---------------- soft UI sounds (synthesised, no files) ----------------
+const SND = { ctx: null, last: {} };
+function snd(kind) {
+  try {
+    if (!settings().sound) return; const now = performance.now(); if (now - (SND.last[kind] || 0) < (kind === 'tap' ? 40 : 120)) return; SND.last[kind] = now;
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; if (!SND.ctx) SND.ctx = new AC(); const c = SND.ctx; if (c.state === 'suspended') c.resume();
+    const tone = (f, t0, dur, type, vol, f2) => { const o = c.createOscillator(), g = c.createGain(); o.type = type || 'sine'; o.frequency.setValueAtTime(f, c.currentTime + t0); if (f2) o.frequency.exponentialRampToValueAtTime(f2, c.currentTime + t0 + dur); g.gain.setValueAtTime(0.0001, c.currentTime + t0); g.gain.exponentialRampToValueAtTime(vol, c.currentTime + t0 + .01); g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + t0 + dur); o.connect(g); g.connect(c.destination); o.start(c.currentTime + t0); o.stop(c.currentTime + t0 + dur + .02); };
+    ({
+      tap: () => tone(660, 0, .05, 'sine', .05),
+      rival: () => tone(370, 0, .08, 'square', .03, 440),
+      gavel: () => { tone(180, 0, .07, 'square', .08); tone(150, .12, .1, 'square', .08); },
+      pop: () => tone(520, 0, .09, 'sine', .07, 1100),
+      sad: () => tone(420, 0, .14, 'triangle', .05, 260),
+      coin: () => { tone(988, 0, .08, 'square', .03); tone(1319, .07, .22, 'square', .03); },
+      mail: () => { tone(784, 0, .12, 'sine', .06); tone(1047, .1, .2, 'sine', .05); },
+      event: () => { tone(523, 0, .1, 'triangle', .06); tone(659, .09, .1, 'triangle', .06); tone(784, .18, .18, 'triangle', .06); },
+      bad: () => { tone(330, 0, .16, 'triangle', .07); tone(262, .14, .25, 'triangle', .07); }
+    })[kind]();
+  } catch (e) { }
+}
+document.addEventListener('click', e => { if (e.target.closest('button,.li,[data-k]')) snd('tap'); }, true);
+// ---------------- calm lo-fi background music, generated (changes with the season) ----------------
+const MUS = { next: 0, bar: 0, gain: null };
+const PROG = { winter: [[57, 60, 64, 67], [53, 57, 60, 64], [48, 52, 55, 59], [55, 59, 62, 65]], spring: [[48, 52, 55, 59], [57, 60, 64, 67], [50, 53, 57, 60], [55, 59, 62, 65]], summer: [[53, 57, 60, 64], [55, 59, 62, 67], [52, 55, 59, 62], [57, 60, 64, 67]], autumn: [[50, 53, 57, 60], [55, 59, 62, 65], [48, 52, 55, 59], [57, 60, 64, 67]] };
+const PENTA = [0, 2, 4, 7, 9];
+function musicUpdate() {
+  const on = settings().music && app.S && !$('#menu').classList.contains('on') && !document.hidden;
+  if (!on) { if (MUS.gain) { try { MUS.gain.gain.setTargetAtTime(0, SND.ctx.currentTime, .4); } catch (e) { } MUS.gain = null; } return; }
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; if (!SND.ctx) SND.ctx = new AC(); const c = SND.ctx; if (c.state === 'suspended') return;
+    if (!MUS.gain) { MUS.gain = c.createGain(); MUS.gain.gain.value = 0; MUS.gain.gain.setTargetAtTime(1, c.currentTime, 1); const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1400; MUS.gain.connect(lp); lp.connect(c.destination); MUS.next = c.currentTime + .1; }
+    const sea = L.season ? L.season(app.S) : 'spring'; const barLen = sea === 'winter' ? 3.2 : 2.6;
+    while (MUS.next < c.currentTime + .6) {
+      const ch = PROG[sea][MUS.bar % 4]; const t0 = MUS.next; const f = m => 440 * Math.pow(2, (m - 69) / 12);
+      const note = (m, at, dur, vol, type) => { const o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.value = f(m); o.detune.value = (Math.random() - .5) * 8; g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(vol, at + .08); g.gain.exponentialRampToValueAtTime(0.0001, at + dur); o.connect(g); g.connect(MUS.gain); o.start(at); o.stop(at + dur + .05); };
+      ch.forEach((m, k) => note(m, t0 + k * .03, barLen * .95, .018, 'triangle')); note(ch[0] - 12, t0, barLen * .9, .03, 'sine');
+      for (let k = 0; k < 4; k++) if (Math.random() < .55) { const root = ch[0] + 12; note(root + PENTA[Math.floor(Math.random() * 5)], t0 + k * barLen / 4 + (Math.random() < .3 ? barLen / 8 : 0), barLen / 3, .02, 'sine'); }
+      MUS.next += barLen; MUS.bar++;
+    }
+  } catch (e) { }
+}
+const settings = () => Object.assign({}, SET_DEF, (() => { try { return JSON.parse(localStorage.getItem('ll_settings')) || {}; } catch (e) { return {}; } })());
+function setSetting(k, v) { const o = settings(); o[k] = v; try { localStorage.setItem('ll_settings', JSON.stringify(o)); } catch (e) { } applySettings(); }
+function applySettings() { const o = settings(); document.body.classList.toggle('large', o.textSize === 'large'); document.body.classList.toggle('calm', !!o.calm); document.body.classList.toggle('bgrun', !!o.bgRun); A.showFaces = o.faces; }
+function seg(key, opts) { const v = settings()[key]; return `<div class="segc" data-set="${key}">${opts.map(([val, lab]) => `<button data-v="${val}" class="${String(v) === String(val) ? 'on' : ''}">${lab}</button>`).join('')}</div>`; }
+function tog(key, lab, sub) { return `<label class="setrow"><span class="grow"><b>${lab}</b>${sub ? `<br><span class="mute small">${sub}</span>` : ''}</span><input type="checkbox" class="sw" data-tog="${key}" ${settings()[key] ? 'checked' : ''}></label>`; }
+function settingsHtml(inGame) {
+  return `<div class="setg"><div class="lbl">${ic('play', 'in')} Gameplay</div>
+    <div class="setrow col"><b>Length of a day</b>${seg('dayLen', [[5, '5 s'], [10, '10 s'], [20, '20 s']])}</div>
+    <div class="setrow col"><b>Pause the game for</b>${seg('pauseOn', [['all', 'All events'], ['important', 'Important only']])}</div>
+    ${tog('bgRun', 'Keep time running in menus', '')}</div>
+  <div class="setg"><div class="lbl">${ic('sparkle', 'in')} Display</div>
+    <div class="setrow col"><b>Text size</b>${seg('textSize', [['normal', 'Normal'], ['large', 'Large']])}</div>
+    ${tog('faces', 'Mood faces over heads')}${tog('calm', 'Reduce animations')}${tog('sound', 'Sound effects')}${tog('music', 'Calm background music')}</div>
+  <div class="setg"><div class="lbl">${ic('book', 'in')} Help</div>
+    ${tog('tips', 'Show tips')}
+    ${inGame ? `<button class="ghost" id="setTut">${ic('play')} Replay the guided first month</button>` : `<button class="ghost" id="setHelp">${ic('book')} How to play</button>`}</div>
+  <div class="setg"><div class="lbl">${ic('save', 'in')} Saves & data</div>
+    <div class="setrow col"><b>Autosave</b>${seg('autosave', [['day', 'Every day'], ['week', 'Every week'], ['month', 'Every month']])}</div>
+    ${inGame ? `<button class="ghost" id="setCopy">${ic('save')} Copy save as code</button>` : `<button class="ghost" id="setPaste">${ic('save')} Load a save code</button>`}
+    <button class="ghost bad" id="setWipe">${ic('trash')} Delete all data</button></div>`;
+}
+function wireSettings(el, inGame) {
+  el.querySelectorAll('[data-set]').forEach(g => g.querySelectorAll('button').forEach(b => b.onclick = () => { const v = b.dataset.v; setSetting(g.dataset.set, isNaN(+v) ? v : +v); g.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); }));
+  el.querySelectorAll('[data-tog]').forEach(c => c.onchange = () => setSetting(c.dataset.tog, c.checked));
+  const q = s2 => el.querySelector(s2);
+  if (q('#setHelp')) q('#setHelp').onclick = helpModal;
+  if (q('#setTut')) q('#setTut').onclick = () => { const S = app.S; S.hints = {}; S.guide = 1; shClose(); app.queue.push({ coach: 'hud' }); app.queue.push({ hint: true, title: 'Guide restarted', text: 'Tips will show again as things happen. Tap an empty apartment to advertise it.' }); pump(); };
+  if (q('#setCopy')) q('#setCopy').onclick = async () => { saveGame(); try { await navigator.clipboard.writeText(btoa(unescape(encodeURIComponent(JSON.stringify(app.S))))); toast('Save code copied'); } catch (e) { toast('Copy was blocked by the browser'); } };
+  if (q('#setPaste')) q('#setPaste').onclick = () => modal(`<h2>Load a save code</h2><p class="mute">Paste a code you copied from the game's settings. It goes into slot 3.</p><textarea id="codeIn" rows="5" style="width:100%;border-radius:14px;border:2px solid var(--line);padding:10px;font:600 13px Nunito"></textarea><div class="ch"><button class="pri" id="codeGo">Load into slot 3</button><button class="ghost" id="mx">Cancel</button></div>`, b => { b.querySelector('#mx').onclick = closeModal; b.querySelector('#codeGo').onclick = () => { try { const S = JSON.parse(decodeURIComponent(escape(atob(b.querySelector('#codeIn').value.trim())))); if (!S.building || !S.pool) throw 0; S.slot = 3; S.savedAt = Date.now(); store.set('slot3', S); closeModal(); toast('Loaded into slot 3'); showMenu(); } catch (e) { toast('That code did not work'); } }; });
+  if (q('#setWipe')) q('#setWipe').onclick = () => ask('Delete all data?', 'All three save slots and your saved characters will be deleted. This cannot be undone.', ['Delete everything', 'Cancel'], c => { if (c === 0) { ['slot1', 'slot2', 'slot3', 'chars'].forEach(k => store.del(k)); closeModal(); app.S = null; showMenu(); toast('All data deleted'); } else closeModal(); }, { icon: 'trash', color: '#e8455a' });
+}
+
+// ---------------- storage ----------------
+const store = {
+  get(k) { try { const v = localStorage.getItem('ll_' + k); return v ? JSON.parse(v) : null; } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem('ll_' + k, JSON.stringify(v)); } catch (e) { } dbSet(k, v); },
+  del(k) { try { localStorage.removeItem('ll_' + k); } catch (e) { } dbSet(k, null); }
+};
+const dbChains = {};
+function dbSet(k, v) {
+  if (!app.db || !app.uid) return;
+  const ref = app.db.doc('data/users/' + app.uid + '/' + k);
+  dbChains[k] = (dbChains[k] || Promise.resolve()).then(() => v ? ref.set({ json: JSON.stringify(v), at: Date.now() }) : ref.delete()).catch(() => { });
+}
+async function initDb() {
+  try {
+    if (typeof claude === 'undefined' || !claude.use) return;
+    const user = await claude.use('user'); const db = await claude.use('db');
+    if (!user || !db) return;
+    const uid = await user.id(); if (!uid) return;
+    app.db = db; app.uid = uid;
+    let changed = false;
+    for (const k of ['slot1', 'slot2', 'slot3', 'chars']) {
+      try {
+        const snap = await db.doc('data/users/' + uid + '/' + k).get();
+        const local = store.get(k);
+        if (snap.exists) {
+          const d = snap.data(); const remote = JSON.parse(d.json);
+          const lt = local ? (local.savedAt || 0) : -1, rt = remote.savedAt || d.at || 0;
+          if (rt > lt) { try { localStorage.setItem('ll_' + k, d.json); } catch (e) { } changed = true; }
+          else if (local && lt > rt) dbSet(k, local);
+        } else if (local) dbSet(k, local);
+      } catch (e) { }
+    }
+    $('#saveNote').textContent = 'Saves sync to your Claude account, so you can continue on another device.';
+    if (changed && $('#menu').classList.contains('on')) showMenu();
+  } catch (e) { }
+}
+
+// ---------------- helpers ----------------
+const fmt = n => app.S ? L.fmt(app.S, n) : L.COUNTRIES[(W && W.country) || 'usa'].fmt(n);
+function stars(r) { const f = Math.round(r); return '★★★★★'.slice(0, f) + '☆☆☆☆☆'.slice(0, 5 - f); }
+function moodCol(h) { return h >= 60 ? 'var(--good)' : h >= 35 ? '#e8a010' : 'var(--bad)'; }
+function portrait(a, s) { return A.portraitCanvas(a, s || 4); }
+app.det = {};
+function mount(el, html) { el.innerHTML = html; el.querySelectorAll('[data-pt]').forEach(c => { const av = app.ptMap[c.dataset.pt]; if (av) c.replaceWith(portrait(av, +c.dataset.s || 4)); }); el.querySelectorAll('details').forEach(d => { const k = d.querySelector('summary').textContent; if (app.det[k]) d.open = true; d.addEventListener('toggle', () => { app.det[k] = d.open; }); }); }
+app.ptMap = {}; let ptN = 0;
+function pt(av, s) { const k = 'a' + (ptN++); app.ptMap[k] = av; return `<i data-pt="${k}" data-s="${s || 4}"></i>`; }
+function traitChips(p) {
+  return p.traits.map(t => p.known.includes(t) ? `<button class="chip tr" data-tr="${t}">${esc(L.TRAITS[t].name)}</button>` : '<button class="chip hid tr" data-tr="?">???</button>').join('');
+}
+function toast(t) { const d = document.createElement('div'); d.textContent = t; $('#toast').prepend(d); setTimeout(() => d.remove(), 4000); while ($('#toast').children.length > 3) $('#toast').lastChild.remove(); }
+function show(id) { document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); }
+
+// ---------------- modal ----------------
+function modal(html, onMount) { mount($('#mbox'), html); $('#modal').classList.add('on'); if (onMount) onMount($('#mbox')); }
+function closeModal() { A.highlight = -1; $('#modal').classList.remove('on'); $('#mbox').innerHTML = ''; setTimeout(pump, 50); }
+function ask(title, text, choices, cb, look) {
+  look = look || {};
+  const head = look.icon ? `<div class="evh" style="--c:${look.color || 'var(--acc)'}"><span class="evi">${ic(look.icon)}</span>${look.apt ? `<span class="evapt">${ic('home', 'in')} ${look.apt}</span>` : ''}</div>` : '';
+  const who = (look.people || []).length ? `<div class="evp">${look.people.map(p => `<span>${pt(p.avatar, 3)}<b>${esc(p.first)}</b></span>`).join('')}</div>` : '';
+  modal(`${head}<h2>${esc(title)}</h2>${who}<p>${esc(text)}</p><div class="ch">${choices.map((c, i) => `<button data-i="${i}" class="${i === 0 ? 'pri' : 'ghost'}">${esc(c)}</button>`).join('')}</div>`, b => b.querySelectorAll('[data-i]').forEach(x => x.onclick = () => { A.highlight = -1; cb(+x.dataset.i); }));
+}
+const EVLOOK = { trumpet: ['music', '#b07ae0'], trumpet_concert: ['music', '#b07ae0'], pigeons: ['leaf', '#7a7aa0'], pigeon_mess: ['trash', '#7a7aa0'], wrongmail: ['mail', '#4cc3ff'], gnome: ['star', '#2bb673'], gnome_more: ['star', '#2bb673'], karaoke: ['music', '#ff7ab8'], nurse: ['moon', '#4cc3ff'], chef: ['heart', '#ff9a3c'], influencer: ['star', '#ff7ab8'], viral: ['star', '#ffb347'], exams: ['book', '#4cc3ff'], exam_result: ['book', '#4cc3ff'], lawyer: ['book', '#7a7aa0'], trades: ['wrench', '#ff9a3c'], dj: ['music', '#ff7ab8'], watch: ['key', '#4cc3ff'], retiree: ['leaf', '#2bb673'], parcels: ['box', '#ff9a3c'], parcels_again: ['box', '#ff5a6e'], smell: ['q', '#a8a050'], candles: ['moon', '#ffb347'], keys: ['key', '#ffb347'], elevator: ['bolt', '#ff5a6e'], straydog: ['paw', '#d8702a'], dog_vet: ['paw', '#d8702a'], newjob: ['star', '#2bb673'], longer_lease: ['cal', '#2bb673'], lostjob: ['coins', '#ff5a6e'], lostjob_end: ['coins', '#4cc3ff'], parents: ['people', '#ff9a3c'], puppy: ['paw', '#ff7ab8'], puppy_chew: ['door', '#ff9a3c'], puppy_class: ['paw', '#2bb673'], birthday: ['party', '#ff7ab8'], heartbreak: ['heart', '#7a7aa0'], graduation: ['party', '#2bb673'], snow: ['snow', '#29adff'], spring: ['sun', '#2bb673'], bbq: ['party', '#ff9a3c'], heatwave: ['sun', '#ff7a59'], leaves: ['leaf', '#d8702a'], storm: ['bolt', '#7a7aa0'], heatset: ['snow', '#29adff'], heatoff: ['sun', '#2bb673'], movein: ['heart', '#ff4f86'], split: ['bolt', '#ff9a3c'], rulebreak: ['book', '#ff9a3c'], feud: ['bolt', '#ff5a6e'], argue: ['bolt', '#ff9a3c'], partysuggest: ['party', '#ff7ab8'], cleaningsuggest: ['sparkle', '#2bb673'], noise: ['bolt', '#a98bff'], problem: ['wrench', '#ff5a6e'], late: ['coins', '#ff9a3c'], missed: ['bank', '#e8455a'], renew: ['cal', '#4cc3ff'], lowerrent: ['coins', '#ffb347'], partyask: ['party', '#ff7ab8'], plants: ['leaf', '#2fcf8f'], locked: ['key', '#7a5cff'], lostcat: ['paw', '#ffb347'], smoke: ['smoke', '#8a80a8'], pests: ['bolt', '#8a6a4a'], paint: ['sparkle', '#4cc3ff'], leaving: ['door', '#ff9a3c'] };
+Object.assign(EVLOOK, { lift_stuck: ['bolt', '#ff9a3d'], tailgater: ['key', '#7a7aa0'], tailgater_again: ['key', '#ff5a6e'], intercom: ['bolt', '#4cc3ff'], fire_drill: ['smoke', '#ff5a6e'], house_party: ['party', '#ff7ab8'], exam_week: ['book', '#4cc3ff'], chore_war: ['trash', '#ffb347'], gossip_chain: ['people', '#b07ae0'], flea_market: ['coins', '#2fcf8f'], fireplace: ['home', '#ff9a3d'], heritage: ['star', '#ffb347'], bingo: ['party', '#2fcf8f'], loud_tv: ['music', '#b07ae0'], photoshoot: ['sparkle', '#ff7ab8'], groceries: ['box', '#2fcf8f'], hedge: ['leaf', '#2fcf8f'], garden_party: ['leaf', '#2fcf8f'] });
+function evLook(S, e) {
+  const d = e.data || {}; const ids = [d.a, d.b, d.p, d.o].filter(Boolean); const people = ids.map(id => L.person(S, id)).filter(Boolean);
+  let unit = d.u != null ? d.u : people.length ? people[0].unit : -1; if (e.kind === 'noise') unit = L.person(S, d.b).unit;
+  const [icon, color] = EVLOOK[e.kind] || ['mail', 'var(--acc)'];
+  A.highlight = unit >= 0 ? unit : -1;
+  return { icon, color, people, apt: unit >= 0 ? 'Apt ' + (unit + 1) : '' };
+}
+function hint(key, title, text) {
+  const S = app.S; if (!S || S.hints[key]) return; S.hints[key] = 1; if (!settings().tips) return;
+  app.queue.push({ hint: true, title, text });
+}
+function modalOpen() { return $('#modal').classList.contains('on'); }
+
+// ---------------- main menu ----------------
+let demo = null;
+function makeDemo() {
+  const S = L.newGame({ slot: 0, country: Math.random() < .5 ? 'usa' : 'sweden', name: 'You', avatar: L.randomAvatar(35), traits: ['handy', 'charming'], customs: [] });
+  L.takeLoan(S, 1); L.buy(S, { type: 'block', area: 'centre', cond: 80, price: 0 });
+  S.building.units.forEach((u, i) => { if (i === 3) return; u.notice = { apps: [], arrivals: [] }; const p = S.pool[i * 7]; L.acceptApplicant(S, i, p.id, 12); });
+  S.building.units[5].problems.push({ type: 'plumbing', day: 0 });
+  return S;
+}
+function slotMeta(n) { const s = store.get('slot' + n); return s ? s : null; }
+function showMenu() {
+  app.S = null; show('menu'); $('#sheet').classList.remove('on');
+  app.chars = (store.get('chars') || {}).list || [];
+  const metas = [1, 2, 3].map(slotMeta); const latest = metas.filter(Boolean).filter(m => !m.over).sort((a, b) => b.savedAt - a.savedAt)[0];
+  const b = $('#menuBtns');
+  b.innerHTML = (latest ? `<button class="pri" id="mCont">Continue: ${esc(latest.landlord.name)}, ${esc(L.dateStr(latest.day))}</button>` : '') +
+    `<button ${latest ? '' : 'class="pri"'} id="mNew">New game</button>` +
+    (metas.some(Boolean) ? '<button id="mLoad">Load game</button>' : '') +
+    '<button id="mChars">Character creator</button><button id="mHelp">How to play</button><button id="mSet">Settings</button>';
+  if (latest) $('#mCont').onclick = () => startGame(latest);
+  $('#mNew').onclick = () => newWizard();
+  if ($('#mLoad')) $('#mLoad').onclick = () => slotPicker('load');
+  $('#mChars').onclick = () => charCreator();
+  $('#mHelp').onclick = () => helpModal();
+  $('#mSet').onclick = () => modal(`<h2>Settings</h2>${settingsHtml(false)}<div class="ch"><button class="pri" id="mx">Done</button></div>`, b => { wireSettings(b, false); b.querySelector('#mx').onclick = closeModal; });
+  if (!demo) demo = makeDemo();
+}
+function slotPicker(mode, cb) {
+  const metas = [1, 2, 3].map(slotMeta);
+  modal(`<h2>${mode === 'load' ? 'Load game' : 'Choose a save slot'}</h2><div class="list">${metas.map((m, i) => `<div class="card row"><div class="grow"><b class="px">Slot ${i + 1}</b><br><span class="mute">${m ? `${esc(m.landlord.name)} · ${esc(L.COUNTRIES[m.country].name)} · ${esc(L.dateStr(m.day))}${m.over ? ' · game over' : ''}` : 'Empty'}</span></div>
+    ${mode === 'load' ? (m ? `<button data-l="${i + 1}" class="pri">Load</button><button data-d="${i + 1}" class="bad">Delete</button>` : '') : `<button data-n="${i + 1}" class="${m ? '' : 'pri'}">${m ? 'Overwrite' : 'Use'}</button>`}</div>`).join('')}</div><div class="ch"><button id="mx">Back</button></div>`, box => {
+    box.querySelector('#mx').onclick = closeModal;
+    box.querySelectorAll('[data-l]').forEach(x => x.onclick = () => { closeModal(); startGame(slotMeta(+x.dataset.l)); });
+    box.querySelectorAll('[data-d]').forEach(x => x.onclick = () => { ask('Delete save?', `Slot ${x.dataset.d} will be deleted. This can't be undone.`, ['Delete', 'Cancel'], c => { if (c === 0) store.del('slot' + x.dataset.d); closeModal(); showMenu(); }); });
+    box.querySelectorAll('[data-n]').forEach(x => x.onclick = () => { closeModal(); cb(+x.dataset.n); });
+  });
+}
+function helpModal() {
+  modal(`<h2>How to play</h2>
+  <h3>Goal</h3><p>Keep your building full, your tenants happy and your loan paid. There is no end: play as long as you like. Miss three loan payments and the bank takes your building.</p>
+  <h3>Tenants</h3><p>Tap an empty apartment to advertise it. Letters arrive over a few days. You see each applicant's name, age, job and look — the letter's words and the picture hide clues about their personality. Each tenant has 3 traits: one comes with their job, two are hidden (shown as ???). You discover them through events, complaints, gossip and time (about one every 2 months).</p>
+  <h3>Neighbours</h3><p>Who lives next to, above and below whom matters most. A nurse who sleeps in the daytime and a DJ next door is a disaster. Check the tenant card to see who likes whom.</p>
+  <h3>Money</h3><p>Rent comes in at the end of every month. Loan payment, running costs and your own living cost go out. Ask too much rent and fewer people apply — and those who do may struggle and pay late. You never see anyone's bank account: judge people by their letter and their vibe.</p>
+  <h3>Repairs</h3><p>Things break. Call a repair company (cheap and slow, or fast), fix it yourself if your landlord traits allow it, ask a handy tenant, or ignore it and watch moods drop.</p>
+  <h3>Time</h3><p>One day lasts 10 seconds at normal speed. The game pauses on its own for important things and while a panel is open (you can change that in Settings). Use the faster arrows when it's calm.</p><h3>Looking around</h3><p>Pinch, scroll or use + and − to zoom into the building, and drag to move around. Tap an apartment to open it.</p>
+  <div class="ch"><button class="pri" id="mx">Got it</button></div>`, b => b.querySelector('#mx').onclick = closeModal);
+}
+
+// ---------------- avatar editor ----------------
+function avatarEditor(el, av, onChange) {
+  const keys = [['skin', 'Skin', L.SKIN.length], ['hair', 'Hair', L.AV.hair], ['hairc', 'Hair colour', L.HAIRC.length], ['face', 'Face', L.AV.face], ['eyes', 'Eyes', L.AV.eyes], ['beard', 'Beard', L.AV.beard], ['glasses', 'Glasses', L.AV.glasses], ['hat', 'Hat', L.AV.hat], ['outfit', 'Outfit', L.OUTFIT.length], ['acc', 'Extra', L.AV.acc]];
+  function render() {
+    el.innerHTML = `<div class="avEd"><div id="avPrev"></div><div><div class="ctl">${keys.map(([k, n]) => `<div class="cyc"><button data-k="${k}" data-d="-1" aria-label="Previous ${n}">‹</button><span>${n}</span><button data-k="${k}" data-d="1" aria-label="Next ${n}">›</button></div>`).join('')}</div><div class="row" style="margin-top:8px"><button id="avRnd">Randomise</button></div></div></div>`;
+    el.querySelector('#avPrev').appendChild(portrait(av, 6));
+    el.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
+      const [k, , list] = keys.find(x => x[0] === b.dataset.k); const d = +b.dataset.d;
+      if (typeof list === 'number') av[k] = (av[k] + d + list) % list; else { const i = list.indexOf(av[k]); av[k] = list[(i + d + list.length) % list.length]; }
+      render(); onChange && onChange(av);
+    });
+    el.querySelector('#avRnd').onclick = () => { Object.assign(av, L.randomAvatar(30 + Math.random() * 30)); render(); onChange && onChange(av); };
+  }
+  render();
+}
+
+// ---------------- character creator ----------------
+function charCreator() {
+  app.chars = (store.get('chars') || {}).list || [];
+  modal(`<h2>Character creator</h2><p class="mute">Characters you make here can be added to the tenant pool when you start a new game. They follow the same rules as everyone else — their personality is rolled and hidden.</p>
+  <div class="list">${app.chars.map((c, i) => `<div class="li">${pt(c.avatar, 3)}<div class="grow"><b>${esc(c.first)} ${esc(c.last)}</b><br><span class="mute small">${c.age} years${c.job ? ' · ' + esc(L.JOBS[c.job].name) : ''}${c.traits && c.traits.length ? ' · ' + c.traits.map(t => esc(L.TRAITS[t].name)).join(', ') : ''}</span></div><button data-e="${i}" aria-label="Edit">${ic('wrench')}</button><button data-sh="${i}" aria-label="Share">${ic('mail')}</button><button data-d="${i}" class="bad" aria-label="Delete">${ic('trash')}</button></div>`).join('') || '<p class="mute">No characters yet.</p>'}</div>
+  <div class="ch"><button class="pri" id="cNew">New character</button><button class="ghost" id="cImp">Import a code</button><button id="mx">Back</button></div>`, b => {
+    b.querySelectorAll('[data-sh]').forEach(x => x.onclick = () => { const code = charCode(app.chars[+x.dataset.sh]); try { navigator.clipboard.writeText(code); } catch (e) { } modal(`<h2>Share character</h2><p class="mute">Send this code to a friend. They paste it under Import.</p><textarea readonly style="width:100%;height:110px;font-size:11px">${esc(code)}</textarea><p class="small good">${ic('check', 'in')} Copied to the clipboard</p><div class="ch"><button class="pri" id="mx">Done</button></div>`, m => { m.querySelector('#mx').onclick = charCreator; const ta = m.querySelector('textarea'); ta.onclick = () => ta.select(); }); });
+    b.querySelector('#cImp').onclick = () => modal(`<h2>Import a character</h2><textarea id="cCode" placeholder="Paste a LLC1. code here" style="width:100%;height:110px;font-size:12px"></textarea><div class="ch"><button class="pri" id="cGo">Import</button><button id="mx">Cancel</button></div>`, m => { m.querySelector('#mx').onclick = charCreator; m.querySelector('#cGo').onclick = () => { const c = charFromCode(m.querySelector('#cCode').value); if (!c) return toast('That code doesn\'t look right'); app.chars.push(c); saveChars(); toast(c.first + ' joined your characters'); charCreator(); }; });
+    b.querySelector('#mx').onclick = closeModal; b.querySelector('#cNew').onclick = () => editChar(null);
+    b.querySelectorAll('[data-e]').forEach(x => x.onclick = () => editChar(+x.dataset.e));
+    b.querySelectorAll('[data-d]').forEach(x => x.onclick = () => { app.chars.splice(+x.dataset.d, 1); saveChars(); charCreator(); });
+  });
+}
+function saveChars() { store.set('chars', { list: app.chars, savedAt: Date.now() }); }
+function editChar(i) {
+  const c = i == null ? { id: 'c' + Date.now(), first: '', last: '', age: 30, avatar: L.randomAvatar(30), job: '', traits: [] } : Object.assign({ job: '', traits: [] }, JSON.parse(JSON.stringify(app.chars[i])));
+  const read = b => { c.first = b.querySelector('#cF').value; c.last = b.querySelector('#cL').value; c.age = Math.max(18, Math.min(90, +b.querySelector('#cA').value || 30)); c.job = b.querySelector('#cJ').value; };
+  const draw = () => {
+    const fixed = c.job ? L.JOBS[c.job].fixed : null; const all = fixed ? [fixed].concat(c.traits.filter(t => t !== fixed)) : c.traits;
+    const likes = new Set(), dislikes = new Set(); all.forEach(t => { (L.TRAITS[t].likes || []).forEach(x => likes.add(plural(x, 1))); (L.TRAITS[t].dislikes || []).forEach(x => dislikes.add(plural(x, 0))); });
+    modal(`<h2>${i == null ? 'New character' : 'Edit character'}</h2>
+    <div class="row"><label class="grow">First name<input id="cF" maxlength="20" value="${esc(c.first)}"></label><label class="grow">Last name<input id="cL" maxlength="20" value="${esc(c.last)}"></label><label style="width:90px">Age<input id="cA" type="number" min="18" max="90" value="${c.age}"></label></div>
+    <label>Job<select id="cJ"><option value="">Random (fits the age)</option>${Object.entries(L.JOBS).map(([k, J]) => `<option value="${k}" ${c.job === k ? 'selected' : ''}>${esc(J.name)}</option>`).join('')}</select></label>
+    <h3>Personality <span class="small mute">· ${all.length ? all.length + ' traits' : 'random'}${fixed ? ` · ${esc(L.TRAITS[fixed].name)} comes with the job` : ''}</span></h3>
+    <p class="small mute" style="margin:0 0 6px">Pick up to 4 traits, or none for a random personality. Traits are hidden in the game until tenants reveal them.</p>
+    <div class="chips">${Object.entries(L.TRAITS).map(([k, t]) => `<button class="tchip ${all.includes(k) ? 'on' : ''} ${k === fixed ? 'fixed' : ''}" data-tr="${k}" title="${esc(t.effect || '')}">${esc(t.name)}</button>`).join('')}</div>
+    ${all.length ? `<div class="ld" style="margin-top:8px"><div class="likes"><b>${ic('heart', 'in')} Likes</b>${[...likes].map(x => `<span>${esc(x)}</span>`).join('') || '<span class="mute">Nothing special</span>'}</div><div class="dislikes"><b>${ic('bolt', 'in')} Dislikes</b>${[...dislikes].map(x => `<span>${esc(x)}</span>`).join('') || '<span class="mute">Nothing special</span>'}</div></div>` : ''}
+    <h3>Look</h3><div id="cAv"></div>
+    <div class="ch"><button class="pri" id="cSave">Save character</button><button id="mx">Cancel</button></div>`, b => {
+      avatarEditor(b.querySelector('#cAv'), c.avatar);
+      b.querySelector('#cJ').onchange = () => { read(b); const top = $('#mbox').scrollTop; draw(); $('#mbox').scrollTop = top; };
+      b.querySelectorAll('[data-tr]').forEach(x => x.onclick = () => { read(b); const k = x.dataset.tr; if (k === fixed) return toast('This trait comes with the job'); if (c.traits.includes(k)) c.traits = c.traits.filter(t => t !== k); else if (all.length < 4) { const pr = (L.OPPOSITES || []).find(q => q.includes(k)); const opp = pr ? (pr[0] === k ? pr[1] : pr[0]) : null; if (opp && all.includes(opp)) return toast(`Can't be both ${L.TRAITS[k].name.toLowerCase()} and ${L.TRAITS[opp].name.toLowerCase()}`); c.traits.push(k); } else return toast('Up to 4 traits'); const top = $('#mbox').scrollTop; draw(); $('#mbox').scrollTop = top; });
+      b.querySelector('#mx').onclick = charCreator;
+      b.querySelector('#cSave').onclick = () => { read(b); c.first = c.first.trim() || 'Nameless'; c.last = c.last.trim() || 'Person'; if (fixed) c.traits = [fixed].concat(c.traits.filter(t => t !== fixed)); if (i == null) app.chars.push(c); else app.chars[i] = c; saveChars(); charCreator(); };
+    });
+  };
+  draw();
+}
+// share a character as a short text code
+function charCode(c) { const o = { f: c.first, l: c.last, a: c.age, j: c.job || '', t: c.traits || [], v: c.avatar }; return 'LLC1.' + btoa(unescape(encodeURIComponent(JSON.stringify(o)))); }
+function charFromCode(code) { try { code = code.trim(); if (!code.startsWith('LLC1.')) return null; const o = JSON.parse(decodeURIComponent(escape(atob(code.slice(5))))); if (!o.f || !o.v) return null; return { id: 'c' + Date.now() + Math.floor(Math.random() * 1000), first: String(o.f).slice(0, 20), last: String(o.l || '').slice(0, 20), age: Math.max(18, Math.min(90, +o.a || 30)), job: L.JOBS[o.j] ? o.j : '', traits: (o.t || []).filter(t => L.TRAITS[t]).slice(0, 4), avatar: o.v }; } catch (e) { return null; } }
+
+// ---------------- new game wizard ----------------
+let W = null;
+function newWizard() {
+  slotPicker('new', slot => {
+    W = { step: 0, slot, country: 'usa', name: '', avatar: L.randomAvatar(35), traits: [], customs: [], loan: -1, S: null, home: -1, guide: true };
+    show('wiz'); wiz();
+  });
+}
+function wiz() {
+  const el = $('#wizBody'); const steps = ['Country', 'You', 'Characters', 'Bank', 'Building', 'Home', 'Services', 'Start'];
+  if (W.step === 2 && !app.chars.filter(c => c.id !== W.fromChar).length) { W.step += W.dir || 1; }
+  const head = `<div class="prog">${steps.map((n, k) => `<i class="${k < W.step ? 'done' : k === W.step ? 'on' : ''}"></i>`).join('')}</div><div class="steps">${steps[W.step]}</div>`;
+  const nav = (ok, label) => `<div class="row" style="margin-top:18px"><button id="wBack">${W.step ? 'Back' : 'Cancel'}</button><span class="grow"></span><button class="pri" id="wNext" ${ok ? '' : 'disabled'}>${label || 'Next'}</button></div>`;
+  let h = head;
+  if (W.step === 0) {
+    h += `<h2>Where does your story take place?</h2><p class="mute">The country sets names, building style and currency. The rules are the same everywhere.</p><div class="opts">${Object.values(L.COUNTRIES).map(c => `<button class="opt ${W.country === c.id ? 'sel' : ''}" data-c="${c.id}"><b class="px" style="font-size:20px">${c.name}</b><br><span class="mute">${c.id === 'usa' ? 'Brownstones and duplexes, dollars' : 'Falu-red wood and plaster, kronor'}</span></button>`).join('')}</div>` + nav(true);
+  } else if (W.step === 1) {
+    h += `<h2>Create your landlord</h2>${app.chars.length ? `<p class="mute" style="margin:0 0 6px">Start from one of your characters:</p><div class="row" style="margin-bottom:10px">${app.chars.map(c => `<button data-fc="${c.id}" class="${W.fromChar === c.id ? 'pri' : ''}" style="padding:6px 10px">${pt(c.avatar, 2)} ${esc(c.first)}</button>`).join('')}</div>` : ''}<label>Your name<input id="wName" maxlength="24" value="${esc(W.name)}" placeholder="Your landlord's name"></label><h3>Your look</h3><div id="wAv"></div>
+    <h3>Pick 2 traits (${W.traits.length}/2)</h3><div class="opts">${Object.entries(L.LANDLORD_TRAITS).map(([k, t]) => `<button class="opt ${W.traits.includes(k) ? 'sel' : ''}" data-t="${k}"><b>${t.name}</b><br><span class="mute" style="font-size:13px">${t.effect}</span></button>`).join('')}</div>` + nav(W.traits.length === 2 && W.name.trim());
+  } else if (W.step === 2) {
+    h += `<h2>Add your characters?</h2><p class="mute">Ticked characters join this game's tenant pool and may show up as applicants.</p><div class="list">${app.chars.filter(c => c.id !== W.fromChar).map(c => `<button class="li ${W.customs.includes(c.id) ? 'sel' : ''}" data-x="${c.id}" style="${W.customs.includes(c.id) ? 'border-color:var(--acc)' : ''}">${pt(c.avatar, 3)}<span class="grow"><b>${esc(c.first)} ${esc(c.last)}</b><br><span class="mute">${c.age} years</span></span><span class="chip ${W.customs.includes(c.id) ? 'on' : ''}">${W.customs.includes(c.id) ? 'Included' : 'Tap to include'}</span></button>`).join('')}</div>` + nav(true);
+  } else if (W.step === 3) {
+    h += `<h2>Visit the bank</h2><p>You have <b class="acc">${fmt(L.START_SAVINGS)}</b> in savings. Pick a loan. The interest rate is fixed for the whole loan.</p><p class="mute">Recommended for a first game: the small loan and a cheap building.</p><div class="opts">${L.LOAN_OFFERS.map((o, i) => `<button class="opt ${W.loan === i ? 'sel' : ''}" data-l="${i}"><b class="px" style="font-size:20px">${o.label}: ${fmt(o.amount)}</b><br>${o.rate}% fixed, ${o.years} years<br><span class="acc">${fmt(L.loanPayment(o.amount, o.rate, o.years))} per month</span><br><span class="mute">Buying power: ${fmt(o.amount + L.START_SAVINGS)}</span></button>`).join('')}</div>` + nav(W.loan >= 0);
+  } else if (W.step === 4) {
+    const S = W.S; const cash = S.cash;
+    h += `<h2>Buy a building</h2><p>Cash available: <b class="acc">${fmt(cash)}</b>. Whatever is left becomes your buffer for repairs and empty months.</p><div class="opts">${S.listings.map((x, i) => { const B = L.BUILDINGS[x.type]; const rent = B.mix.reduce((s, z) => s + Math.round(L.SIZES[z].rent * L.AREAS[x.area].mult / 10) * 10, 0); const ok = x.price <= cash; return `<button class="opt ${W.listing === i ? 'sel' : ''}" data-b="${i}" ${ok ? '' : 'disabled'}><canvas class="prev" data-prev="${i}"></canvas><b class="px" style="font-size:19px">${B.name}</b> · ${L.AREAS[x.area].name}<br>${B.mix.length} apartments · condition ${x.cond}%<br>Price <b>${fmt(x.price)}</b><br><span class="mute">Full rent ${fmt(rent)}/month · ${B.note}</span>${ok ? '' : '<br><span class="bad">Too expensive</span>'}</button>`; }).join('')}</div>` + nav(W.listing != null);
+  } else if (W.step === 5) {
+    const x = W.S.listings[W.listing]; const B = L.BUILDINGS[x.type];
+    h += `<h2>Where will you live?</h2><p class="mute">Living in your own building saves your living cost, but that apartment earns no rent and your neighbours affect you.</p><div class="opts"><button class="opt ${W.home === -1 ? 'sel' : ''}" data-h="-1"><b>Live elsewhere</b><br><span class="mute">${fmt(L.LIVING_COST)} per month</span></button>${B.mix.map((z, i) => `<button class="opt ${W.home === i ? 'sel' : ''}" data-h="${i}"><b>Apartment ${i + 1}</b><br><span class="mute">${L.SIZES[z].name}, would rent for ${fmt(Math.round(L.SIZES[z].rent * L.AREAS[x.area].mult / 10) * 10)}</span></button>`).join('')}</div>` + nav(true);
+  } else if (W.step === 6) {
+    const x = W.S.listings[W.listing]; const B = L.BUILDINGS[x.type]; const tmp = Object.assign({}, W.S, { building: { price: x.price, units: B.mix, type: x.type } });
+    W.prov = W.prov || { power: 1, water: 1, cleaning: 1, insurance: 1, repairs: 1 }; W.provLen = W.provLen || { power: 2, water: 2, cleaning: 1, insurance: 1, repairs: 2 };
+    h += `<h2>Sign up for services</h2><p class="mute">Pick a company for each service. Cheap saves money; premium keeps tenants happier and things running. Each service is its own contract with its own length; longer is cheaper but locks you in.</p>
+    ${L.PROV_KEYS.map(k => { const offs = L.offers(tmp, k); const yl = W.provLen[k]; return `<div class="wserv"><div class="rh">${ic(L.PROVIDERS[k].icon, 'in')} <b>${L.PROVIDERS[k].name}</b></div><div class="segc sm" data-wl="${k}">${[1, 2, 3].map(y => `<button data-v="${y}" class="${yl === y ? 'on' : ''}">${y} yr${y > 1 ? ` −${Math.round((1 - L.LEN_DISC[y]) * 100)}%` : ''}</button>`).join('')}</div><div class="provs" data-wp="${k}">${offs.map(o => `<button data-v="${o.t}" class="prov ${W.prov[k] === o.t ? 'on' : ''}"><span class="tier">${['Cheap', 'Standard', 'Premium'][o.t]}</span><b>${esc(o.name)}</b><small>${k === 'repairs' ? 'Rates ×' + (L.PROVIDERS[k].tiers[o.t].cost * o.price * L.LEN_DISC[yl]).toFixed(2) : fmt(L.provCost(tmp, k, o.t, o.price * L.LEN_DISC[yl])) + '/mo'}</small><small>${esc(o.desc)}</small></button>`).join('')}</div></div>`; }).join('')}` + nav(true);
+  } else {
+    h += `<h2>Ready?</h2><div class="card row">${pt(W.avatar, 4)}<div class="grow"><b class="px" style="font-size:20px">${esc(W.name)}</b><br>${W.traits.map(t => L.LANDLORD_TRAITS[t].name).join(', ')}<br><span class="mute">${L.BUILDINGS[W.S.listings[W.listing].type].name}, ${L.AREAS[W.S.listings[W.listing].area].name}, ${L.COUNTRIES[W.country].name}</span></div></div>
+    <label class="row card" style="cursor:pointer"><input type="checkbox" id="wGuide" ${W.guide ? 'checked' : ''} style="width:24px;min-height:24px"> <span class="grow">Guide me through my first month</span></label>` + nav(true, 'Start game');
+  }
+  mount(el, `<div class="wrap${W.shown !== W.step ? ' enter' : ''}">${h}</div>`); W.shown = W.step;
+  el.querySelectorAll('[data-prev]').forEach(c => drawPreview(c, W.country, W.S.listings[+c.dataset.prev]));
+  el.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { W.country = b.dataset.c; wiz(); });
+  el.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { W.name = el.querySelector('#wName').value; const k = b.dataset.t; if (W.traits.includes(k)) W.traits = W.traits.filter(x => x !== k); else if (W.traits.length < 2) W.traits.push(k); wiz(); });
+  el.querySelectorAll('[data-fc]').forEach(b => b.onclick = () => { const c = app.chars.find(x => x.id === b.dataset.fc); W.fromChar = c.id; W.name = c.first + ' ' + c.last; W.avatar = JSON.parse(JSON.stringify(c.avatar)); W.customs = W.customs.filter(x => x !== c.id); wiz(); });
+  el.querySelectorAll('[data-x]').forEach(b => b.onclick = () => { const k = b.dataset.x; W.customs = W.customs.includes(k) ? W.customs.filter(x => x !== k) : W.customs.concat(k); wiz(); });
+  el.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { W.loan = +b.dataset.l; wiz(); });
+  el.querySelectorAll('[data-b]').forEach(b => b.onclick = () => { W.listing = +b.dataset.b; wiz(); });
+  el.querySelectorAll('[data-h]').forEach(b => b.onclick = () => { W.home = +b.dataset.h; wiz(); });
+  el.querySelectorAll('[data-wl] [data-v]').forEach(b => b.onclick = () => { W.provLen[b.parentElement.dataset.wl] = +b.dataset.v; const y = $('#wizBody').scrollTop; wiz(); $('#wizBody').scrollTop = y; });
+  el.querySelectorAll('[data-wp] [data-v]').forEach(b => b.onclick = () => { W.prov[b.parentElement.dataset.wp] = +b.dataset.v; const y = $('#wizBody').scrollTop; wiz(); $('#wizBody').scrollTop = y; });
+  if (W.step === 1) { avatarEditor(el.querySelector('#wAv'), W.avatar); const n = el.querySelector('#wName'); n.oninput = () => { W.name = n.value; el.querySelector('#wNext').disabled = !(W.traits.length === 2 && W.name.trim()); }; }
+  el.querySelector('#wBack').onclick = () => { if (!W.step) { showMenu(); return; } W.dir = -1; W.step--; if (W.step === 3) { W.S = null; W.listing = null; } wiz(); };
+  el.querySelector('#wNext').onclick = () => {
+    W.dir = 1;
+    if (W.step === 3) {
+      W.S = L.newGame({ slot: W.slot, country: W.country, name: W.name.trim(), avatar: W.avatar, traits: W.traits, customs: app.chars.filter(c => W.customs.includes(c.id)), guide: W.guide });
+      L.takeLoan(W.S, W.loan); W.listing = null;
+    }
+    if (W.step === 7) { W.guide = el.querySelector('#wGuide').checked; finishWizard(); return; }
+    W.step++; wiz(); window.scrollTo(0, 0); el.parentElement.scrollTop = 0;
+  };
+}
+// auction, Monopoly style: everyone takes turns raising or folding until one bidder is left
+function openAuction(li) {
+  const S = app.S; const a = L.auctionStart(S, li); const B = L.BUILDINGS[li.type]; app.auc = a;
+  const avs = a.bidders.map(b => `<span class="bd" data-bd="${esc(b.n)}">${pt(L.bidderAv(S, b.n), 3)}<b>${esc(b.n.split(' ')[0])}</b><em>${esc(b.say)}</em></span>`).join('');
+  modal(`<div class="auc"><p class="small acc" style="margin:0">${ic('mega', 'in')} ${li.foreclosure ? 'Bank auction' : 'Auction'}</p><h2>${esc(B.name)}</h2><canvas class="prev" id="aPrev"></canvas>
+    <div class="abid"><span class="mute small">Current bid</span><b id="aBid"></b><span id="aLead" class="small"></span></div>
+    <p id="aCall" class="acall"></p>
+    <div class="bds">${`<span class="bd you" data-bd="you">${pt(S.landlord.avatar, 3)}<b>You</b><em>Up to ${L.fmt(S, L.maxBid(S))}</em></span>`}${avs}</div>
+    <div id="aLog" class="alog"></div>
+    <div class="ch" id="aBtns"><button class="pri" data-k="1"></button><button class="pri" data-k="5"></button><button class="ghost" id="aQuit">Fold</button></div></div>`, box => {
+    drawPreview(box.querySelector('#aPrev'), S.country, li);
+    box.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { if (L.auctionBid(S, a, +b.dataset.k)) { snd('pop'); upd(); } });
+    box.querySelector('#aQuit').onclick = () => { L.auctionQuit(S, a); upd(); };
+  });
+  let lastLog = 0;
+  const upd = () => {
+    clearTimeout(app.aucT); const box = $('#mbox'); if (!box.querySelector('#aBid')) return;
+    const who = L.auctionWho(a);
+    box.querySelector('#aBid').textContent = L.fmt(S, a.bid);
+    box.querySelector('#aLead').innerHTML = a.leader ? (a.leader === 'you' ? '<b class="ok">You lead</b>' : `${esc(a.leader)} leads`) : 'No bids yet';
+    box.querySelector('#aCall').textContent = a.done ? '' : who === 'you' ? 'Your turn — raise or fold' : `${who.split(' ')[0]} is thinking…`;
+    box.querySelectorAll('[data-bd]').forEach(e => { const n = e.dataset.bd; const b = a.bidders.find(x => x.n === n); e.classList.toggle('out', n === 'you' ? !!a.youOut : !!(b && b.out)); e.classList.toggle('lead', a.leader === n); e.classList.toggle('turn', who === n); });
+    if (a.log.length !== lastLog) { if (lastLog && !a.done && a.leader !== 'you') snd('rival'); lastLog = a.log.length; box.querySelector('#aLog').innerHTML = a.log.slice(-3).reverse().map((t, i) => `<div class="${i ? 'mute' : ''}">${esc(t)}</div>`).join(''); }
+    const btns = box.querySelector('#aBtns');
+    if (a.done) {
+      app.auc = null; snd('gavel'); setTimeout(() => snd(a.won ? 'coin' : 'sad'), 300);
+      box.querySelector('#aCall').innerHTML = a.won ? `<b class="ok">Sold — to you!</b>` : `<b>${a.leader ? 'Sold to ' + esc(a.leader) : 'No sale'}</b>`;
+      btns.innerHTML = `<p class="small">${a.won ? `It's yours for ${L.fmt(S, a.bid)}. Now sell your building within 30 days to complete the move (a ${L.fmt(S, Math.round(a.bid * .05 / 1000) * 1000)} deposit is at stake).` : a.leader ? `${esc(a.leader)} has beaten you ${S.rivals[a.leader]} time${S.rivals[a.leader] > 1 ? 's' : ''}. The building is gone from the market.` : ''}</p><button class="pri" id="aOk">Continue</button>`;
+      btns.querySelector('#aOk').onclick = () => { closeModal(); saveGame(); openSheet('market'); };
+      return;
+    }
+    const mine = who === 'you';
+    btns.querySelectorAll('[data-k]').forEach(b => { const amt = a.bid + a.step * +b.dataset.k; b.textContent = '+' + L.fmt(S, a.step * +b.dataset.k); b.disabled = !mine || amt > L.maxBid(S); });
+    btns.querySelector('#aQuit').disabled = !mine;
+    if (!mine) app.aucT = setTimeout(() => { L.auctionStep(S, a); upd(); }, 650 + Math.random() * 500);
+  };
+  upd();
+}
+function drawPreview(c, country, x) {
+  const B = L.BUILDINGS[x.type];
+  const S = { preview: true, country, day: 0, livesIn: -1, landlord: { traits: [] }, pool: [], building: { type: x.type, area: x.area, units: B.mix.map(sz => ({ size: sz, cond: x.cond, problems: [], notice: null, tenant: null, cleanUntil: -1 })) } };
+  const lay = A.layout(S); c.width = lay.W; c.height = lay.H; A.drawBuilding(c.getContext('2d'), S, 0, 12, -1, {});
+}
+function finishWizard() {
+  const S = W.S; S.guide = W.guide ? 1 : 0;
+  L.buy(S, S.listings[W.listing]); S.livesIn = W.home;
+  if (W.prov && L.PROV_KEYS) { S.pc = {}; L.PROV_KEYS.forEach(k => { const t = W.prov[k]; const y = W.provLen[k]; const o = L.offers(S, k)[t]; S.pc[k] = { t, price: Math.round(o.price * L.LEN_DISC[y] * 100) / 100, start: S.day, end: S.day + y * 365, len: y }; }); }
+  S.listings = L.makeListings();
+  L.note(S, `You bought ${S.building.name} for ${L.fmt(S, S.building.price)}.`);
+  app.S = S; W = null; saveGame(); enterGame();
+  if (S.guide) {
+    app.queue.push({ hint: true, title: 'Welcome, landlord!', text: 'This is your building. Pinch, or use + and − on the right, to zoom in. Your first job: fill the empty apartments. Tap one to set the rent and advertise it.' });
+    S.hints.start = 1; S.hints.notice = 1; S.hints.apps = 1;
+    app.queue.push({ coach: 'hud' });
+  }
+}
+
+// ---------------- game ----------------
+function startGame(meta) {
+  const S = meta; if (!S) return;
+  if (S.over) { app.S = S; enterGame(); gameOver(); return; }
+  app.S = S; enterGame();
+}
+function enterGame() {
+  show('game'); app.sel = -1; app.walkers = {}; app.acc = DAY_MS * 8 / 24; app.queue = []; app.speed = 1;
+  renderSpeed(); updHud(); app.lay = null; app.z.fit = true; sizeCanvas();
+  setTimeout(pump, 300);
+}
+function saveGame() {
+  const S = app.S; if (!S || !S.slot) return;
+  S.savedAt = Date.now(); store.set('slot' + S.slot, S);
+}
+function renderSpeed() {
+  $('#spd').innerHTML = [[0, 'pause', 'Pause'], [1, 'play', 'Speed 1×'], [2, 'ff', 'Speed 2×'], [4, 'fff', 'Speed 4×']].map(([v, l, n]) => `<button data-v="${v}" class="${app.speed === v ? 'on' : ''}" aria-label="${n}" title="${n}">${ic(l)}</button>`).join('');
+  $('#spd').querySelectorAll('button').forEach(b => b.onclick = () => { app.speed = +b.dataset.v; renderSpeed(); });
+}
+function updHud() {
+  const S = app.S; if (!S) return;
+  const hour = Math.floor(app.acc / DAY_MS * 24);
+  const dd = L.dateOf(S.day); const night = A.isNight(hour);
+  const key = S.day + ':' + hour; if (app.hudKey !== key) { app.hudKey = key; $('#hTime').innerHTML = `${night ? ic('moon') : ic('sun')}<span><b>${L.WD[L.weekday(S.day)]} ${dd.day} ${L.MONTHS[dd.month].slice(0, 3)}</b><small>${dd.year} · ${String(hour).padStart(2, '0')}:00</small></span>`; $('#hTime').classList.toggle('night', night); }
+  cashJuice(S);
+  if (L.prog) { const P = L.prog(S); const hold = Math.min(P.xp, app.xpHold || 0); const pct = Math.max(0, Math.round((P.xp - hold) / L.xpNeed(P.lvl) * 100)); const b = $('#hLv');
+    if (b) { const sk = S.landlord.name + ':' + P.lvl; if (b.dataset.s !== sk) { const up = b.dataset.lv && +b.dataset.lv < P.lvl; b.dataset.s = sk; b.dataset.lv = P.lvl; b.innerHTML = `<span class="pav"></span><span class="pi"><b>Level ${P.lvl}</b><span class="lvt"><i style="width:0%"></i></span></span>`; b.querySelector('.pav').appendChild(A.portraitCanvas(S.landlord.avatar, 3)); if (up) levelJuice(b); }
+      const bar = b.querySelector('.lvt i'); if (bar.dataset.p !== String(pct)) { bar.dataset.p = pct; requestAnimationFrame(() => { bar.style.width = pct + '%'; }); }
+      b.setAttribute('aria-label', `${S.landlord.name}, level ${P.lvl}, ${pct}% to next${P.pts ? ', skill point available' : ''}`); }
+    const sb = $('#hSk'); if (sb) { sb.classList.toggle('new', P.pts > 0); sb.querySelector('.badge').textContent = P.pts; } updHoliday(); }
+  if (S.xpPop && S.xpPop.length) { const amt = S.xpPop.reduce((a, b) => a + b, 0); S.xpPop = []; if (amt > 0) xpJuice(amt); }
+  $('#hCash').style.color = S.cash < 0 ? 'var(--bad)' : '';
+  $('#hRep').textContent = stars(S.rep);
+  $('#hRep').title = 'Reputation ' + S.rep + ' of 5';
+  updBadge();
+}
+// ---- view: fit, pinch-zoom, drag ----
+app.z = { s: 1, x: 0, y: 0, fit: true };
+function fitBox() { const v = $('#view'); const top = 112, bot = 160; return { x: 8, y: top, w: v.clientWidth - 16, h: v.clientHeight - top - bot }; }
+function fitScale() { const lay = app.lay, b = fitBox(); return Math.min(b.w / lay.W, b.h / lay.H); }
+function applyZoom() {
+  const cv = $('#cv'); const z = app.z; const lay = app.lay; if (!lay) return;
+  const v = $('#view'); const W = lay.W * z.s, H = lay.H * z.s;
+  // keep at least 40% of the picture on screen
+  z.x = Math.min(v.clientWidth - W * .4, Math.max(-W * .6, z.x)); z.y = Math.min(v.clientHeight - H * .4, Math.max(-H * .6, z.y));
+  cv.style.width = lay.W + 'px'; cv.style.height = lay.H + 'px'; cv.style.transform = `translate(${z.x}px,${z.y}px) scale(${z.s})`;
+}
+function zoomFit(anim) {
+  const lay = app.lay; if (!lay) return; const b = fitBox(); const s = fitScale();
+  app.z = { s, x: b.x + (b.w - lay.W * s) / 2, y: b.y + (b.h - lay.H * s) / 2, fit: true };
+  const cv = $('#cv'); cv.style.transition = anim ? 'transform .35s cubic-bezier(.34,1.56,.64,1)' : 'none'; applyZoom(); if (anim) setTimeout(() => cv.style.transition = 'none', 400);
+}
+function zoomAt(f, cx, cy, anim) {
+  const z = app.z; const ns = Math.max(fitScale() * .8, Math.min(8, z.s * f)); const k = ns / z.s;
+  z.x = cx - (cx - z.x) * k; z.y = cy - (cy - z.y) * k; z.s = ns; z.fit = false;
+  const cv = $('#cv'); cv.style.transition = anim ? 'transform .25s ease-out' : 'none'; applyZoom();
+}
+function sizeCanvas() {
+  const S = app.S; if (!S) return;
+  const lay = A.layout(S); const changed = !app.lay || app.lay.W !== lay.W || app.lay.H !== lay.H || app.layType !== S.building.type; app.lay = lay; app.layType = S.building.type; const cv = $('#cv');
+  if (cv.width !== lay.W || cv.height !== lay.H) { cv.width = lay.W; cv.height = lay.H; }
+  if (app.z.fit || changed) zoomFit(); else applyZoom();
+}
+window.addEventListener('resize', () => { if (app.S) { app.z.fit = true; sizeCanvas(); } });
+{
+  const v = $('#view'); const pts = new Map(); let start = null, moved = false, pinch = null, holdT = null, held = false;
+  const unitAtClient = (cx, cy) => { const S = app.S; if (!S || !app.lay) return -1; const r = $('#cv').getBoundingClientRect(); return A.unitAt(app.lay, (cx - r.left) / r.width * app.lay.W, (cy - r.top) / r.height * app.lay.H, S.building.units.length); };
+  ['contextmenu', 'selectstart'].forEach(t => { v.addEventListener(t, e => e.preventDefault()); $('#radial').addEventListener(t, e => e.preventDefault()); });
+  v.addEventListener('pointerdown', e => { if (e.target.closest('.mark,.relm')) return; v.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); moved = false; held = false; clearTimeout(holdT); if (pts.size === 1) holdT = setTimeout(() => { if (moved || pts.size !== 1) return; const i = unitAtClient(e.clientX, e.clientY); if (i >= 0 && L.tenantOf(app.S, app.S.building.units[i])) { held = true; showRadial(i, e.clientX, e.clientY); if (navigator.vibrate) try { navigator.vibrate(15); } catch (x) { } } }, 450); start = { x: e.clientX, y: e.clientY, zx: app.z.x, zy: app.z.y };
+    if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), s: app.z.s }; } });
+  v.addEventListener('pointermove', e => {
+    if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.size === 2 && pinch) { const [a, b] = [...pts.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); const r = v.getBoundingClientRect(); zoomAt(pinch.s * d / pinch.d / app.z.s, (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top); moved = true; return; }
+    if (pts.size === 1 && start) { const dx = e.clientX - start.x, dy = e.clientY - start.y; if (Math.hypot(dx, dy) > 8) { moved = true; clearTimeout(holdT); } if (moved) { app.z.x = start.zx + dx; app.z.y = start.zy + dy; app.z.fit = false; applyZoom(); } }
+  });
+  const end = e => {
+    const was = pts.size; pts.delete(e.pointerId); if (pts.size < 2) pinch = null; clearTimeout(holdT);
+    if (held) { held = false; return; }
+    if (was === 1 && !moved && e.type === 'pointerup') {
+      const S = app.S; if (!S || !app.lay) return; const r = $('#cv').getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width * app.lay.W, y = (e.clientY - r.top) / r.height * app.lay.H;
+      const i = A.unitAt(app.lay, x, y, S.building.units.length); if (i >= 0) openApt(i);
+    }
+    if (pts.size === 1) { const p = [...pts.values()][0]; start = { x: p.x, y: p.y, zx: app.z.x, zy: app.z.y }; }
+  };
+  v.addEventListener('pointerup', end); v.addEventListener('pointercancel', end);
+  v.addEventListener('wheel', e => { e.preventDefault(); const r = v.getBoundingClientRect(); zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+  const mid = () => { const r = v.getBoundingClientRect(); return [r.width / 2, r.height / 2]; };
+  if (!$('#zView')) { const b = document.createElement('button'); b.id = 'zView'; b.className = 'bub'; $('#zoom').prepend(b); }
+  if (!$('#zRel')) { const b = document.createElement('button'); b.id = 'zRel'; b.className = 'bub'; b.setAttribute('aria-label', 'Show neighbour relationships'); $('#zoom').prepend(b); }
+  const setRel = v => { app.relView = v; setSetting('relview', v); $('#zRel').innerHTML = ic('heart'); $('#zRel').classList.toggle('on', v); };
+  setTimeout(() => setRel(!!settings().relview)); $('#zRel').onclick = () => { setRel(!app.relView); toast(app.relView ? 'Neighbour walls: green = friends, red = enemies' : 'Relationship walls off'); };
+  const setView = v => { A.viewOut = v; setSetting('facade', v); $('#zView').innerHTML = ic(v ? 'bed' : 'home'); $('#zView').setAttribute('aria-label', v ? 'Show the inside' : 'Show the outside'); $('#zView').classList.toggle('on', v); };
+  setTimeout(() => setView(!!settings().facade)); $('#zView').onclick = () => { setView(!A.viewOut); toast(A.viewOut ? 'Outside view — tap again to look inside' : 'Inside view'); };
+  $('#zIn').onclick = () => zoomAt(1.5, ...mid(), true); $('#zOut').onclick = () => zoomAt(1 / 1.5, ...mid(), true); $('#zFit').onclick = () => zoomFit(true);
+}
+document.querySelectorAll('#bbar button').forEach(b => b.onclick = () => { if ($('#sheet').classList.contains('on') && app.sheetKey === b.dataset.s + ':') shClose(); else openSheet(b.dataset.s); });
+$('#hMail').onclick = () => { app.inboxMode = 'mail'; openSheet('inbox'); };
+$('#hBell').onclick = () => { app.inboxMode = 'notes'; openSheet('inbox'); };
+{ const hm = $('#hMail'); const o = hm.onclick; hm.onclick = e => { purgeNotes(); if (o) o.call(hm, e); }; }
+$('#hLv').onclick = () => openSheet('profile');
+$('#hSk').onclick = () => openSheet('skills');
+$('#hHol').onclick = () => openSheet('season');
+
+function walkersUpdate(dt) {
+  const S = app.S; S.building.units.forEach((u, i) => {
+    let w = app.walkers[i]; if (!w) w = app.walkers[i] = { x: 10 + Math.random() * 30, tx: 20, moving: false, wait: 0 };
+    if (w.wait > 0) { w.wait -= dt; w.moving = false; return; }
+    const d = w.tx - w.x; if (Math.abs(d) < .5) { w.wait = 800 + Math.random() * 3000; w.tx = 4 + Math.random() * 44; return; }
+    w.moving = true; w.x += Math.sign(d) * Math.min(Math.abs(d), dt * .012);
+  });
+}
+function frame(t) {
+  requestAnimationFrame(frame); if ((app.musT = (app.musT || 0) + 1) % 15 === 0) musicUpdate();
+  const dt = Math.min(100, t - (app.last || t)); app.last = t;
+  const S = app.S;
+  if ($('#menu').classList.contains('on') && demo) {
+    const c = $('#menuArt'); const ctx = c.getContext('2d'); const lay = A.layout(demo);
+    if (c.width !== lay.W || c.height !== lay.H) { c.width = lay.W; c.height = lay.H; }
+    app.demoAcc = ((app.demoAcc || DAY_MS * .4) + dt * 1.2) % DAY_MS;
+    const save = app.S; app.S = demo; walkersUpdate(dt); app.S = save;
+    A.drawBuilding(ctx, demo, t, app.demoAcc / DAY_MS * 24, -1, app.walkers);
+    return;
+  }
+  if (!S || !$('#game').classList.contains('on')) return;
+  const sheetPause = $('#sheet').classList.contains('on') && !settings().bgRun;
+  const paused = app.speed === 0 || modalOpen() || S.over || sheetPause || document.hidden || !!app.coach;
+  if ((app.pz = (app.pz || 0) + dt) > 300) { app.pz = 0; $('#pz').style.display = app.speed === 0 && !modalOpen() && !$('#sheet').classList.contains('on') ? '' : 'none'; }
+  if (!paused) {
+    app.acc += dt * app.speed * 10 / (settings().dayLen || 10);
+    while (app.acc >= DAY_MS) {
+      app.acc -= DAY_MS; const sum = L.tick(S); const as = settings().autosave; if (!sum && (as === 'day' || (as === 'week' && S.day % 7 === 0))) saveGame();
+      if (sum) { app.queue.push({ sum }); saveGame(); }
+      expireWaiting(S);
+      if (S.toasts && S.toasts.length) { S.toasts.forEach(x => toast('New mail: ' + x)); S.toasts = []; }
+      if (S.events.length || app.queue.length || S.over) { pump(); break; }
+    }
+  }
+  walkersUpdate(dt);
+  if (t - (app.lastDraw || 0) >= 32) { app.lastDraw = t; { const L2 = A.layout(S); if (!app.lay || L2.W !== app.lay.W || L2.H !== app.lay.H || app.layType !== S.building.type) { app.z.fit = true; sizeCanvas(); } } updateMarks();  popReactions(); const ctx = $('#cv').getContext('2d'); app.lay = A.drawBuilding(ctx, S, t, app.acc / DAY_MS * 24, app.sel, app.walkers); if (app.relView && !A.viewOut) drawRelWalls(ctx, S); }
+  if ((app.hudT = (app.hudT || 0) + dt) > 250) { app.hudT = 0; updHud(); if ($('#sheet').classList.contains('on') && app.sheetLive) app.sheetLive(); }
+}
+requestAnimationFrame(frame);
+
+// queue of modals: rent-day summary, hints, events
+function pump() {
+  const S = app.S; if (!S || modalOpen()) return;
+  if (S.over) { gameOver(); return; }
+  const q = app.queue.shift();
+  if (q) { if (q.coach) return tour(q.coach, true); if (q.sum) return rentDay(q.sum); if (q.hint) return modal(`<h2>${esc(q.title)}</h2><p>${esc(q.text)}</p><div class="ch"><button class="pri" id="mx">OK</button></div>`, b => b.querySelector('#mx').onclick = closeModal); }
+  if (S.achPop && S.achPop.length) return achPopup(S.achPop.shift());
+  const e = S.events.shift();
+  if (e && settings().pauseOn === 'important' && MINOR.includes(e.kind)) { e.due = S.day + 5; (S.waiting = S.waiting || []).push(e); toast('New request in your mailbox'); return pump(); }
+  if (e) { showEvent(e); return; }
+  // guide/hints triggered by state
+  if (S.guide && S.guide < 9) guideStep();
+}
+const MINOR = ['partysuggest', 'cleaningsuggest', 'plants', 'paint', 'redecorate', 'lostcat', 'partyask', 'lowerrent', 'smoke', 'pests', 'locked', 'school_concert', 'kid_party', 'teen_job', 'bingo', 'flea_market', 'garden_party', 'photoshoot', 'heritage', 'fireplace', 'exam_week', 'chore_war', 'gnome', 'spring', 'trumpet'];
+function expireWaiting(S) {
+  if (!S.waiting || !S.waiting.length) return;
+  S.waiting = S.waiting.filter(e => { if (e.due > S.day) return true; const pv = L.choicePreview(S, e); const n = pv ? pv.length : (e.choices || [1]).length; const r = L.resolveEvent(S, e, n - 1); L.mail(S, { cat: 'tenants', from: 'Unanswered', subject: e.title + ' — no answer', body: 'You never answered, so it counted as a no.\n\n' + (r || '') }); return false; });
+}
+function showEvent(e) {
+  const S = app.S; if (L.eventStale && L.eventStale(S, e)) { L.resolveEvent(S, e, 0); return pump(); } snd(e.kind === 'problem' || e.kind === 'late' ? 'bad' : 'event');
+  if (e.kind === 'problem') {
+    const u = S.building.units[e.data.u]; const pi = u.problems.findIndex(p => p.type === e.data.type && !p.fix);
+    if (pi < 0) return pump();
+    hint('problem', 'Something broke', 'Repairs: a company costs money, fixing it yourself needs the right landlord trait, a handy tenant helps if they like you. Ignoring it lowers the mood every day.');
+    if (app.queue.length) { S.events.unshift(e); return pump(); }
+    const opts = L.repairOptions(S, e.data.u, pi);
+    return ask(e.title, e.text, opts.map(o => o.label), c => { const r = L.repair(S, e.data.u, pi, opts[c].id); result(r); }, evLook(S, e));
+  }
+  if (e.kind === 'noise' && !S.hints.complaint) { hint('complaint', 'Complaints reveal personalities', 'When neighbours clash, you learn something about both of them. Check tenant cards to see who gets along.'); S.events.unshift(e); return pump(); }
+  if (e.kind === 'renew') { const p = L.person(S, e.data.p); if (p && p.status === 'tenant') return renewChat(p); return pump(); }
+  const pv = L.choicePreview(S, e);
+  if (pv) return askRich(e, pv, evLook(S, e));
+  ask(e.title, e.text, e.choices, c => { const r = L.resolveEvent(S, e, c); if (r && r !== 'Noted.') result(r); else closeModal(); }, evLook(S, e));
+}
+function reactFace(r) { return face(r > 0 ? 80 : r < 0 ? 10 : 50, 18); }
+function askRich(e, pv, look) {
+  const S = app.S;
+  const head = `<div class="evh" style="--c:${look.color}"><span class="evi">${ic(look.icon)}</span>${look.apt ? `<span class="evapt">${ic('home', 'in')} ${look.apt}</span>` : ''}</div>`;
+  const who = look.people.length ? `<div class="evp">${look.people.map(p => `<span>${pt(p.avatar, 3)}<b>${esc(p.first)}</b></span>`).join('')}</div>` : '';
+  const btn = (c, i) => { const pe = c.people.filter(x => x.r); const ppl = pe.length > 5
+      // a whole crowd: count reactions instead of showing every face
+      ? [1, -1].map(sg => { const n = pe.filter(x => Math.sign(x.r) === sg).length; return n ? `<span class="rxn">${reactFace(sg)}×${n}</span>` : ''; }).join('')
+      : pe.map(x => { const q = L.person(S, x.id); return q ? `<span class="rx" title="${esc(q.first)}">${pt(q.avatar, 1)}${reactFace(x.r)}</span>` : ''; }).join('');
+    const tags = [c.cost ? `<span class="tag cost">${ic('coins', 'in')} −${typeof c.cost === 'number' ? L.fmt(S, c.cost) : L.fmt(S, parseInt(c.cost)) + '/mo'}</span>` : '', c.gain ? `<span class="tag gain">${ic('coins', 'in')} +${L.fmt(S, c.gain)}</span>` : '', c.rep ? `<span class="tag ${c.rep > 0 ? 'gain' : 'cost'}">${ic('star', 'in')} ${c.rep > 0 ? '+' : '−'}</span>` : '', c.risk ? `<span class="tag risk" title="This may come back later">${ic('clock', 'in')} later?</span>` : ''].join('');
+    return `<button class="choice" data-i="${i}"><span class="cl">${esc(c.label)}</span><span class="cr">${ppl}${tags}</span></button>`; };
+  modal(`${head}<h2>${esc(e.title)}</h2>${who}<p>${esc(e.text)}</p><div class="ch">${pv.map(btn).join('')}</div>`, b => b.querySelectorAll('[data-i]').forEach(x => x.onclick = () => { A.highlight = -1; const r = L.resolveEvent(S, e, +x.dataset.i); if (r) result(r); else closeModal(); }));
+}
+// (d) lease renewal as a chat
+function renewChat(p) {
+  const S = app.S; const st = L.renewStart(S, p); A.highlight = p.unit; let pct = 0, lease = L.leaseWish(p);
+  const draw = () => {
+    const last = st.log[st.log.length - 1];
+    modal(`<div class="chat-h">${pt(p.avatar, 3)}<div class="grow"><b>${esc(p.first)} ${esc(p.last)}</b><br><span class="mute small">Lease renewal · apt ${p.unit + 1} · now ${L.fmt(S, st.rent0)}</span></div><div class="mm"><span>${face(st.mood, 26)}</span><div class="bar"><i style="width:${st.mood}%;background:${moodCol(st.mood)}"></i></div></div></div>
+    <div class="chat" id="chatLog">${st.log.map(m => `<div class="msg ${m.who}">${esc(m.text)}</div>`).join('')}</div>
+    ${st.done ? `<div class="ch"><button class="pri" id="cDone">${st.done.ok ? ic('check') + ' Sign' : 'Close'}</button></div>` : `
+    <div class="lbl">${ic('coins', 'in')} Rent</div><div class="segc" id="cPct">${[-5, 0, 3, 5, 10].map(v => `<button data-v="${v}" class="${pct === v ? 'on' : ''}">${v === 0 ? 'Same' : (v > 0 ? '+' : '') + v + '%'}</button>`).join('')}</div>
+    <div class="lbl">${ic('cal', 'in')} Lease</div><div class="segc" id="cLease">${L.LEASES.map(v => `<button data-v="${v}" class="${lease === v ? 'on' : ''}">${v} mo</button>`).join('')}</div>
+    <div class="ch">${st.counter ? `<button class="ghost" id="cTake">${ic('check')} Take their offer: ${st.counter.pct <= 0 ? 'same rent' : '+' + st.counter.pct + '%'}, ${st.counter.lease} mo</button>` : ''}<button class="pri" id="cSend">${ic('mail')} Send offer: ${L.fmt(S, Math.round(st.rent0 * (1 + pct / 100) / 10) * 10)}</button><button class="ghost bad" id="cEnd">${ic('door')} Don't renew</button></div>`}`, b => {
+      const log = b.querySelector('#chatLog'); log.scrollTop = log.scrollHeight;
+      if (st.done) { b.querySelector('#cDone').onclick = () => { A.highlight = -1; const r = L.renewFinish(S, st); result(r); }; return; }
+      b.querySelectorAll('#cPct button').forEach(x => x.onclick = () => { pct = +x.dataset.v; draw(); });
+      b.querySelectorAll('#cLease button').forEach(x => x.onclick = () => { lease = +x.dataset.v; draw(); });
+      b.querySelector('#cSend').onclick = () => { L.renewOffer(S, st, pct, lease); draw(); };
+      const tk = b.querySelector('#cTake'); if (tk) tk.onclick = () => { pct = st.counter.pct; lease = st.counter.lease; L.renewOffer(S, st, pct, lease); draw(); };
+      b.querySelector('#cEnd').onclick = () => { st.log.push({ who: 'you', text: "I won't be renewing your lease." }); st.log.push({ who: 'them', text: 'Oh. OK. I\'ll start packing.' }); st.done = { ok: false }; st.mood = Math.max(0, st.mood - 10); draw(); };
+    });
+  };
+  draw();
+}
+function result(text) { modal(`<div class="evh" style="--c:var(--mint)"><span class="evi">${ic('check')}</span></div><p class="big">${esc(text)}</p><div class="ch"><button class="pri" id="mx">OK</button></div>`, b => b.querySelector('#mx').onclick = closeModal); }
+function rentDay(sum) {
+  const S = app.S; const P = id => L.person(S, id);
+  snd(sum.profit < 0 ? 'bad' : 'coin');
+  hint('rentday', 'Rent day', 'Every month ends here: money in and out, who paid late and how everyone feels. Late payers come up next — you decide how to handle them.');
+  const out = sum.rows.filter(r => r[1] < 0).reduce((a, r) => a + r[1], 0);
+  modal(`<div class="evh" style="--c:var(--mint)"><span class="evi">${ic('coins')}</span></div>
+  <h2>${L.MONTHS[sum.month.month]} ${sum.month.year}</h2>
+  <div class="profit ${sum.profit < 0 ? 'neg' : ''}"><span>${sum.profit < 0 ? 'Loss' : 'Profit'}</span><b>${L.fmt(S, sum.profit)}</b></div>
+  <div class="kv">${tile('coins', L.fmt(S, sum.income), 'In')}${tile('bank', L.fmt(S, -out), 'Out')}</div>
+  ${sum.moods.length ? `<div class="faces">${sum.moods.map(m => { const p = P(m.id); const d = m.happy - m.prev; return `<span title="${esc(p.first)}: ${m.happy}">${face(m.happy, 30)}<small class="${d > 0 ? 'good' : d < 0 ? 'bad' : 'mute'}">${d > 0 ? '▲' : d < 0 ? '▼' : '·'}</small></span>`; }).join('')}</div>` : ''}
+  ${(() => { if (sum.moods.length < 2) return ''; const s = sum.moods.slice().sort((a, b) => b.happy - a.happy); const hi = s[0], lo = s[s.length - 1]; const row = (m, lab) => { const p = P(m.id); return p ? `<div class="msum">${pt(p.avatar, 2)}<span class="grow"><small class="mute">${lab}</small><br><b>${esc(p.first)}</b></span>${face(m.happy, 24)}<b>${Math.round(m.happy)}</b></div>` : ''; }; return `<div class="msums">${row(hi, 'Happiest')}${row(lo, 'Unhappiest')}</div>`; })()}
+  <div class="kv">${tile('mail', String(sum.events || 0), 'Events')}${tile('star', (Math.round(sum.rep * 10) / 10).toFixed(1) + (sum.rep > sum.rep0 ? ' ▲' : sum.rep < sum.rep0 ? ' ▼' : ''), 'Reputation')}</div>
+  <p class="${sum.late.length ? 'bad' : 'good'} small" style="text-align:center">${sum.late.length ? ic('clock', 'in') + ' ' + sum.late.length + ' paid late' : ic('check', 'in') + ' Everyone paid'}</p>
+  <details><summary>Details</summary><table class="ledger">${sum.rows.map(r => `<tr><td>${esc(r[0])}</td><td class="${r[1] < 0 ? 'bad' : 'good'}">${L.fmt(S, r[1])}</td></tr>`).join('')}<tr><td>Cash now</td><td>${L.fmt(S, sum.cash)}</td></tr></table>${sum.highlights.length ? `<div style="margin-top:8px">${sum.highlights.map(h => `<span class="chip">${esc(h)}</span>`).join('')}</div>` : ''}</details>
+  <div class="ch"><button class="pri" id="mx">Continue</button></div>`, b => b.querySelector('#mx').onclick = closeModal);
+}
+function gameOver() {
+  const S = app.S; S.over = S.over || { reason: 'Game over' }; saveGame();
+  modal(`<h2>Game over</h2><p>${esc(S.over.reason)}</p><table class="ledger">
+  <tr><td>Months as a landlord</td><td>${S.stats.months}</td></tr><tr><td>Rent collected</td><td>${L.fmt(S, S.stats.rent)}</td></tr><tr><td>Tenants housed</td><td>${S.stats.housed}</td></tr><tr><td>Evictions</td><td>${S.stats.evictions}</td></tr><tr><td>Best month</td><td>${L.fmt(S, S.stats.profitBest)}</td></tr><tr><td>Reputation</td><td>${stars(S.rep)} ${S.rep}</td></tr></table>
+  <div class="ch"><button class="pri" id="mx">Back to main menu</button></div>`, b => b.querySelector('#mx').onclick = () => { $('#modal').classList.remove('on'); showMenu(); });
+}
+function guideStep() {
+  const S = app.S; const g = S.guide;
+  const any = f => S.building.units.some(f);
+  const say = (t, x, next) => { S.guide = next; app.queue.push({ hint: true, title: t, text: x }); pump(); };
+  if (g === 1 && any(u => u.notice)) return say('Letters are coming', 'Letters arrive over the next few days. Close the panel so time can run — the arrows at the top speed it up. When the red flag goes up on your mailbox, you have mail.', 2);
+  if (g === 2 && any(u => u.notice && u.notice.apps.length)) return say('Read between the lines', 'Each letter shows age, job and a picture. The job gives one trait away. The words and the look hint at the rest — "I love having friends over" might mean a party animal. Want to know more? Ask them one question. Choose who fits next to whom.', 3);
+  if (g === 3 && any(u => u.tenant)) return say('Your first tenant!', 'Tap their apartment to see their card: mood, likes and dislikes, and how they feel about each neighbour. The smiley above their head shows their mood. They go to work and come home just like real people.', 4);
+  if (g === 4 && S.day >= 30) { S.guide = 9; return; }
+}
+
+// ---------------- icons ----------------
+const ICONS = {
+  truck: '<path d="M2 6h11v10H2z"/><path d="M13 9h4.5l3.5 4v3h-8"/><circle cx="6" cy="17.5" r="2"/><circle cx="17" cy="17.5" r="2"/>',
+  tag: '<path d="M3 12.5V4h8.5l9 9-8.5 8.5z"/><circle cx="7.5" cy="8.5" r="1.5"/>',
+  home: '<path d="M4 21V10l8-6 8 6v11"/><path d="M9 21v-6h6v6"/>',
+  people: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M16 14.6c2.6 0 4.6 1.6 5.4 4.6"/>',
+  coins: '<ellipse cx="12" cy="6.5" rx="7" ry="3"/><path d="M5 6.5v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5"/><path d="M5 11.5v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5"/>',
+  menu: '<path d="M5 7h14M5 12h14M5 17h14"/>',
+  mail: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3.5 7l8.5 6 8.5-6"/>',
+  tray: '<path d="M3 13l3-8h12l3 8v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 13h5l1 3h6l1-3h5"/>',
+  wrench: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
+  clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  bank: '<path d="M3 10l9-6 9 6"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/>',
+  key: '<circle cx="8" cy="14" r="4"/><path d="M11 11l8-8M16 6l2 2M14 8l2 2"/>',
+  cal: '<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  chart: '<path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
+  star: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8L3.5 9.7l5.9-.9z"/>',
+  heart: '<path d="M12 20s-7.5-4.5-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10C19.5 15.5 12 20 12 20z"/>',
+  bolt: '<path d="M13 3L5 13h6l-1 8 8-10h-6z"/>',
+  mega: '<path d="M4 10v4h3l7 4V6L7 10z"/><path d="M17.5 9a4 4 0 0 1 0 6"/>',
+  puzzle: '<circle cx="12" cy="12" r="9.5"/><path d="M8 14.5s1.5 2 4 2 4-2 4-2"/><circle cx="9" cy="9.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="15" cy="9.5" r="1.1" fill="currentColor" stroke="none"/>',
+  door: '<path d="M6 21V4h12v17"/><path d="M4 21h16M14 12h.5"/>',
+  pause: '<path d="M8 5v14M16 5v14"/>',
+  play: '<path d="M7 5l12 7-12 7z" fill="currentColor"/>',
+  ff: '<path d="M3 6l8 6-8 6zM12 6l8 6-8 6z" fill="currentColor"/>',
+  fff: '<path d="M2 6l6 6-6 6zM9 6l6 6-6 6zM16 6l6 6-6 6z" fill="currentColor"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>',
+  fit: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+  x: '<path d="M6 6l12 12M18 6L6 18"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  back: '<path d="M15 5l-7 7 7 7"/>',
+  q: '<circle cx="12" cy="12" r="8.5"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7"/><path d="M12 17h.01"/>',
+  trash: '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>',
+  save: '<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/>',
+  gear: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
+  book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/>',
+  bed: '<path d="M3 18V7M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="11" r="1.6"/>',
+  drip: '<path d="M12 3c3 4.5 6 7.6 6 11a6 6 0 0 1-12 0c0-3.4 3-6.5 6-11z"/>',
+  box: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M5 10h14M8 6.5v1M8 13v2"/>',
+  snow: '<path d="M12 3v18M4.5 7.5l15 9M19.5 7.5l-15 9"/>',
+  sun: '<circle cx="12" cy="12" r="4.2" fill="currentColor"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/>',
+  moon: '<path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z" fill="currentColor"/>',
+  music: '<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
+  leaf: '<path d="M5 19c0-8 5-13 14-14 0 9-5 14-13 14z"/><path d="M5 19l8-8"/>',
+  paw: '<circle cx="11" cy="4" r="2"/><circle cx="18" cy="8" r="2"/><circle cx="20" cy="16" r="2"/><path d="M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045Q6.52 17.48 4.46 16.84A3.5 3.5 0 0 1 5.5 10Z"/>',
+  smoke: '<path d="M17 12H3a1 1 0 0 0-1 1v2a1 1 0 0 0 1 1h14"/><path d="M18 8c0-2.5-2-2.5-2-5"/><path d="M21 16a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M22 8c0-2.5-2-2.5-2-5"/><path d="M7 12v4"/>',
+  party: '<path d="M4 20l5-14 9 9z"/><path d="M14 4l1 2M19 8l2-1M17 3l-1 3"/>',
+  sparkle: '<path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>',
+  minus: '<path d="M5 12h14"/>',
+};
+function ic(n, cls) { return `<svg class="ic ${cls || ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n] || ''}</svg>`; }
+function face(h, size) { const c = h >= 60 ? '#2fcf8f' : h >= 35 ? '#ffc23d' : '#ff5a6e'; const m = h >= 60 ? 'M8.5 14.5c1.8 2 5.2 2 7 0' : h >= 35 ? 'M8.5 15h7' : 'M8.5 16c1.8-2 5.2-2 7 0'; return `<svg class="face" width="${size || 30}" height="${size || 30}" viewBox="0 0 24 24" aria-label="Mood ${h}"><circle cx="12" cy="12" r="10.5" fill="${c}"/><circle cx="8.8" cy="10" r="1.4" fill="#2d2346"/><circle cx="15.2" cy="10" r="1.4" fill="#2d2346"/><path d="${m}" stroke="#2d2346" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>`; }
+
+// ---------------- sheets ----------------
+function shHead(title, sub, icon) { return `<div class="sh-h">${icon ? `<span class="hi">${ic(icon)}</span>` : ''}<h2>${esc(title)}</h2><button class="x" id="shX" aria-label="Close">${ic('x')}</button></div>${sub ? `<p class="sub">${sub}</p>` : ''}`; }
+function dtile(go, icon, val, label, cls) { return `<button class="t tap ${cls || ''}" data-go="${go}"><i>${ic(icon)}</i><b>${val}</b><span>${label} ›</span></button>`; }
+function backBtn(to) { return `<p><button class="ghost" data-go="${to}">${ic('back')} Back</button></p>`; }
+function tile(icon, val, label, cls) { return `<div class="t ${cls || ''}"><i>${ic(icon)}</i><b>${val}</b><span>${label}</span></div>`; }
+
+// ---------- juice: XP orbs and coins fly to the top bar, bars fill with a bounce ----------
+document.addEventListener('pointerdown', e => { app.lastTap = { x: e.clientX, y: e.clientY, t: performance.now() }; }, true);
+function juiceFrom() {
+  if (app.lastTap && performance.now() - app.lastTap.t < 3000) return app.lastTap;
+  const m = $('#mbox'); if (m && $('#modal') && $('#modal').classList.contains('on')) { const r = m.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
+  const c = $('#view'); const r = c ? c.getBoundingClientRect() : { left: 0, top: 0, width: innerWidth, height: innerHeight }; return { x: r.left + r.width / 2, y: r.top + r.height * .45 };
+}
+function flyBurst(kind, n, to, onHit, onDone) {
+  if (settings().calm) { for (let k = 0; k < n; k++) if (onHit) onHit(k); if (onDone) onDone(); return; }
+  const from = juiceFrom(); const tr = to.getBoundingClientRect(); const tx = tr.left + tr.width / 2, ty = tr.top + tr.height / 2;
+  for (let k = 0; k < n; k++) {
+    const o = document.createElement('div'); o.className = 'orb ' + kind; document.body.appendChild(o);
+    const ang = Math.random() * Math.PI * 2, spread = 30 + Math.random() * 40; const sx = from.x + Math.cos(ang) * 8, sy = from.y + Math.sin(ang) * 8;
+    const mx = from.x + Math.cos(ang) * spread, my = from.y + Math.sin(ang) * spread - 20; // burst outwards first, then curve to the target
+    const cx = (mx + tx) / 2 + (Math.random() - .5) * 120, cy = Math.min(my, ty) - 40 - Math.random() * 60;
+    const delay = k * 55, burst = 260, fly = 520 + Math.random() * 160; const t0 = performance.now() + delay;
+    const step = now => { const t = now - t0; if (t < 0) return requestAnimationFrame(step);
+      let x, y, s;
+      if (t < burst) { const e = 1 - Math.pow(1 - t / burst, 3); x = sx + (mx - sx) * e; y = sy + (my - sy) * e; s = .4 + e * .9; }
+      else { const u = Math.min(1, (t - burst) / fly); const e = u * u * (3 - 2 * u); x = (1 - e) * (1 - e) * mx + 2 * (1 - e) * e * cx + e * e * tx; y = (1 - e) * (1 - e) * my + 2 * (1 - e) * e * cy + e * e * ty; s = 1.3 - u * .7;
+        if (u >= 1) { o.remove(); if (onHit) onHit(k); if (k === n - 1 && onDone) onDone(); return; } }
+      o.style.transform = `translate(${x - 7}px,${y - 7}px) scale(${s}) rotate(${t / 4}deg)`; requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }
+}
+function bump(el) { if (!el) return; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+function popText(el, txt, cls, side) { const r = el.getBoundingClientRect(); const f = document.createElement('div'); f.className = 'jpop ' + (cls || ''); f.textContent = txt; f.style.left = (side ? r.right + 34 : r.left + r.width / 2) + 'px'; f.style.top = (side ? r.top + r.height / 2 - 18 : r.bottom + 2) + 'px'; document.body.appendChild(f); setTimeout(() => f.remove(), 1400); }
+function xpJuice(amt) {
+  const b = $('#hLv'); if (!b) return; const n = Math.max(3, Math.min(14, Math.round(3 + amt / 10))); app.xpHold = (app.xpHold || 0) + amt; let left = amt;
+  const target = b.querySelector('.lvt') || b;
+  flyBurst('xp', n, target, k => { const part = k === n - 1 ? left : Math.round(amt / n); left -= part; app.xpHold = Math.max(0, (app.xpHold || 0) - part); bump(b); snd('tap'); updHud && updHud(); }, () => popText(b, '+' + amt + ' XP', 'xp', true));
+}
+function levelJuice(b) { b.classList.add('lvup'); setTimeout(() => b.classList.remove('lvup'), 1200); const r = b.getBoundingClientRect(); for (let k = 0; k < 12; k++) { const s = document.createElement('div'); s.className = 'spark'; s.style.left = (r.left + 24) + 'px'; s.style.top = (r.top + r.height / 2) + 'px'; const a = k / 12 * Math.PI * 2; s.style.setProperty('--dx', Math.cos(a) * 46 + 'px'); s.style.setProperty('--dy', Math.sin(a) * 46 + 'px'); document.body.appendChild(s); setTimeout(() => s.remove(), 900); } }
+function cashJuice(S) {
+  const el = $('#hCash'); if (!el) return; const real = S.cash;
+  if (app.cashShown == null || app.cashSlot !== S.slot) { app.cashShown = real; app.cashSlot = S.slot; el.textContent = L.fmt(S, real); return; }
+  const diff = real - (app.cashTo != null ? app.cashTo : app.cashShown); if (!diff) return;
+  app.cashTo = real;
+  if (diff >= 100) { // coins fly in, then the number counts up
+    const n = Math.max(4, Math.min(14, Math.round(diff / 400))); const start = app.cashShown;
+    flyBurst('coin', n, el, k => { bump(el.parentElement); if (k % 3 === 0) snd('coin'); const f = (k + 1) / n; app.cashShown = Math.round(start + (real - start) * f); el.textContent = L.fmt(S, app.cashShown); }, () => { app.cashShown = app.cashTo; el.textContent = L.fmt(S, app.cashTo); popText(el.parentElement, '+' + L.fmt(S, diff), 'gain'); });
+  } else { app.cashShown = real; el.textContent = L.fmt(S, real); if (diff <= -50) { el.parentElement.classList.remove('spend'); void el.offsetWidth; el.parentElement.classList.add('spend'); popText(el.parentElement, '−' + L.fmt(S, -diff), 'loss'); } }
+}
+
+// a holiday is coming and there's still something to do for it: shown on top of the mail and as a button in the top bar
+function holidayTodo(S) { const h = L.holiday && L.holiday(S); if (!h || h.left < 0) return null; const todo = Object.keys(L.GESTURES).filter(g => !L.gestureDone(S, g)); return todo.length ? { h, todo } : null; }
+function holidayCard(S) { const x = holidayTodo(S); if (!x) return ''; const { h } = x;
+  return `<button class="holcard" id="holCard"><span class="hi">${ic('party')}</span><span class="grow"><b>${esc(h.name)} ${h.today ? 'is today!' : 'in ' + h.left + ' day' + (h.left === 1 ? '' : 's')}</b><br><span class="small">${x.todo.includes('decorate') ? 'Decorate the building' : 'Celebrate with your tenants'}${x.todo.length > 1 ? ' and more' : ''}</span></span><span class="go">${ic('back', 'fwd')}</span></button>`; }
+function updHoliday() { const S = app.S; const b = $('#hHol'); if (!b || !S) return; const x = holidayTodo(S); b.style.display = x ? '' : 'none'; }
+function purgeNotes() { const S = app.S; if (!S || !app.noteSeen || !app.noteSeen.size) return; S.inbox = S.inbox.filter(m => isAct(m) || !(m.read && app.noteSeen.has(m.id))); app.noteSeen = new Set(); updBadge(); }
+function shClose() { purgeNotes(); app.sheetKey = null; $('#sheet').classList.remove('on'); app.sel = -1; app.sheetLive = null; document.querySelectorAll('#bbar button').forEach(b => b.classList.remove('cur')); }
+function openSheet(kind, arg) {
+  if (kind !== 'inbox' || app.inboxMode !== 'notes') purgeNotes();
+  setTimeout(() => { const S2 = app.S; if (!S2) return; const k2 = kind === 'money' && app.monTab === 'prov' ? 'prov' : kind === 'tenants' && app.tenTab === 'rel' ? 'rel' : kind === 'apt' ? (L.tenantOf(S2, S2.building.units[arg]) ? 'apt_tenant' : 'apt_empty') : kind; if (TOURS[k2] && $('#sheet').classList.contains('on') && !modalOpen()) tour(k2); }, 350);
+  if (kind === 'prov') { app.monTab = 'prov'; kind = 'money'; }
+  const el = $('#sheet'); const key = kind + ':' + (arg == null ? '' : arg); if (!el.classList.contains('on') || app.sheetKey !== key) { el.classList.add('anim'); clearTimeout(app.animT); app.animT = setTimeout(() => el.classList.remove('anim'), 450); } if (app.sheetKey !== key) el.scrollTop = 0; app.sheetKey = key; el.classList.add('on'); app.sheetLive = null;
+  document.querySelectorAll('#bbar button').forEach(b => b.classList.toggle('cur', b.dataset.s === ({ loan: 'money', costs: 'money', flow: 'money', worth: 'money', reviews: 'money', cond: 'building', home: 'building' }[kind] || kind)));
+  const S = app.S;
+  if (kind === 'apt') return aptSheet(arg);
+  app.sel = -1;
+  if (kind === 'building') {
+    const B = S.building; const T = L.BUILDINGS[B.type]; const rc = L.runningCosts(S);
+    const avg = Math.round(B.units.reduce((s, u) => s + u.cond, 0) / B.units.length);
+    const income = B.units.reduce((s2, u) => s2 + (u.tenant ? u.tenantRent : 0), 0);
+    mount(el, `${shHead(B.name, B.name === T.name ? L.AREAS[B.area].name : `${T.name} · ${L.AREAS[B.area].name}`, 'home')}
+    <div class="kv">${dtile('tenants', 'coins', L.fmt(S, income), 'Rent / month')}${dtile('worth', 'chart', L.fmt(S, L.buildingValue(S)), 'Value')}${dtile('cond', 'wrench', avg + '%', 'Condition')}${dtile('home', 'key', S.livesIn >= 0 ? 'Apt ' + (S.livesIn + 1) : 'Elsewhere', 'You live')}${L.season ? dtile('season', L.holiday(S) ? 'party' : ({ winter: 'snow', spring: 'leaf', summer: 'sun', autumn: 'leaf' })[L.season(S)], L.holiday(S) ? L.holiday(S).name : L.SEASON_NAME[L.season(S)], L.holiday(S) ? 'Holiday' : 'Season & heating') : ''}${S.insp ? dtile('insp', 'check', S.insp.day - S.day <= 0 ? 'Today' : 'In ' + (S.insp.day - S.day) + ' d', 'Inspection') : ''}${L.moveTo ? dtile('market', 'truck', S.sale ? (S.sale.offers.length ? S.sale.offers.length + ' offer' + (S.sale.offers.length > 1 ? 's' : '') : 'For sale') : 'Market', 'Move') : ''}${L.BUILD_UP ? dtile('upgrades', 'wrench', (L.works(S).length ? L.works(S).length + ' active' : Object.keys(S.building.up || {}).length + ' done'), 'Upgrades') : ''}</div>
+    <div class="list aptlist" style="margin-top:12px">${B.units.map((u, i) => { const occ = L.occupants ? L.occupants(S, u) : [L.tenantOf(S, u)].filter(Boolean); const me = S.livesIn === i;
+      const names = (occ.length ? (occ.length <= 2 ? occ.map(q => esc(q.first)).join(' & ') : `${esc(occ[0].first)} +${occ.length - 1}`) : me ? 'You' : `<span class="mute">${u.notice ? 'Advertised' : 'Empty'}</span>`) + (occ.length && L.kidsOf && L.kidsOf(u).length ? ` <span class="kidn">+${L.kidsOf(u).length} kid${L.kidsOf(u).length > 1 ? 's' : ''}</span>` : '');
+      const hp = occ.length ? occ.reduce((a, q) => a + q.happy, 0) / occ.length : null; const work = L.unitWork && L.unitWork(S, i);
+      return `<button class="li apt" data-a="${i}"><span class="num">${i + 1}</span><span class="avs">${occ.length ? occ.slice(0, 3).map(q => pt(q.avatar, 2)).join('') : me ? pt(S.landlord.avatar, 2) : `<span class="empty">${ic(u.notice ? 'mega' : 'door')}</span>`}</span><span class="grow"><b>${names}</b><br><span class="mute small">${L.SIZES[u.size].name}${occ.length ? ' · ' + L.fmt(S, u.tenantRent) : ''}</span></span>${u.problems.some(x => !x.fix) ? `<span class="warn">${ic('wrench')}</span>` : ''}${work ? `<span class="mute">${ic('gear')}</span>` : ''}${hp != null ? face(hp) : ''}</button>`; }).join('')}</div>
+    `);
+    el.querySelectorAll('[data-a]').forEach(b => b.onclick = () => openApt(+b.dataset.a));
+  } else if (kind === 'tenants') {
+    const ts = L.tenantsList(S); const tab = app.tenTab || 'people';
+    const tabs = ts.length > 1 ? `<div class="segc tabs" id="tTabs"><button data-v="people" class="${tab === 'people' ? 'on' : ''}">${ic('people', 'in')} People</button><button data-v="rel" class="${tab === 'rel' ? 'on' : ''}">${ic('heart', 'in')} Relations</button></div>` : '';
+    let body;
+    if (!ts.length) body = `<p class="empty-note">${ic('door')}<br>No tenants yet.<br><span class="small">Tap an empty apartment to advertise it.</span></p>`;
+    else if (tab === 'rel' && ts.length > 1) body = relationsHtml(S);
+    else body = `<div class="list">${ts.map(p => `<button class="li" data-a="${p.unit}" data-pid="${p.id}">${pt(p.avatar, 3)}<span class="grow"><b>${esc(p.first)} ${esc(p.last)}</b><br><span class="mute small">${esc(L.JOBS[p.job].name)} · apt ${p.unit + 1}${p.dream ? ` · ${ic(L.DREAMS[p.dream.k].icon, 'in')} ${p.dream.prog}%` : ''}</span></span><span class="hap">${face(p.happy, 30)}<b>${Math.round(p.happy)}${(t => t ? `<i class="tr ${t > 0 ? 'up' : 'dn'}">${t > 0 ? '▲' : '▼'}</i>` : '')(L.trend(p))}</b></span></button>`).join('')}</div>`;
+    mount(el, `${shHead('Tenants', S.building.units.filter(x => x.tenant).length + ' / ' + S.building.units.length + ' homes' + (ts.length > S.building.units.filter(x => x.tenant).length ? ` · ${ts.length} people` : ''), 'people')}${tabs}${body}`);
+    el.querySelectorAll('[data-a]').forEach(b => b.onclick = () => openApt(+b.dataset.a, b.dataset.pid));
+    el.querySelectorAll('#tTabs [data-v]').forEach(b => b.onclick = () => { app.tenTab = b.dataset.v; openSheet('tenants'); });
+    el.querySelectorAll('.relt').forEach(d => d.querySelector('summary').onclick = ev => { ev.preventDefault(); app.relOpen = app.relOpen === d.dataset.rp ? null : d.dataset.rp; const top = el.scrollTop; openSheet('tenants'); el.scrollTop = top; });
+    el.querySelectorAll('[data-med]').forEach(b => b.onclick = ev => { ev.stopPropagation(); const [x, y] = b.dataset.med.split(','); const a = L.person(S, x), c = L.person(S, y); ask('Mediate?', `Talk to ${a.first} and ${c.first} together. It can clear the air — or make things worse.`, ['Try it', 'Not now'], k => { if (k) return closeModal(); const r = L.mediate(S, a, c); modal(`<div class="evh" style="--c:${r.ok ? 'var(--mint)' : '#ff5a6e'}"><span class="evi">${ic(r.ok ? 'heart' : 'bolt')}</span></div><p>${esc(r.text)}</p><div class="ch"><button class="pri" id="mx">OK</button></div>`, m => m.querySelector('#mx').onclick = () => { closeModal(); openSheet('tenants'); }); }); });
+    el.querySelectorAll('[data-host]').forEach(b => b.onclick = () => { const k = b.dataset.host; if (!L.partyReady(S, k)) return toast(`Ready again in ${S.partyCd[k] - S.day} days`); const c = L.PARTY[k].cost; ask(k === 'party' ? 'Host a building party?' : 'Hold a cleaning day?', k === 'party' ? `Costs ${L.fmt(S, c)}. Relations improve for everyone, feuds most of all. Social tenants love it; quiet ones don't — and it might get messy.` : `Supplies cost ${L.fmt(S, c)}. Everyone helps, the building gets a little nicer and relations improve. Neat tenants love it, messy ones grumble.`, ['Do it', 'Not now'], q => { if (q) return closeModal(); const r = L.hostParty(S, k); modal(`<div class="evh" style="--c:var(--mint)"><span class="evi">${ic(k === 'party' ? 'party' : 'sparkle')}</span></div><p>${esc(r)}</p><div class="ch"><button class="pri" id="mx">OK</button></div>`, m => m.querySelector('#mx').onclick = () => { closeModal(); openSheet('tenants'); }); }); });
+  } else if (kind === 'money') {
+    const lo = S.loan; const rc = L.runningCosts(S); const monthly = (L.loanPayments ? L.loanPayments(S) : lo.payment) + rc.utilities + rc.insurance + rc.tax + (S.livesIn < 0 ? L.LIVING_COST : 0);
+    const income = S.building.units.reduce((a2, u) => a2 + (u.tenant ? u.tenantRent : 0), 0);
+    const mtab = L.PROV_KEYS ? (app.monTab || 'overview') : 'overview';
+    const mtabs = L.PROV_KEYS ? `<div class="segc tabs" id="mTabs"><button data-v="overview" class="${mtab === 'overview' ? 'on' : ''}">${ic('coins', 'in')} Overview</button><button data-v="prov" class="${mtab === 'prov' ? 'on' : ''}">${ic('bolt', 'in')} Providers${L.PROV_KEYS.some(k => L.pcontract(S, k).end - S.day <= 30) ? ' <i class="dot"></i>' : ''}</button></div>` : '';
+    if (mtab === 'prov') { mount(el, `${shHead('Money', '', 'coins')}${mtabs}${providersHtml(S)}`); el.querySelectorAll('#mTabs [data-v]').forEach(b => b.onclick = () => { app.monTab = b.dataset.v; openSheet('money'); }); el.querySelectorAll('[data-pv]').forEach(b => b.onclick = () => provOffers(S, b.dataset.pv)); return; }
+    mount(el, `${shHead('Money', '', 'coins')}${mtabs}
+    <div class="kv">${dtile('flow', 'coins', L.fmt(S, S.cash), 'Cash', 'hot')}${dtile('worth', 'chart', L.fmt(S, L.netWorth(S)), 'Net worth')}${dtile('loan', 'bank', L.fmt(S, L.loanTotal ? L.loanTotal(S) : lo.balance), L.allLoans && L.allLoans(S).length > 1 ? L.allLoans(S).length + ' loans' : 'Loan')}${dtile('costs', 'cal', L.fmt(S, monthly), 'Costs / month')}</div>
+    <div class="net ${income - monthly < 0 ? 'neg' : ''}"><span>${ic('chart', 'in')} Expected each month</span><b>${income - monthly >= 0 ? '+' : ''}${L.fmt(S, income - monthly)}</b></div>
+    ${lo.missed ? `<p class="bad">${ic('bolt')} Missed payments: ${lo.missed} / 3</p>` : ''}
+    <button class="li" data-go="reviews"><span class="stars">${stars(S.rep)}</span><span class="grow"><b>${S.rep}</b> <span class="mute small">· ${S.reviews.length} reviews</span></span>${ic('back', 'fwd')}</button>`);
+    el.querySelectorAll('#mTabs [data-v]').forEach(b => b.onclick = () => { app.monTab = b.dataset.v; openSheet('money'); });
+  } else if (kind === 'costs') {
+    const lo = S.loan; const rc = L.runningCosts(S);
+    const rows = [['bank', 'Loan payments', L.loanPayments ? L.loanPayments(S) : lo.payment, 'loan'], ...(rc.parts ? [['bolt', 'Electricity', rc.parts.power, 'prov'], ['drip', 'Water', rc.parts.water, 'prov'], ['sparkle', 'Stairwell cleaning', rc.parts.cleaning, 'prov']].concat(rc.parts.heating ? [['snow', 'Heating', rc.parts.heating, 'season']] : []) : [['bolt', 'Utilities', rc.utilities]]), ['home', 'Insurance', rc.insurance, rc.parts ? 'prov' : null], ['chart', 'Property tax', rc.tax]].concat(S.livesIn < 0 ? [['key', 'Your living cost', L.LIVING_COST]] : []);
+    const tot = rows.reduce((a2, r) => a2 + r[2], 0);
+    mount(el, `${shHead('Costs / month', '', 'cal')}<div class="list">${rows.map(([icn, n, v, go]) => `<${go ? 'button' : 'div'} class="li" ${go ? `data-go="${go}"` : ''}><span class="empty">${ic(icn)}</span><span class="grow">${n}</span><b>${L.fmt(S, v)}</b>${go ? ic('back', 'fwd') : ''}</${go ? 'button' : 'div'}>`).join('')}</div>
+    <div class="net neg"><span>Total</span><b>${L.fmt(S, tot)}</b></div>${backBtn('money')}`);
+  } else if (kind === 'flow') {
+    const Lg = S.ledger; const rows = [['coins', 'Rent collected', Lg.rent], ['wrench', 'Repairs', -Lg.repairs], ['mega', 'Adverts', -Lg.notices], ['sparkle', 'Cleaning', -Lg.cleaning], ['bolt', 'Fees', -Lg.fees]].filter(r => r[2]);
+    mount(el, `${shHead('This month so far', L.MONTHS[L.dateOf(S.day).month], 'coins')}${rows.length ? `<div class="list">${rows.map(([icn, n, v]) => `<div class="li"><span class="empty">${ic(icn)}</span><span class="grow">${n}</span><b class="${v < 0 ? 'bad' : 'good'}">${L.fmt(S, v)}</b></div>`).join('')}</div>` : `<p class="empty-note">${ic('coins')}<br>Nothing yet this month.<br><span class="small">Rent comes in on rent day.</span></p>`}${backBtn('money')}`);
+  } else if (kind === 'worth') {
+    mount(el, `${shHead('Net worth', '', 'chart')}<div class="list"><div class="li"><span class="empty">${ic('coins')}</span><span class="grow">Cash</span><b>${L.fmt(S, S.cash)}</b></div><button class="li" data-go="building"><span class="empty">${ic('home')}</span><span class="grow">Building value</span><b>${L.fmt(S, L.buildingValue(S))}</b>${ic('back', 'fwd')}</button><button class="li" data-go="loan"><span class="empty">${ic('bank')}</span><span class="grow">Loan left</span><b class="bad">−${L.fmt(S, S.loan.balance)}</b>${ic('back', 'fwd')}</button></div><div class="net ${L.netWorth(S) < 0 ? 'neg' : ''}"><span>Net worth</span><b>${L.fmt(S, L.netWorth(S))}</b></div>${backBtn('money')}`);
+  } else if (kind === 'reviews') {
+    mount(el, `${shHead('Reputation', S.rep + ' of 5', 'star')}<div class="rep"><span class="stars">${stars(S.rep)}</span></div>${S.reviews.slice(0, 20).map(r => `<div class="card"><span class="stars small">${stars(r.stars)}</span><p style="margin:4px 0">${esc(r.text)}</p><span class="mute small">${esc(r.who)} · ${L.dateStr(r.d)}</span></div>`).join('') || `<p class="empty-note">${ic('star')}<br>No reviews yet.</p>`}${backBtn('money')}`);
+  } else if (kind === 'season') {
+    const h = L.holiday(S); const n = S.building.units.length; const hl = L.heatLevel(S);
+    const next = (() => { const list = L.HOLIDAYS[S.country] || L.HOLIDAYS.usa; const y = S.day % 360; let best = null; list.forEach(x => { let d = x[2] * 30 + x[3] - 1 - y; if (d < 0) d += 360; if (!best || d < best.d) best = { d, name: x[1] }; }); return best; })();
+    mount(el, `${shHead(L.SEASON_NAME[L.season(S)], h ? `${h.name} ${h.today ? 'is today!' : h.left > 0 ? 'in ' + h.left + ' days' : 'just passed'}` : '', ({ winter: 'snow', spring: 'leaf', summer: 'sun', autumn: 'leaf' })[L.season(S)])}
+    <div class="lbl">${ic('snow', 'in')} Heating ${L.heatingOn(S) ? '<span class="small">· on now</span>' : '<span class="small">· November to March</span>'}</div>
+    <div class="segc" id="heatSeg">${Object.keys(L.HEAT).map(k => `<button data-v="${k}" class="${hl === k ? 'on' : ''}">${L.HEAT[k].name.split(' · ')[1]}<br><small>${L.HEAT[k].name.split(' · ')[0]}</small></button>`).join('')}</div>
+    <p class="small mute" style="margin:6px 0 0">${L.fmt(S, L.HEAT[hl].cost * n)}/month in winter</p>
+    ${h ? `<div class="lbl">${ic('party', 'in')} ${esc(h.name)}</div><div class="gests">${Object.keys(L.GESTURES).map(g => { const G = L.GESTURES[g]; const done = L.gestureDone(S, g); const cost = G.per ? G.cost * L.tenantsList(S).length : G.cost;
+      return `<div class="gest ${done ? 'done' : ''}"><div class="rh">${ic(G.icon, 'in')} <b>${G.name}</b><span class="grow"></span><span class="small mute">${cost ? L.fmt(S, cost) : 'Free'}</span></div><div class="small mute">${G.desc}</div>${done ? `<div class="small good">${ic('check', 'in')} Done${g === 'decorate' && S.deco ? ' · ' + esc(S.deco.style) : ''}</div>` : g === 'decorate' ? `<div class="styles">${h.styles.map(st => `<button class="ghost sm" data-g="decorate" data-st="${esc(st)}">${esc(st)}</button>`).join('')}</div>` : `<button class="ghost sm" data-g="${g}">${g === 'cards' ? 'Send' : g === 'party' ? 'Throw it' : 'Give'}</button>`}</div>`; }).join('')}</div>` : `<p class="mute small" style="margin-top:14px">${ic('cal', 'in')} Next holiday: ${esc(next.name)} in ${next.d} days</p>`}`);
+    el.querySelectorAll('#heatSeg [data-v]').forEach(b => b.onclick = () => { S.heat = b.dataset.v; openSheet('season'); });
+    el.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { const r = L.doGesture(S, b.dataset.g, b.dataset.st); snd('coin'); modal(`<div class="evh" style="--c:var(--mint)"><span class="evi">${ic('party')}</span></div><p>${esc(r)}</p><div class="ch"><button class="pri" id="mx">OK</button></div>`, m => m.querySelector('#mx').onclick = () => { closeModal(); openSheet('season'); }); });
+  } else if (kind === 'market') {
+    const lvl = L.prog ? L.prog(S).lvl : 1; const mv = app.mv; const cur = S.building;
+    const all = Object.keys(L.BUILDINGS).filter(k => (L.BUILDINGS[k].unlock || 1) > lvl).sort((a, b) => L.BUILDINGS[a].unlock - L.BUILDINGS[b].unlock);
+    const listRent = x => { const B = L.BUILDINGS[x.type]; return B.mix.reduce((s, z) => s + Math.round(L.SIZES[z].rent * L.AREAS[x.area].mult * (B.rentMult || 1) / 10) * 10, 0); };
+    const tgt = S.moveTarget; const sv = L.saleValue(S), iv = L.instantValue(S);
+    let body;
+    if (mv && mv.stage === 'who') {
+      // choose who is invited along
+      const hh = []; cur.units.forEach(u2 => { const o = L.occupants ? L.occupants(S, u2) : [L.tenantOf(S, u2)].filter(Boolean); if (o.length) hh.push(o); });
+      const cap = L.BUILDINGS[tgt.type].mix.length; const inv = mv.inv; const invN = hh.filter(o => inv.includes(o[0].id)).length;
+      const stay = hh.filter(o => !inv.includes(o[0].id)).reduce((s, o) => s + o.length, 0);
+      const price = Math.round(mv.amt * (1 - .02 * stay) / (1 - .02 * L.tenantsList(S).length) / 1000) * 1000;
+      body = `<p class="small">Who do you invite to ${esc(L.BUILDINGS[tgt.type].name.toLowerCase())}? Happy tenants usually say yes, and couples and best friends tend to follow each other. Everyone else stays with the buyer — each one lowers the price by 2%.</p>
+      <div class="list">${hh.map(o => { const p = o[0]; const on = inv.includes(p.id); const ch = Math.round(L.followChance(S, p) * 100); return `<button class="li ${on ? 'sel' : ''}" data-inv="${p.id}">${pt(p.avatar, 2)}<span class="grow"><b>${o.map(q => esc(q.first)).join(' & ')}</b><br><span class="mute small">Apt ${p.unit + 1} · ${ch}% likely to come</span></span>${face(p.happy)}<span class="chk">${on ? ic('check') : ''}</span></button>`; }).join('') || '<p class="empty-note">No tenants to invite.</p>'}</div>
+      ${S.cash + price - tgt.price < 0 ? `<p class="warn small">${ic('bank', 'in')} You're ${L.fmt(S, tgt.price - S.cash - price)} short. A new loan (Money → Loans) can cover the gap.</p>` : ''}
+      ${invN > cap ? `<p class="warn small">${ic('home', 'in')} The new building has ${cap} homes — not everyone will fit.</p>` : ''}
+      <div class="kv" style="margin-top:12px"><div class="t"><i>${ic('tag')}</i><b>${L.fmt(S, price)}</b><span>Sale price</span></div><div class="t"><i>${ic('home')}</i><b>${L.fmt(S, tgt.price)}</b><span>New building</span></div><div class="t"><i>${ic('coins')}</i><b>${L.fmt(S, S.cash + price - tgt.price)}</b><span>Cash after</span></div></div>
+      <div class="row" style="margin-top:12px"><button class="ghost" id="mvBack">${ic('back', 'in')} Back</button><button class="pri grow" id="mvGo" ${S.cash + price - tgt.price < 0 ? 'disabled' : ''}>${ic('truck', 'in')} Sell & move</button></div>`;
+      mount(el, `${shHead('Moving day', 'Step 2 of 2', 'truck')}${body}`);
+      el.querySelectorAll('[data-inv]').forEach(b => b.onclick = () => { const id = b.dataset.inv; mv.inv = inv.includes(id) ? inv.filter(x => x !== id) : inv.concat(id); const top = el.scrollTop; openSheet('market'); el.scrollTop = top; });
+      el.querySelector('#mvBack').onclick = () => { app.mv = null; openSheet('market'); };
+      el.querySelector('#mvGo').onclick = () => {
+        S._buyer = mv.offer && S.sale ? (S.sale.offers.find(o => o.id === mv.offer) || {}).who : null;
+        if (mv.offer && S.sale) S.sale.offers = S.sale.offers.filter(o => o.id !== mv.offer);
+        const r = L.moveTo(S, tgt, price, mv.inv); app.mv = null; shClose(); saveGame();
+        snd && snd('coin'); toast(r.placed.length ? `${r.placed.length} household${r.placed.length > 1 ? 's' : ''} moved with you` : 'A fresh start!');
+      };
+    } else {
+    const cards = S.listings.map((x, i) => { const B = L.BUILDINGS[x.type]; const sel = tgt && tgt.type === x.type && tgt.area === x.area && (tgt.price === x.price || (x.won && tgt.won)); return `<button class="opt ${sel ? 'sel' : ''}" data-mk="${i}">${x.won && sel ? `<span class="badge won">${ic('check', 'in')} Won at auction · ${L.fmt(S, tgt.price)} · ${tgt.until - S.day} days to complete</span>` : x.foreclosure ? `<span class="badge fc">${ic('bank', 'in')} Bank auction · rundown</span>` : x.rare ? `<span class="badge">${ic('sparkle', 'in')} Rare find</span>` : ''}<canvas class="prev" data-mprev="${i}"></canvas><b class="px" style="font-size:18px">${B.name}</b> · ${L.AREAS[x.area].name}<br><span class="small">${B.mix.length} homes · ${L.fmt(S, listRent(x))}/mo if full · condition ${x.cond}%</span><br><b class="acc">${x.won && tgt && tgt.won ? L.fmt(S, tgt.price) : x.foreclosure ? 'Bids from ' + L.fmt(S, Math.round(x.price * .55 / 1000) * 1000) : L.fmt(S, x.price)}</b><br><span class="mute small">${esc(x.foreclosure ? 'Sold by the bank. Cheap, but in bad shape, and there may be problems nobody mentioned.' : B.note)}</span></button>`; }).join('');
+    const offers = S.sale ? S.sale.offers.map(o => `<div class="li"><span class="hi">${ic('tag')}</span><span class="grow"><b>${L.fmt(S, o.amt)}</b><br><span class="mute small">${esc(o.who)} · ${o.until - S.day} days left</span></span><button class="pri sm" data-off="${o.id}" ${tgt ? '' : 'disabled'}>Accept</button></div>`).join('') : '';
+    body = `<div class="kv">${`<div class="t"><i>${ic('chart')}</i><b>${L.fmt(S, sv)}</b><span>Est. sale value</span></div><div class="t"><i>${ic('bolt')}</i><b>${L.fmt(S, iv)}</b><span>Instant sale</span></div><div class="t"><i>${ic('star')}</i><b>Lv ${lvl}</b><span>Your level</span></div>`}</div>
+    
+    <div class="lbl">${ic('tag', 'in')} Sell ${esc(cur.name)}</div>
+    ${S.sale ? `<p class="small">Listed ${S.day - S.sale.start} days ago. ${S.sale.offers.length ? 'Pick a new building, then accept an offer.' : 'Waiting for offers…'}</p><div class="list">${offers}</div>${L.sk && L.sk(S, 'viewing') ? `<p><button class="pri" id="mkView" ${L.viewingReady(S) ? '' : 'disabled'}>${ic('people', 'in')} Private viewing${L.viewingReady(S) ? '' : ` · in ${S.viewCd - S.day} days`}</button></p>` : ''}<div class="row"><button class="ghost grow" id="mkUnlist">Take it off the market</button><button class="ghost grow" id="mkNow" ${tgt ? '' : 'disabled'}>Sell now · ${L.fmt(S, iv)}</button></div>`
+      : `<div class="row"><button class="pri grow" id="mkList">${ic('tag', 'in')} List for sale</button><button class="ghost grow" id="mkNow" ${tgt ? '' : 'disabled'}>${ic('bolt', 'in')} Sell now · ${L.fmt(S, iv)}</button></div>`}
+    <div class="lbl" style="margin-top:14px">${ic('home', 'in')} Pick your next building</div>
+    <div class="opts">${cards}</div>
+    ${all.length ? `<div class="lbl" style="margin-top:14px">${ic('key', 'in')} Unlocks</div><div class="list">${all.slice(0, 4).map(k => `<div class="li dim"><span class="hi">${ic('key')}</span><span class="grow"><b>${L.BUILDINGS[k].name}</b><br><span class="mute small">${L.BUILDINGS[k].mix.length} homes · ${esc(L.BUILDINGS[k].note)}</span></span><span class="badge">Lv ${L.BUILDINGS[k].unlock}</span></div>`).join('')}</div>` : ''}`;
+    mount(el, `${shHead('Market', '', 'truck')}${body}`);
+    el.querySelectorAll('[data-mprev]').forEach(c => drawPreview(c, S.country, S.listings[+c.dataset.mprev]));
+    el.querySelectorAll('[data-mk]').forEach(b => b.onclick = () => {
+      const x = S.listings[+b.dataset.mk]; const top = el.scrollTop; const re = () => { openSheet('market'); $('#sheet .sh-body, #sheet').scrollTop = top; };
+      if (x.won) return; const B2 = L.BUILDINGS[x.type];
+      const go = () => {
+        if (tgt === x) { S.moveTarget = null; return re(); }
+        if (x.foreclosure) return ask('Bank auction', `The bank is auctioning a rundown ${B2.name.toLowerCase()} (condition ${x.cond}%). Bidding starts at ${L.fmt(S, Math.round(x.price * .55 / 1000) * 1000)}. You can bid up to ${L.fmt(S, L.maxBid(S))} (your cash plus a quick sale of your building).`, ['Start the auction', 'Not now'], k => { closeModal(); if (!k) openAuction(x); }, { icon: 'bank', color: '#7a7aa0' });
+        ask(B2.name, `Asking price ${L.fmt(S, x.price)}. Buy it at that price, or take it to auction: bidding starts at ${L.fmt(S, Math.round(x.price * .7 / 1000) * 1000)}, but rivals may push it up — or snap it away from you.`, [`Buy at ${L.fmt(S, x.price)}`, 'Go to auction', 'Cancel'], k => { closeModal(); if (k === 0) { S.moveTarget = x; re(); } else if (k === 1) openAuction(x); }, { icon: 'home' });
+      };
+      if (tgt && tgt.won) return ask('Give up your auction win?', `You won ${L.BUILDINGS[tgt.type].name} at auction. Picking another building cancels that purchase and you lose the ${L.fmt(S, tgt.deposit)} deposit.`, ['Keep it', 'Give it up'], k => { closeModal(); if (k) { L.giveUpWon(S); re(); } });
+      go();
+    });
+    const start = (amt, offer) => { const ts2 = L.tenantsList(S); app.mv = { stage: 'who', amt, offer, inv: ts2.filter(p => p.happy >= 70 && (!L.householdOf || L.householdOf(S, p)[0] === p)).map(p => p.id) }; openSheet('market'); };
+    const now = el.querySelector('#mkNow'); if (now) now.onclick = () => start(iv);
+    const ls = el.querySelector('#mkList'); if (ls) ls.onclick = () => { L.listForSale(S); openSheet('market'); };
+    const pv = el.querySelector('#mkView'); if (pv) pv.onclick = () => { const o = L.privateViewing(S); if (o) toast(`${o.who} offers ${L.fmt(S, o.amt)}`); openSheet('market'); };
+    const ul = el.querySelector('#mkUnlist'); if (ul) ul.onclick = () => { L.unlist(S); openSheet('market'); };
+    el.querySelectorAll('[data-off]').forEach(b => b.onclick = () => { const o = S.sale.offers.find(x => x.id === b.dataset.off); start(o.amt, o.id); });
+    }
+  } else if (kind === 'insp') {
+    const iss = L.inspIssues(S); const avg = L.inspAvg(S);
+    mount(el, `${shHead('City inspection', S.insp ? L.dateStr(S.insp.day) + (S.insp.re ? ' · follow-up' : '') : 'Nothing scheduled', 'check')}
+    <div class="list">${iss.length ? iss.map(x => `<button class="li" ${x.ui != null ? `data-a="${x.ui}"` : ''}><span class="hi bad">${ic('wrench')}</span><span class="grow">${esc(x.t)}</span></button>`).join('') : `<div class="li"><span class="hi good">${ic('check')}</span><span class="grow">No issues found</span></div>`}
+    <div class="li"><span class="hi ${avg >= 70 ? 'good' : ''}">${ic('star')}</span><span class="grow">Average condition ${avg}%<br><span class="small mute">70% or more with no issues wins the Model Building award</span></span></div></div>
+    ${S.inspResult ? `<p class="small mute">Last inspection ${L.dateStr(S.inspResult.day)}: ${S.inspResult.kind === 'award' ? 'award' : S.inspResult.kind === 'pass' ? 'passed' : S.inspResult.kind === 'warn' ? 'warning' : 'fine'}</p>` : ''}`);
+    el.querySelectorAll('[data-a]').forEach(b => b.onclick = () => openSheet('apt', +b.dataset.a));
+  } else if (kind === 'upgrades') {
+    const B = S.building; const ws = L.works(S); const items = Object.keys(L.BUILD_UP).map(k => ({ k, st: L.buildUpState(S, k) })).filter(x => !x.st.na);
+    const unitDone = B.units.map((u, i) => ({ i, list: Object.keys(u.up || {}).filter(k => L.UNIT_UP[k]) })).filter(x => x.list.length);
+    mount(el, `${shHead('Upgrades', L.fmt(S, S.cash) + ' in savings', 'wrench')}
+    ${ws.length ? `<div class="lbl">${ic('clock', 'in')} Under way</div><div class="list">${ws.map(w => { const d = L.UNIT_UP[w.k] || L.BUILD_UP[w.k] || (L.OUT_UP || {})[w.k] || { name: 'New floor', icon: 'plus' }; const pct = Math.round((S.day - w.start) / Math.max(1, w.until - w.start) * 100); return `<div class="li">${ic(d.icon)}<span class="grow"><b>${d.name}</b>${w.u != null ? ` · apt ${w.u + 1}` : ''}<br><span class="mute small">Ready ${L.dateStr(w.until)}</span><span class="rbar prog"><i style="width:${pct}%"></i></span></span></div>`; }).join('')}</div>` : ''}
+    <div class="lbl">${ic('home', 'in')} Whole building</div><div class="ups">${items.map(x => upBtn(L.BUILD_UP[x.k], x.st, L.buildCost(S, x.k), `data-bup="${x.k}"`)).join('')}</div>
+    ${L.OUT_UP ? `<div class="lbl">${ic('leaf', 'in')} Outdoor <span class="small">· ${L.outList(S).length + ws.filter(w => w.out).length} of ${L.outSlots(S)} spots used</span></div><div class="ups">${Object.keys(L.OUT_UP).map(k => { const st = L.outUpState(S, k); return upBtn(L.OUT_UP[k], st, st.cost || L.OUT_UP[k].cost, `data-oup="${k}"`); }).join('')}</div>
+    <div class="lbl">${ic('home', 'in')} Build upwards <span class="small">· ${L.addedFloors(S)} of ${L.MAX_FLOORS} extra floors</span></div><div class="ups">${(st => upBtn({ name: 'Add a floor', icon: 'plus', days: 180 }, st, L.floorCost(S), 'data-floor="1"'))(L.floorState(S))}</div><p class="small mute" style="margin:4px 0 0">${L.floorUnits(S).length} new apartment${L.floorUnits(S).length > 1 ? 's' : ''} (${L.floorUnits(S).map(z => L.SIZES[z].name.toLowerCase()).join(', ')}) on top. About 6 months of building work.</p>` : ''}
+    ${L.PAINTS ? `<div class="lbl">${ic('sparkle', 'in')} Facade colour <span class="small">· ${L.fmt(S, L.paintCost)}</span></div><div class="paints">${A.styles(S.country).map((st, k) => ({ key: k, c: k === 0 && A.typeStyle && A.typeStyle(S) ? A.typeStyle(S).main : st.main, name: ['Original', 'Second', 'Third'][k] })).concat(Object.keys(L.PAINTS).map(k => ({ key: k, c: L.PAINTS[k].main, name: L.PAINTS[k].name }))).map(o => { const un = L.paintUnlocked(S, o.key); const cur = String(S.building.paint || 0) === String(o.key); const ach = typeof o.key === 'string' ? L.ACH.find(a => a.reward.paint === o.key) : null; return `<button class="paint ${cur ? 'on' : ''} ${un ? '' : 'locked'}" data-paint="${o.key}" title="${esc(o.name)}${!un && ach ? ' — unlock: ' + esc(ach.name) : ''}"><i style="background:${o.c}"></i><small>${un ? esc(o.name) : ic('key', 'in') + ' ' + esc(ach ? ach.name : '')}</small></button>`; }).join('')}</div>` : ''}
+    <div class="lbl">${ic('door', 'in')} Apartments</div>
+    <div class="list">${B.units.map((u, i) => { const n = Object.keys(u.up || {}).filter(k => L.UNIT_UP[k]); const w = L.unitWork(S, i); return `<button class="li" data-a="${i}"><span class="num">${i + 1}</span><span class="grow">${n.length ? n.map(k => `<span class="chip">${esc(L.UNIT_UP[k].name)}</span>`).join(' ') : ''}${w ? ` <span class="small acc">${ic('clock', 'in')} ${esc(L.UNIT_UP[w.k].name)}</span>` : ''}</span><span class="mute small">${L.fmt(S, u.rent)}</span></button>`; }).join('')}</div>`);
+    el.querySelectorAll('[data-bup]').forEach(b => b.onclick = () => askUpgrade(S, b.dataset.bup, null, () => openSheet('upgrades')));
+    el.querySelectorAll('[data-oup]').forEach(b => b.onclick = () => askOutdoor(S, b.dataset.oup));
+    el.querySelectorAll('[data-floor]').forEach(b => b.onclick = () => askFloor(S));
+    el.querySelectorAll('[data-paint]').forEach(b => b.onclick = () => { const v = b.dataset.paint; const key = /^\d$/.test(v) ? +v : v; if (!L.paintUnlocked(S, key)) return toast('Locked — earn the achievement first'); if (String(S.building.paint || 0) === String(key)) return; ask('Repaint the facade?', `Costs ${L.fmt(S, L.paintCost)}. Everyone likes a fresh look.`, ['Paint it', 'Cancel'], c => { closeModal(); if (c === 0) { const e = L.paintBuilding(S, key); if (e) toast(e); else snd('coin'); } openSheet('upgrades'); }); });
+    el.querySelectorAll('[data-a]').forEach(b => b.onclick = () => openApt(+b.dataset.a));
+  } else if (kind === 'cond') {
+    mount(el, `${shHead('Condition', '', 'wrench')}<div class="list">${S.building.units.map((u, i) => `<button class="li" data-a="${i}"><span class="num">${i + 1}</span><span class="grow"><div class="bar"><i style="width:${Math.round(u.cond)}%;background:${u.cond >= 60 ? 'var(--mint)' : u.cond >= 35 ? '#ffc23d' : '#ff6a80'}"></i></div></span><b>${Math.round(u.cond)}%</b>${u.problems.some(x => !x.fix) ? `<span class="warn">${ic('wrench')}</span>` : ''}</button>`).join('')}</div>${backBtn('building')}`);
+  } else if (kind === 'home') {
+    const B = S.building;
+    mount(el, `${shHead('Where you live', S.livesIn >= 0 ? 'Apartment ' + (S.livesIn + 1) : 'Elsewhere · ' + L.fmt(S, L.LIVING_COST) + ' / month', 'key')}<div class="list">${S.livesIn >= 0 ? `<button class="li" id="bOut"><span class="empty">${ic('door')}</span><span class="grow">Move out and live elsewhere<br><span class="mute small">${L.fmt(S, L.LIVING_COST)} / month</span></span></button>` : ''}${B.units.map((u, i) => !u.tenant && !u.notice && S.livesIn !== i ? `<button class="li" data-mi="${i}"><span class="num">${i + 1}</span><span class="grow">Move into apartment ${i + 1}<br><span class="mute small">${L.SIZES[u.size].name} · gives up ${L.fmt(S, u.rent)} rent</span></span></button>` : '').join('') || (S.livesIn < 0 ? '<p class="mute">No empty apartment to move into.</p>' : '')}</div>
+    <div class="lbl">${ic('home', 'in')} Building name</div><div class="row"><input id="bName" maxlength="30" value="${esc(B.name)}" class="grow" aria-label="Building name"><button id="bRen" class="ghost">${ic('check')}</button></div>${backBtn('building')}`);
+    el.querySelector('#bRen').onclick = () => { B.name = el.querySelector('#bName').value.trim() || L.BUILDINGS[B.type].name; toast('Building renamed'); openSheet('home'); };
+    el.querySelectorAll('[data-mi]').forEach(b => b.onclick = () => { S.livesIn = +b.dataset.mi; toast('You moved in'); openSheet('home'); });
+    const bo = el.querySelector('#bOut'); if (bo) bo.onclick = () => { S.livesIn = -1; toast('You now live elsewhere'); openSheet('home'); };
+  } else if (kind === 'loan') {
+    const loans = [S.loan && S.loan.balance > 0 ? Object.assign({ key: 'main', label: 'Main loan' }, S.loan) : null].concat(L.xloans(S).map(lo => Object.assign({ key: lo.id }, lo))).filter(Boolean);
+    const card = lo => { const left = Math.max(0, lo.years * 12 - (lo.paid || 0)); const pct = Math.round((1 - lo.balance / lo.amount) * 100);
+      return `<div class="pcard"><div class="rh">${ic('bank', 'in')} <b>${esc(lo.label)}</b><span class="grow"></span><span class="small mute">${lo.rate}% · ${lo.years} yrs</span></div>
+      <div class="kv">${tile('bank', L.fmt(S, lo.balance), 'Left to pay')}${tile('cal', L.fmt(S, lo.payment), 'Per month')}</div>
+      <div class="small mute">${ic('clock', 'in')} ${Math.floor(left / 12)}y ${left % 12}m left · paid off ${pct}%</div><div class="bar"><i style="width:${pct}%;background:var(--mint)"></i></div>
+      <div class="seg" style="margin-top:8px">${[5000, 25000].map(v => `<button data-pay="${v}" data-l="${lo.key}" ${S.cash < v || lo.balance < 1 ? 'disabled' : ''}><b>${L.fmt(S, v)}</b><span>Pay extra</span></button>`).join('')}<button data-pay="all" data-l="${lo.key}" ${S.cash < lo.balance ? 'disabled' : ''}><b>${L.fmt(S, lo.balance)}</b><span>Pay off</span></button></div></div>`; };
+    mount(el, `${shHead('Loans', loans.length ? `${loans.length} loan${loans.length > 1 ? 's' : ''} · ${L.fmt(S, L.loanPayments(S))}/month` : 'No loans', 'bank')}
+    ${S.loan && S.loan.missed ? `<p class="bad">${ic('bolt')} Missed payments: ${S.loan.missed} / 3</p>` : ''}
+    <div class="provlist">${loans.length ? loans.map(card).join('') : `<p class="empty-note">${ic('check')}<br>You're debt-free!</p>`}</div>
+    <div class="lbl">${ic('plus', 'in')} New loan</div>
+    <div class="offers">${L.NEW_LOANS.map((o, k) => o.skill && !L.sk(S, o.skill) ? '' : `<button class="offer" data-new="${k}"><span class="tier">${esc(o.label)}</span><b>${L.fmt(S, o.amount)}</b><small>${o.rate}% fixed · ${o.years} years</small><span class="op">${L.fmt(S, L.loanPayment(o.amount, o.rate, o.years))}/month</span></button>`).join('')}</div>
+    ${backBtn('money')}`);
+    el.querySelectorAll('[data-pay]').forEach(b => b.onclick = () => { const lo = L.findLoan(S, b.dataset.l); const v = b.dataset.pay === 'all' ? lo.balance : +b.dataset.pay; ask(b.dataset.pay === 'all' ? 'Pay off this loan?' : 'Pay back extra?', b.dataset.pay === 'all' ? `Pay the remaining ${L.fmt(S, v)} and close the loan. No more monthly payments on it.` : `Pay ${L.fmt(S, v)} now. The monthly payment goes down, but that cash is gone from your buffer.`, ['Pay', 'Cancel'], c => { closeModal(); if (c === 0) { L.payLoan(S, b.dataset.l, v); snd('coin'); } openSheet('loan'); }); });
+    el.querySelectorAll('[data-new]').forEach(b => b.onclick = () => { const o = L.NEW_LOANS[+b.dataset.new]; ask(`Take a ${o.label.toLowerCase()}?`, `You get ${L.fmt(S, o.amount)} now and pay ${L.fmt(S, L.loanPayment(o.amount, o.rate, o.years))} a month for ${o.years} years (${o.rate}% fixed). Missing three payments costs you the building.`, ['Take the loan', 'Cancel'], c => { closeModal(); if (c === 0) { L.newLoan(S, +b.dataset.new); snd('coin'); toast('Loan paid out'); } openSheet('loan'); }); });
+  } else if (kind === 'inbox') {
+    S.inbox = S.inbox || [];
+    if (arg) return mailView(arg);
+    const NOTE = arg === '__notes' || app.inboxMode === 'notes'; if (arg === '__notes') arg = null;
+    const cats = NOTE ? [['all', 'All', 'tray'], ['tenants', 'Tenants', 'people'], ['bank', 'Money', 'bank'], ['building', 'Building', 'wrench'], ['activity', 'Log', 'clock']] : [['all', 'All', 'tray'], ['applications', 'Applications', 'mail'], ['tenants', 'Requests', 'people']];
+    const f = (NOTE ? app.noteCat : app.inboxCat) || 'all';
+    const base = S.inbox.filter(m => NOTE ? !isAct(m) : isAct(m));
+    const list = base.filter(m => f === 'all' || m.cat === f);
+    const unread = c => base.filter(m => !m.read && (c === 'all' || m.cat === c)).length;
+    mount(el, `${shHead(NOTE ? 'Notifications' : 'Mail', '', NOTE ? 'mega' : 'mail')}${holidayCard(S)}
+    <div class="tabs">${cats.map(([k, n, icn]) => `<button data-cat="${k}" class="${f === k ? 'on' : ''}" aria-label="${n}" title="${n}">${ic(icn)}${f === k ? `<span>${n}</span>` : ''}${k !== 'activity' && unread(k) ? `<span class="badge">${unread(k)}</span>` : ''}</button>`).join('')}</div>
+    ${f === 'activity' ? `<div class="log">${S.log.map(l => `<div class="${l.k === 'bad' ? 'bad' : l.k === 'good' ? 'good' : l.k === 'reveal' ? 'acc' : ''}"><span class="mute">${L.dateStr(l.d)}</span> ${esc(l.t)}</div>`).join('') || '<p class="mute">Nothing yet.</p>'}</div>`
+      : `<div class="list">${list.map(m => { const q = m.ref ? L.person(S, m.ref) : null; return `<button class="li mail ${m.read ? '' : 'unread'}" data-m="${m.id}">${q ? pt(q.avatar, 2) : `<span class="ico">${ic(m.cat === 'bank' ? 'bank' : m.cat === 'building' ? 'wrench' : 'people')}</span>`}<span class="grow"><span class="row" style="gap:4px"><b class="grow">${esc(m.from)}</b><span class="mute small">${L.dateStr(m.d)}</span></span><span class="sub">${esc(m.subject)}</span></span></button>`; }).join('') || '<p class="mute">No mail here.</p>'}</div>
+      ${unread('all') ? `<p><button id="ibAll" class="ghost">${ic('check')} Mark all read</button></p>` : ''}`}`);
+    el.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { if (NOTE) app.noteCat = b.dataset.cat; else app.inboxCat = b.dataset.cat; openSheet('inbox'); });
+    const ma = el.querySelector('#ibAll'); if (ma) ma.onclick = () => { base.forEach(m => m.read = true); updBadge(); openSheet('inbox'); };
+    if (NOTE && !list.length && f !== 'activity') el.querySelector('.list').innerHTML = `<p class="empty-note">${ic('mega')}<br>No notifications.</p>`; if (!NOTE && !list.length) el.querySelector('.list').innerHTML = `<p class="empty-note">${ic('mail')}<br>Nothing to answer right now.</p>`;
+    el.querySelectorAll('[data-m]').forEach(b => b.onclick = () => openSheet('inbox', b.dataset.m));
+    const hc = el.querySelector('#holCard'); if (hc) hc.onclick = () => openSheet('season');
+    // notifications you have read (opened, or 'mark all read') are cleared when you leave the list
+    if (NOTE) { app.noteSeen = app.noteSeen || new Set(); list.forEach(m => app.noteSeen.add(m.id)); }
+    app.sheetLive = (() => { const n = S.inbox.length; return () => { if (S.inbox.length !== n && !modalOpen()) openSheet('inbox'); }; })();
+  } else if (kind === 'profile' || kind === 'skills') {
+    const P = L.prog(S); const br = app.skBr || 'money'; const B = L.SKILLS[br]; const pct = Math.round(P.xp / L.xpNeed(P.lvl) * 100);
+    if (kind === 'profile') {
+    mount(el, `${shHead(S.landlord.name, `Level ${P.lvl} landlord`, 'star')}
+    <div class="who">${pt(S.landlord.avatar, 4)}<div class="grow"><b>Level ${P.lvl}</b> <span class="mute small">· ${P.lvl >= L.MAX_LEVEL ? 'max level' : `${P.xp} / ${L.xpNeed(P.lvl)} XP`}</span><div class="bar"><i style="width:${pct}%;background:#b07ae0"></i></div><span class="small ${P.pts ? 'acc' : 'mute'}">${P.pts ? `${ic('star', 'in')} ${P.pts} skill point${P.pts > 1 ? 's' : ''} to spend` : 'Earn XP from rent days, good choices, repairs, upgrades and trophies'}</span></div></div>
+    <div class="kv">${tile('cal', Math.floor(S.day / 360) + 'y ' + Math.floor(S.day % 360 / 30) + 'm', 'Played')}${tile('people', String((S.stats || {}).housed || 0), 'Tenants housed')}${tile('star', Object.keys(S.ach || {}).length + ' / ' + (L.ACH ? L.ACH.length : 0), 'Trophies')}${tile('chart', String(P.total), 'Total XP')}</div>
+    <p style="margin-top:12px"><button class="pri" id="goSk">${ic('star', 'in')} Skill tree${P.pts ? ` · ${P.pts} point${P.pts > 1 ? 's' : ''} to spend` : ''}</button></p>`);
+    el.querySelector('#goSk').onclick = () => openSheet('skills');
+    } else {
+    // one big tree: four branches grow from you in the middle — Money up, People right, Builder down, Market left
+    const DIRS = { money: [0, -1], people: [1, 0], builder: [0, 1], market: [-1, 0] }; const pos = {}; const DEPTH = 100, GAP = 84, ROOT = 118;
+    const kids = k => Object.keys(L.SKILL_PARENT).filter(c => L.SKILL_PARENT[c] === k);
+    Object.entries(L.SKILLS).forEach(([b, B]) => {
+      const root = B.list.find(s => !L.SKILL_PARENT[s.k]); const [dx, dy] = DIRS[b]; let slot = 0;
+      const lay = (k, d) => { const ch = kids(k); let off; if (!ch.length) off = slot++; else { const o = ch.map(c => lay(c, d + 1)); off = (o[0] + o[o.length - 1]) / 2; } pos[k] = { d, off, b }; return off; };
+      lay(root.k, 0); const mid = (slot - 1) / 2;
+      B.list.forEach(s => { const p = pos[s.k]; if (!p) return; const along = ROOT + p.d * DEPTH, side = (p.off - mid) * GAP; p.x = dx * along + (dy ? side : 0); p.y = dy * along + (dx ? side : 0); });
+    });
+    const xs = Object.values(pos).map(p => p.x), ys = Object.values(pos).map(p => p.y); const PAD = 70;
+    const minX = Math.min(...xs) - PAD, minY = Math.min(...ys) - PAD, TW = Math.max(...xs) + PAD - minX, TH = Math.max(...ys) + PAD - minY;
+    const X = x => x - minX, Y = y => y - minY;
+    const brOf = k => pos[k].b; const skOf = k => L.SKILLS[brOf(k)].list.find(s => s.k === k);
+    const lines = Object.keys(pos).map(k => { const p = pos[k]; const par = L.SKILL_PARENT[k]; const q = par ? pos[par] : { x: 0, y: 0 }; const B = L.SKILLS[p.b]; const lit = par ? L.sk(S, par) > 0 : true; const [dx, dy] = DIRS[p.b];
+      const x1 = X(q.x), y1 = Y(q.y), x2 = X(p.x), y2 = Y(p.y); const c1x = x1 + dx * DEPTH * .5, c1y = y1 + dy * DEPTH * .5, c2x = x2 - dx * DEPTH * .5, c2y = y2 - dy * DEPTH * .5;
+      return `<path d="M${x1} ${y1} C${c1x} ${c1y} ${c2x} ${c2y} ${x2} ${y2}" stroke="${lit ? B.color : '#ddd3ea'}" stroke-width="${lit ? 5 : 3}" fill="none" stroke-linecap="round"/>`; }).join('');
+    const SKI = { thrifty: 'wrench', adsavvy: 'mega', haggler: 'tag', utility: 'bolt', rentsense: 'coins', banker: 'bank', bridge: 'bank', tax: 'book', investor: 'chart', welcome: 'heart', listener: 'people', insight: 'q', openhouse: 'door', peacemaker: 'heart', matchmaker: 'sparkle', planner: 'party', trust: 'key', popular: 'star', lifter: 'sun', bulk: 'box', maint: 'gear', handy: 'clock', diy: 'wrench', turnover: 'sparkle', fastcrew: 'ff', quiet: 'moon', renovator: 'home', architect: 'plus', curb: 'home', scout: 'q', dealmaker: 'tag', insider: 'key', closer: 'bolt', poker: 'star', grace: 'cal', loyal: 'people', viewing: 'door' };
+    const nodes = Object.keys(pos).map(k => { const p = pos[k]; const s = skOf(k); const B = L.SKILLS[p.b]; const r = L.sk(S, k); const st = L.skillState(S, p.b, s);
+      return `<button class="skn ${r ? 'has' : ''} ${st.max ? 'max' : ''} ${st.locked ? 'locked' : ''} ${st.ok ? 'can' : ''} ${s.action ? 'act' : ''} ${app.skSel === k ? 'sel' : ''}" data-sk="${k}" style="left:${X(p.x)}px;top:${Y(p.y)}px;--c:${B.color}"><span class="sko">${ic(SKI[k] || B.icon)}</span><span class="pips">${Array.from({ length: s.ranks }, (_, q) => `<i class="${q < r ? 'on' : ''}"></i>`).join('')}</span><span class="skl">${esc(s.name)}</span></button>`; }).join('');
+    const hubs = Object.entries(L.SKILLS).map(([b, B]) => { const [dx, dy] = DIRS[b]; return `<span class="skhub" style="left:${X(dx * 64)}px;top:${Y(dy * 64)}px;--c:${B.color}">${B.name}</span>`; }).join('');
+    const selK = app.skSel && pos[app.skSel] ? app.skSel : null; let det = '';
+    if (selK) { const s = skOf(selK), b = brOf(selK), B = L.SKILLS[b], r = L.sk(S, selK), st = L.skillState(S, b, s);
+      det = `<div class="skdet" style="--c:${B.color}"><div class="row"><span class="sko">${ic(SKI[selK] || B.icon)}</span><span class="grow"><b>${esc(s.name)}</b>${s.action ? ' <span class="pillsm">New action</span>' : ''}<br><span class="mute small">${B.name} · rank ${r}/${s.ranks}</span></span></div>
+        <p class="small" style="margin:6px 0">${esc(s.desc(Math.max(1, Math.min(s.ranks, r + (st.max ? 0 : 1)))))}${!st.max && r ? ' (next rank)' : ''}</p>
+        ${st.max ? `<p class="good small">${ic('check', 'in')} Fully learned</p>` : `<button class="pri" id="skLearn" ${st.ok ? '' : 'disabled'}>${st.ok ? `${ic('plus', 'in')} Learn · 1 point` : esc(st.why)}</button>`}</div>`; }
+    mount(el, `${shHead('Skills', P.pts ? `${P.pts} skill point${P.pts > 1 ? 's' : ''} to spend` : `Next point at level ${P.lvl + 1}`, 'star')}
+    <div class="skview" id="skView"><div class="skcan" id="skCan" style="width:${TW}px;height:${TH}px"><svg width="${TW}" height="${TH}">${lines}</svg><span class="skme" style="left:${X(0)}px;top:${Y(0)}px">${pt(S.landlord.avatar, 4)}</span>${hubs}${nodes}</div>
+      <div class="skzoom"><button class="bub" id="skIn" aria-label="Zoom in">${ic('plus')}</button><button class="bub" id="skOut" aria-label="Zoom out">${ic('minus')}</button><button class="bub" id="skHome" aria-label="Centre">${ic('fit')}</button></div></div>
+    ${det}
+    <p style="margin-top:10px"><button class="ghost" id="skReset">${ic('back')} Reset skills · ${L.fmt(S, L.respecCost(S))}</button></p>`);
+    // pan and zoom (drag, pinch, wheel, buttons); the view is remembered between visits
+    const view = el.querySelector('#skView'), can = el.querySelector('#skCan'); const vw = () => view.clientWidth, vh = () => view.clientHeight;
+    const z = app.skZ || (app.skZ = { s: .72, x: null, y: null });
+    const centre = () => { z.x = vw() / 2 - X(0) * z.s; z.y = vh() / 2 - Y(0) * z.s; };
+    if (z.x == null) centre();
+    const apply = () => { can.style.transform = `translate(${z.x}px,${z.y}px) scale(${z.s})`; };
+    const zoomBy = (f, cx, cy) => { const ns = Math.max(.35, Math.min(1.6, z.s * f)); const k = ns / z.s; z.x = cx - (cx - z.x) * k; z.y = cy - (cy - z.y) * k; z.s = ns; apply(); };
+    apply();
+    const ptrs = new Map(); let moved = 0, pinch = null;
+    view.addEventListener('pointerdown', e => { ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); moved = 0; if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) }; } });
+    view.addEventListener('pointermove', e => { const p = ptrs.get(e.pointerId); if (!p) return; const r = view.getBoundingClientRect();
+      if (ptrs.size === 2 && pinch) { p.x = e.clientX; p.y = e.clientY; const [a, b] = [...ptrs.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); zoomBy(d / pinch.d, (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top); pinch.d = d; moved = 99; return; }
+      const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; moved += Math.abs(dx) + Math.abs(dy); z.x += dx; z.y += dy; apply(); });
+    const up = e => { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null; }; view.addEventListener('pointerup', up); view.addEventListener('pointercancel', up);
+    view.addEventListener('wheel', e => { e.preventDefault(); const r = view.getBoundingClientRect(); zoomBy(e.deltaY < 0 ? 1.12 : 1 / 1.12, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+    el.querySelector('#skIn').onclick = () => zoomBy(1.25, vw() / 2, vh() / 2); el.querySelector('#skOut').onclick = () => zoomBy(1 / 1.25, vw() / 2, vh() / 2); el.querySelector('#skHome').onclick = () => { z.s = .72; centre(); apply(); };
+    el.querySelectorAll('[data-sk]').forEach(b => b.onclick = () => { if (moved > 8) return; app.skSel = b.dataset.sk; const top = el.scrollTop; openSheet('skills'); el.scrollTop = top; });
+    const lb = el.querySelector('#skLearn'); if (lb) lb.onclick = () => { const e = L.learn(S, brOf(selK), selK); if (e) return toast(e); snd('coin'); const top = el.scrollTop; openSheet('skills'); el.scrollTop = top; };
+    el.querySelector('#skReset').onclick = () => ask('Reset all skills?', `Costs ${L.fmt(S, L.respecCost(S))} and gives back every point you spent. Each reset costs more.`, ['Reset', 'Cancel'], c => { closeModal(); if (c === 0) { const e = L.respec(S); if (e) toast(e); } openSheet('skills'); });
+    }
+  } else if (kind === 'trophies') {
+    const c = S.chal; const cd = c && L.CHAL[c.k];
+    mount(el, `${shHead('Trophies', Object.keys(S.ach || {}).length + ' of ' + L.ACH.length + ' earned', 'star')}
+    <div class="lbl">${ic('clock', 'in')} Challenge</div>${cd ? `<div class="pcard soon"><div class="rh">${ic('star', 'in')} <b>${esc(cd.name)}</b><span class="grow"></span><span class="small warn">${c.until - S.day} days left</span></div><div>${esc(cd.desc(c, S))}</div><div class="small good">Reward: ${esc(L.rewardText(S, cd.reward))}</div></div>` : `<p class="small mute">No challenge right now.${S.stats && S.stats.chalsWon ? ` You have won ${S.stats.chalsWon}.` : ''}</p>`}
+    <div class="lbl">${ic('star', 'in')} Achievements</div><div class="trophies">${L.ACH.map(a => { const done = L.achDone(S, a.k); let v = 0; try { v = a.cur(S); } catch (e) { } const pct = Math.max(0, Math.min(100, Math.round(v / a.goal * 100))); return `<div class="troph ${done ? 'done' : ''}"><span class="tb">${ic(a.icon)}</span><span class="grow"><b>${esc(a.name)}</b><br><span class="small mute">${esc(a.desc)}</span>${done ? `<br><span class="small good">${ic('check', 'in')} ${L.dateStr(S.ach[a.k])} · ${esc(L.rewardText(S, a.reward))}</span>` : `<span class="rbar prog"><i style="width:${pct}%"></i></span><span class="small mute">${a.goal > 1 ? Math.min(v, a.goal) + ' / ' + a.goal + ' · ' : ''}${esc(L.rewardText(S, a.reward))}</span>`}</span></div>`; }).join('')}</div>${backBtn('menu')}`);
+  } else if (kind === 'menu') {
+    mount(el, `${shHead('Menu', '', 'menu')}<div class="list"><button id="gSave" class="pri">${ic('save')} Save and quit</button><button id="gHelp" class="ghost">${ic('book')} How to play</button>${L.ACH ? `<button class="ghost" data-go="trophies">${ic('star')} Trophies · ${Object.keys(S.ach || {}).length} / ${L.ACH.length}</button>` : ''}</div><div class="lbl">${ic('gear')} Settings</div>${settingsHtml(true)}`);
+    wireSettings(el, true);
+    el.querySelector('#gSave').onclick = () => { saveGame(); shClose(); showMenu(); };
+    el.querySelector('#gHelp').onclick = helpModal;
+  }
+  el.querySelectorAll('[data-go]').forEach(b => b.onclick = () => openSheet(b.dataset.go));
+  if (kind === 'cond') el.querySelectorAll('[data-a]').forEach(b => b.onclick = () => openApt(+b.dataset.a));
+  el.querySelector('#shX').onclick = shClose;
+}
+const isAct = m => m.cat === 'applications' || m.act || !!(app.S && (app.S.waiting || []).some(w => w.mailId === m.id));
+function updBadge() {
+  const S = app.S; if (!S) return; const n = (S.inbox || []).filter(m => !m.read && isAct(m)).length;
+  { const nn = (S.inbox || []).filter(m => !m.read && !isAct(m)).length; const bb = $('#hBell'); if (bb) { bb.classList.toggle('new', nn > 0); bb.querySelector('.badge').textContent = nn > 99 ? '99+' : nn; } } if (n > (app.lastUnread || 0) && app.lastUnread != null) snd('mail'); app.lastUnread = n;
+  const b = $('#hMail'); b.classList.toggle('new', n > 0); b.querySelector('.badge').textContent = n > 99 ? '99+' : n; b.setAttribute('aria-label', `Inbox, ${n} unread`);
+}
+function mailView(id) {
+  const el = $('#sheet'); const S = app.S; const m = S.inbox.find(x => x.id === id); if (!m) return openSheet('inbox');
+  m.read = true; updBadge();
+  const q = m.ref ? L.person(S, m.ref) : null; const u = m.unit != null ? S.building.units[m.unit] : null;
+  const pending = q && u && u.notice && u.notice.apps.some(a => a.id === q.id);
+  let h = `<div class="sh-h"><button id="mBack" class="x" aria-label="Back to inbox">${ic('back')}</button><span class="grow"></span><button class="x" id="shX" aria-label="Close">${ic('x')}</button></div>`;
+  if (q) h += `<div class="who">${pt(q.avatar, 4)}<div><b class="px big">${esc(q.first)} ${esc(q.last)}</b><br><span class="mute">${q.age} · ${esc(L.JOBS[q.job].name)}</span></div></div>`;
+  else h += `<h2 style="margin:4px 0">${esc(m.subject)}</h2><p class="mute small">From ${esc(m.from)} · ${L.dateStr(m.d)}</p>`;
+  h += `<div class="${m.cat === 'applications' ? 'letter' : 'note'}">${esc(m.body)}</div>`;
+  const ap = pending ? u.notice.apps.find(a => a.id === q.id) : null;
+  const wait = (S.waiting || []).find(w => w.mailId === m.id);
+  if (wait) h += `<p><button class="pri" id="mAns">${ic('mail')} Answer</button> <span class="mute small">Unanswered by ${L.dateStr(wait.due)} counts as a no</span></p>`;
+  if (pending) h += `<div class="row" style="margin-top:8px"><button class="pri grow" id="mAcc">${ic('check')} Accept</button><button id="mRej" class="ghost grow">${ic('x')} No</button></div>${ap.asked ? (ap.answer ? '' : '<p class="mute small">You asked a question — the answer arrives tomorrow.</p>') : `<p style="margin:8px 0 0"><button class="ghost" id="mAsk">${ic('q')} Ask a question</button></p>`}`;
+  else if (q && m.cat === 'applications') h += `<p class="mute">${q.status === 'tenant' && q.unit === m.unit ? 'They live here now.' : 'This application is closed.'}</p>`;
+  mount(el, h);
+  el.querySelector('#shX').onclick = shClose;
+  el.querySelector('#mBack').onclick = () => openSheet('inbox');
+  if (wait) el.querySelector('#mAns').onclick = () => { S.waiting = S.waiting.filter(w => w !== wait); shClose(); showEvent(wait); };
+  if (pending) {
+    el.querySelector('#mAcc').onclick = () => signLease(S, m.unit, q, () => { toast('New tenant moving in!'); mailView(id); pump(); });
+    el.querySelector('#mRej').onclick = () => rejectFlow(S, m.unit, q.id, () => mailView(id));
+    const mk = el.querySelector('#mAsk'); if (mk) mk.onclick = () => askFlow(S, m.unit, q.id, () => mailView(id));
+  }
+}
+function openApt(i, pid) { app.sel = i; app.aptPid = pid || null; openSheet('apt', i); }
+function aptSheet(i) {
+  const el = $('#sheet'); const S = app.S; const u = S.building.units[i]; const occ = L.occupants ? L.occupants(S, u) : []; let p = L.tenantOf(S, u); if (app.aptPid && occ.some(q => q.id === app.aptPid)) p = occ.find(q => q.id === app.aptPid); const head = !p || u.tenant === p.id;
+  const probs = u.problems.length ? `<div class="list" style="margin-top:12px">${u.problems.map((pr, k) => `<div class="li prob"><span class="warn big2">${ic(pr.fix ? 'clock' : 'wrench')}</span><span class="grow"><b>${L.PROBLEMS[pr.type].name}</b><br><span class="mute small">${pr.fix ? 'Being fixed until ' + L.dateStr(pr.fix.until) : 'Since ' + L.dateStr(pr.day)}</span></span>${pr.fix ? '' : `<button class="pri" data-fix="${k}">${ic('wrench')} Fix</button>`}</div>`).join('')}</div>` : '';
+  const sub = `${ic('bed', 'in')} ${L.SIZES[u.size].name} &nbsp; ${ic('wrench', 'in')} ${Math.round(u.cond)}%${L.hasBalcony(S, i) ? ' &nbsp; balcony' : ''}`;
+  let h;
+  if (S.livesIn === i) {
+    h = shHead('Apartment ' + (i + 1), sub) + `<div class="who">${pt(S.landlord.avatar, 4)}<div><b class="px big">${esc(S.landlord.name)}</b><br><span class="mute">That's you</span></div></div>` + probs;
+  } else if (p) {
+    const parts = L.happyPartsP ? L.happyPartsP(S, p) : L.happyParts(S, i);
+    const nbs = L.neighbours(S, i).map(n => { if (S.livesIn === n) return { n, me: true, av: S.landlord.avatar, name: 'You', v: L.affinity(S, p.traits, S.landlord.traits.map(t => L.LANDLORD_TRAITS[t].asTrait).filter(Boolean)) }; const q = L.tenantOf(S, S.building.units[n]); return q ? { n, av: q.avatar, name: q.first, v: L.affinity(S, p.traits, q.traits, p.id, q.id) } : null; }).filter(Boolean);
+    const known = p.traits.filter(t => p.known.includes(t));
+    const likes = new Set(), dislikes = new Set();
+    known.forEach(t => { L.TRAITS[t].likes.forEach(x => likes.add(plural(x, 1))); L.TRAITS[t].dislikes.forEach(x => dislikes.add(plural(x, 0))); });
+    const bars = [['people', 'Neighbours', parts.neighbours, 25], ['home', 'Home', parts.condition, 20], ['coins', 'Rent', parts.rent, 12], ['key', 'You', Math.round(parts.landlord), 20]]; if (parts.social) bars.splice(1, 0, ['heart', 'Friends', parts.social, 8]);
+    h = shHead('Apartment ' + (i + 1), sub) + `<div class="who">${pt(p.avatar, 4)}<div class="grow"><b class="px big">${esc(p.first)} ${esc(p.last)}</b><br><span class="mute">${p.age} · ${esc(L.JOBS[p.job].name)}</span>${p.leaving ? `<br><span class="bad small">Moving out ${L.dateStr(p.leaving.day)}</span>` : ''}</div><div class="mood">${face(p.happy, 40)}<b style="color:${moodCol(p.happy)}">${p.happy}</b></div></div>
+    <div class="pills"><span title="Rent">${ic('coins')} ${L.fmt(S, u.tenantRent)}</span><span title="Lease ends">${ic('cal')} ${p.leaving ? '—' : L.dateStr(p.leaseEnd > S.day + 5000 ? S.day : p.leaseEnd)}</span></div>
+    ${occ.length > 1 ? `<div class="lbl">${ic('home', 'in')} Household · rent split ${occ.length} ways</div><div class="nbs">${occ.map(q => `<button class="nbb ${q.id === p.id ? 'me' : ''}" data-hh="${q.id}">${pt(q.avatar, 3)}<span>${esc(q.first)}</span><small>${S.couples && S.couples[L.relKey(occ[0].id, q.id === occ[0].id ? occ[1].id : q.id)] != null ? ic('heart', 'in') + ' Couple' : 'Roommate'}</small></button>`).join('')}</div>` : ''}
+    ${p.owed > 0 ? `<div class="owe">${ic('clock')}<span class="grow">Owes <b class="bad">${L.fmt(S, p.owed)}</b> in rent · late ${p.late} time${p.late === 1 ? '' : 's'}</span></div>` : ''}
+    <div class="moodbars">${bars.map(([icn, lab, v, mx]) => { const w = Math.min(50, Math.abs(v) / mx * 50); return `<div class="mb"><span>${ic(icn, 'in')} ${lab}</span><div class="mbt"><i class="${v < 0 ? 'neg' : 'pos'}" style="width:${w}%"></i></div><b class="${v > 0 ? 'good' : v < 0 ? 'bad' : 'mute'}">${v > 0 ? '+' : ''}${Math.round(v)}</b></div>`; }).join('')}</div>
+    ${L.kidsOf && L.kidsOf(u).length ? `<div class="lbl">${ic('heart', 'in')} Kids${L.crowded(S, u) ? ` · <span class="warn">${ic('home', 'in')} cramped</span>` : ''}</div><div class="kidrow">${L.kidsOf(u).map(k => `<span class="kidc">${pt(k.av, 2)}<b>${esc(k.n)}</b><small>${L.kidAge(S, k) < 1 ? 'baby' : L.kidAge(S, k) + (L.kidAge(S, k) === 1 ? ' yr' : ' yrs')}</small></span>`).join('')}</div>` : ''}${u.babyDue ? `<p class="small acc">${ic('heart', 'in')} A baby is on the way</p>` : ''}
+    ${(dr => dr ? `<div class="lbl">${ic('star', 'in')} Dream</div><div class="dreamc"><span class="di">${ic(dr.def.icon)}</span><span class="grow"><b>${esc(dr.def.name)}</b><span class="dbar"><i style="width:${dr.prog}%"></i></span></span><b class="dp">${dr.prog}%</b></div>` : p.mem.dreamDone && L.DREAMS[p.mem.dreamDone] ? `<div class="lbl">${ic('star', 'in')} Dream</div><div class="dreamc done"><span class="di">${ic('check')}</span><span class="grow"><b>${esc(L.DREAMS[p.mem.dreamDone].name)}</b><br><span class="small good">Came true</span></span></div>` : '')(L.dreamOf ? L.dreamOf(p) : null)}
+    <div class="lbl">${ic('puzzle', 'in')} Personality</div><div>${traitChips(p)}</div>
+    <div class="ld"><div class="likes"><b>${ic('heart', 'in')} Likes</b>${[...likes].map(x => `<span>${esc(x)}</span>`).join('') || '<span class="mute">Not known yet</span>'}</div><div class="dislikes"><b>${ic('bolt', 'in')} Dislikes</b>${[...dislikes].map(x => `<span>${esc(x)}</span>`).join('') || '<span class="mute">Not known yet</span>'}</div></div>
+    ${nbs.length ? `<div class="lbl">${ic('home', 'in')} Neighbours</div><div class="nbs">${nbs.map(x => { const c = x.v > 3 ? 'good' : x.v < -3 ? 'bad' : ''; return `<button class="nbb" data-nb="${x.n}" ${x.me ? 'disabled' : ''} aria-label="${esc(x.name)}">${pt(x.av, 3)}<span class="nbic ${c}">${c === 'good' ? ic('heart') : c === 'bad' ? ic('bolt') : ic('minus')}</span><b>${esc(x.name)}</b></button>`; }).join('')}</div>` : ''}
+    ${(r => r.length ? `<details class="fold"><summary>${ic('heart', 'in')} Friends & feuds · ${r.length}</summary><div class="nbs">${r.map(x => `<button class="nbb rel-${x.st}" data-nb="${x.q.unit}" aria-label="${esc(x.q.first)}">${pt(x.q.avatar, 3)}<span>${esc(x.q.first)}</span><small>${ic(REL_IC[x.st], 'in')} ${L.REL_LABEL[x.st]}</small></button>`).join('')}</div></details>` : '')(L.relationsOf ? L.relationsOf(S, p) : [])}
+    ${probs}
+    <div class="lbl">${ic('people', 'in')} Interact</div><div class="acts">${Object.entries(L.ACTIONS).map(([k, a]) => { const ok = L.actionReady(S, p, k); const wait = ok ? '' : `in ${p.cd[k] - S.day} d`; return `<button data-act="${k}" class="${ok ? '' : 'cool'}">${ic({ chat: 'q', gift: 'heart', remind: 'mail', discount: 'coins' }[k])}${a.label}${a.cost && ok ? `<small>${L.fmt(S, a.cost)}</small>` : ''}</button>`; }).join('')}</div>
+    <details class="fold"><summary>${ic('book', 'in')} Contract</summary><div class="contract"><div><span>Tenant</span><b>${esc(p.first)} ${esc(p.last)}</b></div><div><span>Signed</span><b>${L.dateStr(p.leaseStart != null ? p.leaseStart : p.moveIn || 0)}</b></div><div><span>Length</span><b>${p.lease} months</b></div><div><span>Ends</span><b>${p.leaving ? 'moving out ' + L.dateStr(p.leaving.day) : L.dateStr(p.leaseEnd > S.day + 5000 ? S.day : p.leaseEnd)}</b></div><div><span>Rent</span><b>${L.fmt(S, u.tenantRent)} / month${p.discount && p.discount.until > S.day ? ` <span class="good">−${p.discount.pct}% until ${L.dateStr(p.discount.until)}</span>` : ''}</b></div><div><span>Notice period</span><b>${L.noticeDays(S, p) > 30 ? '3 months' : '1 month'}</b></div>${L.RULES ? Object.keys(L.RULES).map(r => { const v = L.clauses(p)[r]; return `<div><span>${L.RULES[r].name}</span><b>${(L.RULES[r].opts.find(o => o[0] === v) || [0, v])[1]}</b></div>`; }).join('') : ''}</div></details>
+    <details><summary>History and ending the lease</summary>
+      ${known.length ? `<p class="small mute">${known.map(t => L.TRAITS[t].name + ': ' + L.TRAITS[t].effect.toLowerCase()).join('. ')}.</p>` : ''}
+      <div class="log">${p.hist.slice(-6).reverse().map(x => `<div><span class="mute">${L.dateStr(x.d)}</span> ${esc(x.t)}</div>`).join('')}</div>
+      <div class="row" style="margin-top:10px">${p.leaving ? '' : `<button id="aNotice" class="ghost">${ic('mail')} Give notice</button>`}<button id="aKick" class="ghost bad">${ic('door')} ${p.owed >= u.tenantRent ? 'Evict for unpaid rent' : 'Kick out'}</button></div>
+    </details>`;
+  } else {
+    const cleaning = u.cleanUntil > S.day;
+    h = shHead('Apartment ' + (i + 1), sub + ' · empty');
+    h += u.notice
+      ? `<div class="pills"><span title="Rent, locked while advertised">${ic('coins')} ${L.fmt(S, u.setRent)} ${ic('key', 'in')}</span></div>`
+      : `<div class="lbl">${ic('coins', 'in')} Rent <span class="small">· market ${L.fmt(S, u.rent)}</span></div><div class="stepper"><button id="rDn" aria-label="Lower rent">${ic('minus')}</button><b class="px">${L.fmt(S, u.setRent)}</b><button id="rUp" aria-label="Raise rent">${ic('plus')}</button></div>`;
+    const uw = L.unitWork ? L.unitWork(S, i) : null;
+    if (cleaning) h += `<p class="note">${ic('clock', 'in')} Cleaning until ${L.dateStr(u.cleanUntil)}</p>`;
+    else if (uw && L.UNIT_UP[uw.k].empty) h += `<p class="note">${ic('wrench', 'in')} ${L.UNIT_UP[uw.k].name} being built until ${L.dateStr(uw.until)}. You can advertise when it's done.</p>`;
+    else if (!u.notice) {
+      h += `<div class="lbl">${ic('mega', 'in')} Advertise</div><div class="seg">${Object.entries(L.NOTICES).map(([k, n]) => `<button data-n="${k}" class="${app.adPick === k + ':' + i ? 'picked' : ''}" ${S.cash < n.cost ? 'disabled' : ''} aria-label="${n.name} advert"><span class="env">${ic('mail')}${n.n[0]}–${n.n[1]}</span><b>${L.fmt(S, n.cost)}</b><small>${n.name}</small></button>`).join('')}</div>${(pk => pk ? `<button class="pri" id="adSend" style="width:100%;margin-top:10px">${ic('mega')} Post ${L.NOTICES[pk].name.toLowerCase()} advert · ${L.fmt(S, L.NOTICES[pk].cost)} at ${L.fmt(S, u.setRent)}/month</button>` : ``)(app.adPick && app.adPick.endsWith(':' + i) ? app.adPick.split(':')[0] : null)}
+      ${S.livesIn < 0 ? `<p><button id="aHome" class="ghost">${ic('key')} Move in yourself</button></p>` : ''}`;
+    } else {
+      const apps = u.notice.apps; const open = app.openApp;
+      h += `<div class="lbl">${ic('mail', 'in')} ${apps.length}${u.notice.arrivals.length ? ` <span class="small">· ${ic('clock', 'in')} ${u.notice.arrivals.length} on the way</span>` : ''}</div>`;
+      h += `<div class="list">` + apps.map(a => { const q = L.person(S, a.id); const isOpen = open === a.id; const w = L.leaseWish(q);
+        return `<div class="li col ${isOpen ? 'open' : ''}"><button class="appbtn" data-op="${a.id}">${pt(q.avatar, 2)}<span class="grow"><b>${esc(q.first)} ${esc(q.last)}</b><br><span class="mute small">${q.age} · ${esc(L.JOBS[q.job].name)}${q.mem.happyEx ? ' · <span class="good">' + ic('heart', 'in') + '</span>' : ''}${a.co ? ` · ${ic('people', 'in')} + ${esc(L.person(S, a.co).first)}` : ''}</span></span><span class="pillsm" title="Wants a ${w}-month lease">${ic('cal', 'in')} ${w}m</span></button>
+        ${isOpen ? `<div class="letter">${esc(a.letter)}</div>${qaHtml(a)}${q.known.length > 1 ? `<p class="small acc">You already know: ${q.known.map(t => L.TRAITS[t].name).join(', ')}</p>` : ''}<div class="row" style="margin-top:8px"><button class="pri grow" data-acc="${a.id}">${ic('check')} Accept</button><button class="ghost grow" data-rej="${a.id}">${ic('x')} No</button></div>${a.asked ? '' : `<p style="margin:8px 0 0"><button class="ghost" data-ask="${a.id}">${ic('q')} Ask a question</button></p>`}` : ''}</div>`; }).join('') + `</div>`;
+      if (!apps.length && !u.notice.arrivals.length) h += `<p class="mute">Nobody applied. Try a lower rent or a bigger notice.</p>`;
+      if (!apps.length && u.notice.arrivals.length) h += `<p class="empty-note">${ic('mail')}<br>Letters are on their way</p>`;
+      if (L.sk && L.sk(S, 'openhouse') && !u.notice.open) h += `<p><button id="aOpen" class="pri" ${S.cash < 150 ? 'disabled' : ''}>${ic('home')} Hold an open house · ${L.fmt(S, 150)}</button></p>`;
+      h += `<p><button id="aCancel" class="ghost">${ic('x')} ${apps.length || u.notice.arrivals.length ? 'Cancel advert' : 'Close advert'}</button></p>`;
+    }
+    h += probs;
+  }
+  if (L.UNIT_UP) h += unitUpHtml(S, i);
+  mount(el, h);
+  el.querySelector('#shX').onclick = shClose;
+  const again = () => aptSheet(i);
+  const q = s => el.querySelector(s);
+  el.querySelectorAll('[data-act]').forEach(b => b.onclick = () => runAction(S, p, b.dataset.act, again));
+  el.querySelectorAll('[data-uup]').forEach(b => b.onclick = () => askUpgrade(S, b.dataset.uup, i, again));
+  el.querySelectorAll('[data-hh]').forEach(b => b.onclick = () => { app.aptPid = b.dataset.hh; aptSheet(i); });
+  if (!head) { ['#aNotice', '#aKick'].forEach(sel => { const x = el.querySelector(sel); if (x) x.remove(); }); }
+  el.querySelectorAll('[data-nb]').forEach(b => b.onclick = () => openApt(+b.dataset.nb));
+  el.querySelectorAll('[data-op]').forEach(b => b.onclick = () => { app.openApp = app.openApp === b.dataset.op ? null : b.dataset.op; again(); });
+  el.querySelectorAll('[data-fix]').forEach(b => b.onclick = () => { const k = +b.dataset.fix; const opts = L.repairOptions(S, i, k); ask(L.PROBLEMS[u.problems[k].type].name, 'How do you want to handle it?', opts.map(o => o.label).concat('Cancel'), c => { if (c < opts.length) { const r = L.repair(S, i, k, opts[c].id); result(r); } else closeModal(); again(); }); });
+  if (q('#rDn')) { q('#rDn').onclick = () => { u.setRent = Math.max(Math.round(u.rent * .6 / 10) * 10, Math.round(u.setRent * .95 / 10) * 10); again(); }; q('#rUp').onclick = () => { u.setRent = Math.min(Math.round(u.rent * 1.5 / 10) * 10, Math.round(u.setRent * 1.05 / 10) * 10); again(); }; }
+  el.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { app.adPick = b.dataset.n + ':' + i; again(); });
+  if (q('#adSend')) q('#adSend').onclick = () => { const tier = app.adPick.split(':')[0]; app.adPick = null; L.postNotice(S, i, tier); hint('notice', 'Advert posted', 'Letters arrive over the next few days. Close this panel so time can run — they land in your mailbox at the top.'); pump(); again(); };
+  el.querySelectorAll('[data-acc]').forEach(b => b.onclick = () => signLease(S, i, L.person(S, b.dataset.acc), () => { app.openApp = null; toast('New tenant moving in!'); again(); pump(); }));
+  el.querySelectorAll('[data-rej]').forEach(b => b.onclick = () => rejectFlow(S, i, b.dataset.rej, () => { app.openApp = null; again(); }));
+  el.querySelectorAll('[data-ask]').forEach(b => b.onclick = () => askFlow(S, i, b.dataset.ask, again));
+  if (q('#aCancel')) q('#aCancel').onclick = () => { L.cancelNotice(S, i); again(); };
+  if (q('#aOpen')) q('#aOpen').onclick = () => { if (L.openHouse(S, i)) { snd('coin'); toast('Open house! More applicants are on their way'); } again(); };
+  if (q('#aHome')) q('#aHome').onclick = () => { S.livesIn = i; toast('You moved in.'); again(); };
+  if (q('#aNotice')) q('#aNotice').onclick = () => ask('Give notice?', `${p.first} moves out in ${L.noticeText(S, p)}. No reputation penalty, but their friends in the building won't like it.`, ['Give notice', 'Cancel'], c => { if (c === 0) { L.giveNotice(S, i); result(`${p.first} has been given notice.`); } else closeModal(); again(); });
+  if (q('#aKick')) q('#aKick').onclick = () => ask(p.owed >= u.tenantRent ? 'Evict for unpaid rent?' : 'Kick out now?', p.owed >= u.tenantRent ? `${p.first} owes ${L.fmt(S, p.owed)}. Unpaid rent is a valid reason, so your reputation takes no hit — but the debt is lost.` : `${p.first} leaves today. Your reputation drops and they'll leave a 1-star review. Neighbours who like them will be upset.`, ['Kick them out', 'Cancel'], c => { if (c === 0) { L.kickOut(S, i); result(`${p.first} is gone.`); } else closeModal(); again(); });
+  const sig = () => JSON.stringify([u.tenant, u.notice && u.notice.apps.map(a => !!a.answer), u.notice && u.notice.apps.length, u.notice && u.notice.arrivals.length, u.problems.map(x => !!x.fix), p && p.happy, p && p.known.length, u.cleanUntil > S.day]);
+  const s0 = sig(); app.sheetLive = () => { const a = document.activeElement; if (sig() !== s0 && !modalOpen() && !(a && el.contains(a) && (a.tagName === 'SELECT' || a.tagName === 'INPUT' || a.tagName === 'SUMMARY'))) again(); };
+  if (!p && !S.hints.apps && u.notice && u.notice.apps.length) { hint('apps', 'Choosing tenants', 'Tap a letter to read it. You only see age, job and looks — the words and the picture hint at the rest. You can ask each applicant one question.'); pump(); }
+}
+function qaHtml(a) { if (!a.asked) return ''; if (!a.answer) return '<p class="mute small">You asked a question — the answer arrives tomorrow.</p>'; return `<div class="note small"><b>You:</b> ${esc(a.answer.q)}<br><b>Them:</b> ${esc(a.answer.a)}</div>`; }
+function rejectFlow(S, i, id, done) {
+  const q = L.person(S, id);
+  ask('Turn down ' + q.first + '?', 'A kind reply keeps them from feeling offended if they apply again later.', ['Send a polite no', 'Just ignore them', 'Cancel'], c => { if (c < 2) L.rejectApplicant(S, i, id, c === 0); closeModal(); done(); });
+}
+function askFlow(S, i, id, done) {
+  const keys = Object.keys(L.QUESTIONS); const q = L.person(S, id);
+  ask('Ask ' + q.first + ' a question', 'You can ask one question. The answer comes by mail tomorrow.', keys.map(k => L.QUESTIONS[k].q).concat('Cancel'), c => { if (c < keys.length) { L.askQuestion(S, i, id, keys[c]); toast('Question sent.'); } closeModal(); done(); });
+}
+const PLURAL = { quiet: 'Quiet types', night_owl: 'Night owls', early_bird: 'Early birds', party: 'Party animals', social: 'Social butterflies', dog: 'Dog owners', cat: 'Cat owners', neat: 'Neat freaks', messy: 'Messy people', smoker: 'Smokers', allergic: 'Allergic people', green: 'Plant lovers', complainer: 'Complainers', night_shift: 'Night-shift workers', loud_music: 'Loud music', gossip: 'Gossips', easygoing: 'Easygoing people', handy: 'Handy people' };
+function plural(x, like) { return x === '*' ? (like ? 'Everyone' : 'Almost everyone') : x === 'NOISY' ? 'Noise' : PLURAL[x] || L.TRAITS[x].name; }
+function runAction(S, p, k, done) {
+  if (!L.actionReady(S, p, k)) { const d = p.cd[k] - S.day; toast(`${L.ACTIONS[k].label}: ready again in ${d} day${d === 1 ? '' : 's'}`); return; }
+  const go = arg => { const r = L.doAction(S, p, k, arg); modal(`<div class="evh" style="--c:var(--sky)"><span class="evi">${ic({ chat: 'q', gift: 'heart', remind: 'mail', discount: 'coins' }[k])}</span></div>${r.hint ? '<p class="mute small">A hint about their personality:</p>' : ''}<p class="big">${esc(r.text)}</p><div class="ch"><button class="pri" id="mx">OK</button></div>`, bx => bx.querySelector('#mx').onclick = () => { closeModal(); done && done(); }); }; if (k === 'discount') ask('Offer a discount', `Lower ${p.first}'s rent for 3 months. A good way to keep a tenant you like.`, ['5% off for 3 months', '10% off for 3 months', 'Cancel'], c => { if (c < 2) go(c ? 10 : 5); else closeModal(); }, { icon: 'coins', color: '#ffb347' }); else go();
+}
+// ---------- signing a lease: length, notice period and house-rule clauses ----------
+function signLease(S, ui, q, done) {
+  const st = { lease: L.leaseWish(q), notice: L.contract(S).notice, clauses: L.rules(S) };
+  const u = S.building.units[ui];
+  const clash = r => L.RULES[r].clash.filter(t => q.known.includes(t) && q.traits.includes(t)).map(t => L.TRAITS[t].name.toLowerCase());
+  const draw = () => {
+    if (st.lease < 12) st.notice = 1;
+    const rows = Object.keys(L.RULES).map(r => { const d = L.RULES[r]; const v = st.clauses[r]; const strict = (d.strict[v] || 0) > 0; const c = strict ? clash(r) : [];
+      return `<div class="rule"><div class="rh">${ic(d.icon, 'in')} <b>${d.name}</b></div><div class="segc" data-cl="${r}">${d.opts.map(([k, lab]) => `<button data-v="${k}" class="${v === k ? 'on' : ''}">${lab}</button>`).join('')}</div><div class="pc"><span class="good">${ic('check', 'in')} ${esc(d.pro[v])}</span><span class="bad">${ic('x', 'in')} ${esc(d.con[v])}</span>${c.length ? `<span class="warn">${ic('bolt', 'in')} ${esc(q.first)} is ${esc(c.join(' and '))} — likely to break this</span>` : ''}</div></div>`; }).join('');
+    modal(`<div class="who">${pt(q.avatar, 4)}<div><b class="px big">${esc(q.first)} ${esc(q.last)}</b><br><span class="mute">Lease · apartment ${ui + 1} · ${L.fmt(S, u.setRent)}/month</span>${(ap => ap && ap.co ? `<br><span class="small acc">${ic('people', 'in')} Shares with ${esc(L.person(S, ap.co).first)} · rent split in two</span>` : '')(u.notice && u.notice.apps.find(a => a.id === q.id))}</div></div>
+      <div class="lbl">${ic('cal', 'in')} Length</div><div class="segc" id="sLease">${L.LEASES.map(m => `<button data-v="${m}" class="${st.lease === m ? 'on' : ''}">${m} mo${m === L.leaseWish(q) ? ' ♥' : ''}</button>`).join('')}</div>
+      <div class="lbl">${ic('mail', 'in')} Notice period</div><div class="segc" id="sNotice"><button data-v="1" class="${st.notice === 1 ? 'on' : ''}">1 month</button><button data-v="3" class="${st.notice === 3 ? 'on' : ''}" ${st.lease < 12 ? 'disabled' : ''}>3 months</button></div>
+      <p class="small mute" style="margin:4px 0 0">${st.notice === 3 ? 'Tenants feel more secure and leave less on impulse, but your notice to them also takes 3 months.' : st.lease < 12 ? '6-month leases always have one month\'s notice.' : 'Either of you can end the lease with one month\'s notice.'}</p>
+      <div class="lbl">${ic('book', 'in')} House rules in this lease</div>${rows}
+      <div class="ch"><button class="pri" id="sSign">${ic('check')} Sign the lease</button><button class="ghost" id="sNo">Back</button></div>`, b => {
+      b.querySelectorAll('#sLease [data-v]').forEach(x => x.onclick = () => { st.lease = +x.dataset.v; draw(); });
+      b.querySelectorAll('#sNotice [data-v]').forEach(x => x.onclick = () => { st.notice = +x.dataset.v; draw(); });
+      b.querySelectorAll('[data-cl] [data-v]').forEach(x => x.onclick = () => { st.clauses[x.parentElement.dataset.cl] = x.dataset.v; const top = $('#mbox').scrollTop; draw(); $('#mbox').scrollTop = top; });
+      b.querySelector('#sNo').onclick = closeModal;
+      b.querySelector('#sSign').onclick = () => { S.lastClauses = Object.assign({}, st.clauses); S.contract = Object.assign(L.contract(S), { notice: st.notice }); L.acceptApplicant(S, ui, q.id, st.lease, { notice: st.notice, clauses: st.clauses }); snd('coin'); closeModal(); done && done(); };
+    });
+  };
+  draw(); setTimeout(() => tour('sign'), 300);
+}
+function leaseSel(q) { const w = L.leaseWish(q); return `<select data-ls="${q.id}" aria-label="Lease length">${L.LEASES.map(m => `<option value="${m}" ${m === w ? 'selected' : ''}>${m}-month lease${m === w ? ' (their wish)' : ''}</option>`).join('')}</select>`; }
+function sg(v) { v = Math.round(v); return `<b class="${v > 0 ? 'good' : v < 0 ? 'bad' : ''}">${v > 0 ? '+' : ''}${v}</b>`; }
+
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame(); });
+// ---------- upgrades ----------
+function upBtn(d, st, cost, attr) {
+  const sub = st.done ? `${ic('check', 'in')} Done` : st.busy ? (st.why || 'Busy') : st.locked ? st.why : `${L.fmt(S0(), cost)} · ${d.days} d`;
+  return `<button class="upb ${st.done ? 'done' : st.ok ? '' : 'cool'}" ${attr}>${ic(d.icon)}<span><b>${d.name}</b><small>${sub}</small></span></button>`;
+}
+const S0 = () => app.S;
+function unitUpHtml(S, i) {
+  const w = L.unitWork(S, i);
+  const items = Object.keys(L.UNIT_UP).map(k => ({ k, st: L.unitUpState(S, k, i) })).filter(x => !x.st.na);
+  return `<div class="lbl">${ic('wrench', 'in')} Upgrades${w ? ` <span class="small">· ${esc(L.UNIT_UP[w.k].name)} ready ${L.dateStr(w.until)}</span>` : ''}</div><div class="ups">${items.map(x => upBtn(L.UNIT_UP[x.k], x.st, L.unitCost(S, x.k, i), `data-uup="${x.k}"`)).join('')}</div>`;
+}
+function askUpgrade(S, k, i, done) {
+  const bld = i == null; const d = bld ? L.BUILD_UP[k] : L.UNIT_UP[k]; const st = bld ? L.buildUpState(S, k) : L.unitUpState(S, k, i);
+  if (st.done) return toast(d.name + ' is already done');
+  if (!st.ok) return toast(st.why || 'Not possible right now');
+  const cost = st.cost; const p = !bld ? L.tenantOf(S, S.building.units[i]) : null;
+  const noise = bld ? 'Everyone in the building will be bothered by the noise and dust while it lasts.' : d.empty ? 'The apartment must stay empty while the work is done; neighbours will hear it.' : `${p ? p.first + ' stays living there. ' : ''}Neighbours${k === 'balcony' ? ' on the same floor' : ''} will hear the work.`;
+  modal(`<div class="evh" style="--c:var(--acc)"><span class="evi">${ic(d.icon)}</span></div><h2>${d.name}${bld ? '' : ' · apt ' + (i + 1)}</h2><p>${esc(d.desc)}</p>
+    <div class="kv">${tile('coins', L.fmt(S, cost), 'Paid from savings')}${tile('clock', d.days + ' days', 'Work time')}</div>
+    <p class="small mute">${noise} Market rent goes up when it's finished; current tenants keep their rent until they renew.</p>
+    <div class="ch"><button class="pri" id="uGo">Start the work</button><button class="ghost" id="uNo">Not now</button></div>`, b => {
+    b.querySelector('#uNo').onclick = closeModal;
+    b.querySelector('#uGo').onclick = () => { const err = bld ? L.startBuildUp(S, k) : L.startUnitUp(S, k, i); closeModal(); if (err) toast(err); else { toast('Builders booked'); snd('coin'); } if (done) done(); };
+  });
+}
+// ---------- providers ----------
+function providersHtml(S) {
+  return `<div class="provlist">${L.PROV_KEYS.map(k => { const d = L.PROVIDERS[k]; const c = L.pcontract(S, k); const info = L.providerInfo(S, k); const left = c.end - S.day; const flex = left < 0; const cost = k === 'repairs' ? `Repair rates ×${L.priceMult(S, k).toFixed(2)}` : `${L.fmt(S, L.provCost(S, k, c.t, c.price) * (flex ? 1.3 : 1))}/month`;
+    return `<div class="pcard ${flex ? 'flex' : left <= 30 ? 'soon' : ''}"><div class="rh">${ic(d.icon, 'in')} <b>${d.name}</b><span class="grow"></span><span class="tier">${['Cheap', 'Standard', 'Premium'][c.t]}</span></div><div><b>${esc(info.name)}</b> <span class="mute small">· ${cost}</span></div><div class="small mute">${esc(info.desc)}</div><div class="prow"><span class="small ${flex ? 'bad' : left <= 30 ? 'warn' : 'mute'}">${ic('cal', 'in')} ${flex ? 'Contract ended — flexible rate +30%' : `Ends ${L.dateStr(c.end)}${left <= 60 ? ` · ${left} days` : ''}`}</span><button class="ghost sm" data-pv="${k}">${flex || left <= 60 ? 'Compare offers' : 'Switch early'}</button></div></div>`; }).join('')}</div>`;
+}
+function provOffers(S, k, years) {
+  years = years || 2; const d = L.PROVIDERS[k]; const offs = L.offers(S, k); const fee = L.earlyFee(S, k); const banned = (S.provBan || {})[k] || {};
+  modal(`<div class="evh" style="--c:var(--sky)"><span class="evi">${ic(d.icon)}</span></div><h2>${d.name} offers</h2>
+    ${fee ? `<p class="small warn">${ic('bolt', 'in')} Your contract runs until ${L.dateStr(L.pcontract(S, k).end)}. Leaving early costs ${L.fmt(S, fee)}.</p>` : ''}
+    <div class="lbl">${ic('cal', 'in')} Contract length</div><div class="segc" id="pLen">${[1, 2, 3].map(y => `<button data-v="${y}" class="${years === y ? 'on' : ''}">${y} year${y > 1 ? 's' : ''}${y > 1 ? ` −${Math.round((1 - L.LEN_DISC[y]) * 100)}%` : ''}</button>`).join('')}</div>
+    <div class="offers">${offs.map(o => { const gone = banned[o.t] > S.day; const pr = o.price * L.LEN_DISC[years]; return `<button class="offer ${gone ? 'cool' : ''}" data-o="${o.t}" ${gone ? 'disabled' : ''}><span class="tier">${['Cheap', 'Standard', 'Premium'][o.t]}</span><b>${esc(o.name)}</b><small>${esc(o.desc)}</small><span class="op">${gone ? 'Walked away — try next month' : k === 'repairs' ? 'Rates ×' + (L.PROVIDERS[k].tiers[o.t].cost * pr).toFixed(2) : L.fmt(S, L.provCost(S, k, o.t, pr)) + '/month'}</span></button>`; }).join('')}</div>
+    <div class="ch"><button class="ghost" id="pNo">Close</button></div>`, b => {
+    b.querySelectorAll('#pLen [data-v]').forEach(x => x.onclick = () => provOffers(S, k, +x.dataset.v));
+    b.querySelectorAll('[data-o]').forEach(x => x.onclick = () => provChat(S, k, offs.find(o => o.t === +x.dataset.o), years));
+    b.querySelector('#pNo').onclick = closeModal;
+  });
+}
+function provChat(S, k, o, years) {
+  const st = L.haggleState(S, k, o.t, o.price); if (!st.log) st.log = [{ who: 'them', text: `Hi! ${o.name} here. For ${years} year${years > 1 ? 's' : ''} we can offer ${k === 'repairs' ? 'rates at ×' + (L.PROVIDERS[k].tiers[o.t].cost * o.price * L.LEN_DISC[years]).toFixed(2) : L.fmt(S, L.provCost(S, k, o.t, o.price * L.LEN_DISC[years])) + ' a month'}.` }];
+  const priceTxt = () => k === 'repairs' ? '×' + (L.PROVIDERS[k].tiers[o.t].cost * st.price * L.LEN_DISC[years]).toFixed(2) : L.fmt(S, L.provCost(S, k, o.t, st.price * L.LEN_DISC[years])) + '/month';
+  const draw = () => modal(`<h2>${esc(o.name)}</h2><div class="chat">${st.log.map(m => `<div class="msg ${m.who}">${esc(m.text)}</div>`).join('')}</div>
+    <div class="ch">${st.gone ? `<button class="ghost" id="cBack">Back to offers</button>` : `<button class="pri" id="cSign">${ic('check')} Sign · ${priceTxt()}</button>${st.rounds < 3 ? `<button class="ghost" data-ask="5">Ask for 5% off</button><button class="ghost" data-ask="10">Ask for 10% off</button>` : ''}<button class="ghost" id="cBack">Back to offers</button>`}</div>`, b => {
+    b.querySelectorAll('[data-ask]').forEach(x => x.onclick = () => { const pct = +x.dataset.ask; st.log.push({ who: 'you', text: `Could you do ${pct}% better on the price?` }); const r = L.haggle(S, st, pct);
+      st.log.push({ who: 'them', text: r.ok ? (st.price <= st.floor + .005 ? `Fine — ${priceTxt()}. That's the absolute lowest we can go.` : `Alright — we can do ${priceTxt()}.`) : r.gone ? `I'm sorry, we can't work with that. Let's talk another time.` : r.up ? `Honestly, that's a bit cheeky. Our price is ${priceTxt()} now.` : st.rounds >= 3 ? 'That really is our final offer.' : pct >= 10 ? 'Ten percent? No, sorry.' : `I'm afraid that's as low as we go right now.` });
+      if (r.gone) { S.provBan = S.provBan || {}; (S.provBan[k] = S.provBan[k] || {})[o.t] = S.day + 30; } draw(); });
+    const sg = b.querySelector('#cSign'); if (sg) sg.onclick = () => { const fee = L.signProvider(S, k, o.t, st.price, years); closeModal(); snd('coin'); toast(`Signed with ${o.name} for ${years} year${years > 1 ? 's' : ''}${fee ? ' · early exit ' + L.fmt(S, fee) : ''}`); openSheet('money'); };
+    b.querySelector('#cBack').onclick = () => provOffers(S, k, years);
+  });
+  draw();
+}
+function askOutdoor(S, k) {
+  const d = L.OUT_UP[k]; const st = L.outUpState(S, k); if (st.done) return toast(d.name + ' is already built'); if (!st.ok) return toast(st.why);
+  modal(`<div class="evh" style="--c:var(--mint)"><span class="evi">${ic(d.icon)}</span></div><h2>${d.name}</h2><p>${esc(d.desc)}</p><div class="kv">${tile('coins', L.fmt(S, st.cost), 'Paid from savings')}${tile('clock', d.days + ' days', 'Work time')}</div><p class="small mute">Uses one of ${L.outSlots(S)} outdoor spots on your lot. Market rent +${d.rent}%.</p><div class="ch"><button class="pri" id="uGo">Build it</button><button class="ghost" id="uNo">Not now</button></div>`, b => {
+    b.querySelector('#uNo').onclick = closeModal; b.querySelector('#uGo').onclick = () => { const e = L.startOutUp(S, k); closeModal(); if (e) toast(e); else { toast('Builders booked'); snd('coin'); } openSheet('upgrades'); };
+  });
+}
+function askFloor(S) {
+  const st = L.floorState(S); if (!st.ok) return toast(st.why || 'Not possible right now'); const top = L.topTenants(S);
+  const go = how => { const e = L.startFloor(S, how); closeModal(); if (e) toast(e); else { toast('Construction started'); snd('coin'); } openSheet('upgrades'); };
+  modal(`<div class="evh" style="--c:var(--acc)"><span class="evi">${ic('plus')}</span></div><h2>Add a floor</h2><p>${L.floorUnits(S).length} new apartments on top of the building. Takes about 6 months; the whole building hears it, the top floor most of all.</p>
+    <div class="kv">${tile('coins', L.fmt(S, st.cost), 'Paid from savings')}${tile('clock', '~6 months', 'Work time')}</div>
+    ${top.length ? `<div class="lbl">${ic('people', 'in')} Top floor: ${top.map(p => esc(p.first)).join(', ')}</div>
+    <div class="ch"><button class="choice" data-h="discount"><span class="cl">Offer 20% off the rent to stay</span><span class="cr small mute">They stay, much less annoyed</span></button><button class="choice" data-h="notice"><span class="cl">Give them notice</span><span class="cr small mute">They move out; no penalty</span></button><button class="choice" data-h="stay"><span class="cl">They stay as they are</span><span class="cr small mute">Very unhappy for 6 months</span></button><button class="ghost" id="uNo">Not now</button></div>`
+    : `<div class="ch"><button class="pri" data-h="stay">Start building</button><button class="ghost" id="uNo">Not now</button></div>`}`, b => {
+    b.querySelector('#uNo').onclick = closeModal; b.querySelectorAll('[data-h]').forEach(x => x.onclick = () => go(x.dataset.h));
+  });
+}
+// ---------- achievement & challenge pop-ups ----------
+function confetti() { if (settings().calm) return; const cols = ['#ff7ab8', '#ffd040', '#2fcf8f', '#29adff', '#b07ae0']; for (let k = 0; k < 40; k++) { const c = document.createElement('div'); c.className = 'conf'; c.style.left = (10 + Math.random() * 80) + 'vw'; c.style.background = cols[k % 5]; c.style.setProperty('--dx', (Math.random() * 120 - 60) + 'px'); c.style.animationDelay = (Math.random() * .4) + 's'; c.style.animationDuration = (1.4 + Math.random()) + 's'; document.body.appendChild(c); setTimeout(() => c.remove(), 2800); } }
+function achPopup(x) {
+  const S = app.S; let h;
+  if (x.type === 'ach') { const a = L.ACH.find(q => q.k === x.k); snd('coin'); h = `<div class="evh" style="--c:#ffb347"><span class="evi">${ic(a.icon)}</span></div><p class="small acc" style="margin:0">Achievement unlocked!</p><h2>${esc(a.name)}</h2><p>${esc(a.desc)}.</p><p class="good"><b>${esc(L.rewardText(S, a.reward))}</b></p>`; }
+  else if (x.type === 'chal') { const c = L.CHAL[x.k]; h = `<div class="evh" style="--c:var(--sky)"><span class="evi">${ic('star')}</span></div><p class="small acc" style="margin:0">New challenge</p><h2>${esc(c.name)}</h2><p>${esc(c.desc(S.chal, S))}.</p><p class="small">Reward: <b>${esc(L.rewardText(S, c.reward))}</b> · see Menu → Trophies</p>`; }
+  else if (x.type === 'dream') { const p = L.person(S, x.who); snd('coin'); confetti && confetti(); h = `<div class="evh" style="--c:#ff7ab8"><span class="evi">${ic(x.icon || 'star')}</span></div><p class="small acc" style="margin:0">A dream came true!</p><h2>${esc(x.name)}</h2>${p ? `<div class="evp"><span>${pt(p.avatar, 4)}<b>${esc(p.first)}</b></span></div>` : ''}<p>${esc(x.text)}</p><p class="good small">${ic('star', 'in')} 5-star review · +150 XP · they stay at least a year</p>`; }
+  else if (x.type === 'level') { snd('coin'); const P = L.prog(S); h = `<div class="evh" style="--c:#b07ae0"><span class="evi">${ic('star')}</span></div><p class="small acc" style="margin:0">Level up!</p><h2>Level ${x.lvl}</h2><p>You earned ${x.from && x.from < x.lvl ? (x.lvl - x.from + 1) + ' skill points' : 'a skill point'}${P.pts > 1 ? ` (${P.pts} to spend)` : ''}. Pick a skill in Money, People or Builder.</p>${Object.keys(L.BUILDINGS).filter(k => L.BUILDINGS[k].unlock >= (x.from || x.lvl) && L.BUILDINGS[k].unlock <= x.lvl).map(k => `<p class="small">${ic('key', 'in')} <b>New building unlocked:</b> ${esc(L.BUILDINGS[k].name)} — look for it under Building → Move.</p>`).join('')}`; return modal(h + `<div class="ch"><button class="pri" id="lvGo">Choose a skill</button><button class="ghost" id="mx">Later</button></div>`, b => { b.querySelector('#mx').onclick = closeModal; b.querySelector('#lvGo').onclick = () => { closeModal(); openSheet('skills'); }; }); }
+  else { const c = L.CHAL[x.k]; snd('coin'); h = `<div class="evh" style="--c:var(--mint)"><span class="evi">${ic('check')}</span></div><p class="small acc" style="margin:0">Challenge complete!</p><h2>${esc(c.name)}</h2><p class="good"><b>${esc(L.rewardText(S, c.reward))}</b></p>`; }
+  modal(h + `<div class="ch"><button class="pri" id="mx">Nice!</button></div>`, b => b.querySelector('#mx').onclick = closeModal);
+}
+// ---------- relations ----------
+const REL_IC = { dating: 'heart', best: 'heart', good: 'heart', friend: 'heart', disliked: 'bolt', feud: 'bolt' };
+function lvBar(v) { const lv = L.relLevel(v); return `<span class="lvbar">${L.REL_LEVELS.map((l, i) => `<i class="l${i} ${i === lv ? 'on' : ''}"></i>`).join('')}</span>`; }
+function relMini(S, p) { if (!L.relationsOf) return ''; const r = L.relationsOf(S, p); if (!r.length) return ''; return `<br><span class="relmini">${r.slice(0, 4).map(x => `<i class="${x.st}" title="${esc(L.REL_LABEL[x.st])}: ${esc(x.q.first)}">${ic(REL_IC[x.st], 'in')}${esc(x.q.first)}</i>`).join('')}</span>`; }
+const LV_COL = ['#e5484d', '#ff9a3c', '#b8b0c8', '#ffa8c8', '#ff7ab8', '#ff4f86'];
+function relationsHtml(S) {
+  const host = k => { const ok = L.partyReady(S, k); return `<button class="hostb ${ok ? '' : 'cool'}" data-host="${k}">${ic(k === 'party' ? 'party' : 'sparkle')}<span><b>${k === 'party' ? 'Building party' : 'Cleaning day'}</b><small>${ok ? L.fmt(S, L.PARTY[k].cost) : 'in ' + (S.partyCd[k] - S.day) + ' d'}</small></span></button>`; };
+  const ts = L.tenantsList(S);
+  const rowsFor = p => ts.filter(q => q !== p).map(q => ({ q, v: L.rel(S, p, q), st: L.relStatus(S, p, q), k: L.relKey(p.id, q.id) })).sort((a, b) => b.v - a.v);
+  const web = (p, rs) => { const W = 300, H = 250, cx = W / 2, cy = H / 2 - 6, R0 = Math.min(98, 60 + rs.length * 5); const pos = rs.map((x, n) => { const a = -Math.PI / 2 + n / rs.length * Math.PI * 2; return { x: cx + Math.cos(a) * R0, y: cy + Math.sin(a) * R0 * .86 }; });
+    const lines = rs.map((x, n) => { const lv = x.st === 'dating' ? 5 : L.relLevel(x.v); const w = 1.5 + Math.abs(x.v) / 9; return `<line x1="${cx}" y1="${cy}" x2="${pos[n].x}" y2="${pos[n].y}" stroke="${x.st === 'dating' ? '#ff4f86' : LV_COL[lv]}" stroke-width="${w.toFixed(1)}" ${lv === 2 ? 'stroke-dasharray="3 4"' : ''} stroke-linecap="round"/>`; }).join('');
+    const nodes = rs.map((x, n) => `<span class="wn" style="left:${pos[n].x}px;top:${pos[n].y}px">${pt(x.q.avatar, 2)}<small>${esc(x.q.first)}</small></span>`).join('');
+    return `<div class="web" style="width:${W}px;height:${H}px"><svg width="${W}" height="${H}">${lines}</svg>${nodes}<span class="wn me" style="left:${cx}px;top:${cy}px">${pt(p.avatar, 3)}</span></div>`; };
+  const tenant = p => { const rs = rowsFor(p); const fr = rs.filter(x => L.friendly(x.st)).length, en = rs.filter(x => x.st === 'feud' || x.st === 'disliked').length; const open = app.relOpen === p.id;
+    return `<details class="relt" data-rp="${p.id}" ${open ? 'open' : ''}><summary>${pt(p.avatar, 2)}<span class="grow"><b>${esc(p.first)} ${esc(p.last)}</b><br><span class="small mute">apt ${p.unit + 1}${p.partner ? ` · ${ic('heart', 'in')} ${esc((L.person(S, p.partner) || {}).first || '')}` : ''}</span></span><span class="rcount">${fr ? `<i class="f">${ic('heart', 'in')}${fr}</i>` : ''}${en ? `<i class="e">${ic('bolt', 'in')}${en}</i>` : ''}</span>${ic('back', 'chev')}</summary>
+      ${open ? `<div class="webwrap">${web(p, rs)}</div><div class="rels">${rs.map(x => { const cd = S.medCd && S.medCd[x.k] > S.day; const lv = L.relLevel(x.v); return `<div class="relline">${pt(x.q.avatar, 2)}<span class="grow"><b>${esc(x.q.first)}</b> <span class="small" style="color:${x.st === 'dating' ? '#ff4f86' : LV_COL[lv]}">${x.st === 'dating' ? 'Dating' : L.REL_LEVELS[lv].name}</span>${lvBar(x.v)}</span>${x.st === 'feud' ? `<button class="med sm ${cd ? 'cool' : ''}" ${cd ? 'disabled' : ''} data-med="${p.id},${x.q.id}">${cd ? 'Wait' : 'Mediate'}</button>` : ''}</div>`; }).join('')}</div>` : ''}</details>`; };
+  const pairs = L.pairs(S); const feuds = pairs.filter(x => x.st === 'feud').length, fr = pairs.filter(x => L.friendly(x.st)).length;
+  return `<div class="hosts">${host('party')}${host('cleaning')}</div><div class="relts">${ts.map(tenant).join('')}</div>`;
+}
+// relationship view: the walls between neighbours turn green (friends) to red (enemies)
+function relColor(v) { const t = Math.max(0, Math.min(1, (v + 30) / 60)); const a = [255, 74, 90], m = [255, 208, 64], g = [47, 207, 143]; const c = t < .5 ? a.map((x, i) => x + (m[i] - x) * t * 2) : m.map((x, i) => x + (g[i] - x) * (t - .5) * 2); return `rgb(${c.map(Math.round).join(',')})`; }
+function drawRelWalls(ctx, S) {
+  const lay = app.lay; if (!lay || app.layType !== S.building.type) return; const U = S.building.units; const head = i => L.tenantOf(S, U[i]);
+  const pulse = .75 + .25 * Math.sin(performance.now() / 300);
+  for (let i = 0; i < U.length; i++) for (const j of L.neighbours(S, i)) {
+    if (j <= i) continue; const a = head(i), b = head(j); if (!a || !b) continue; const ra = lay.rects[i], rb = lay.rects[j]; if (!ra || !rb) continue;
+    const v = L.rel(S, a, b); ctx.fillStyle = relColor(v); ctx.globalAlpha = Math.abs(v) >= 8 ? pulse : .8;
+    if (Math.abs(ra.y - rb.y) < 5) { const [l, r] = ra.x < rb.x ? [ra, rb] : [rb, ra]; const x0 = l.x + l.w, x1 = r.x; const w = x1 - x0 > 10 ? 3 : Math.max(4, Math.min(8, x1 - x0 + 2)); ctx.fillRect(Math.round((x0 + x1) / 2 - w / 2), l.y + 2, w, l.h - 4); }
+    else { const [t, b2] = ra.y < rb.y ? [ra, rb] : [rb, ra]; const xa = Math.max(t.x, b2.x) + 4, xb = Math.min(t.x + t.w, b2.x + b2.w) - 4; if (xb > xa) ctx.fillRect(xa, t.y + t.h - 1, xb - xa, 5); }
+  }
+  ctx.globalAlpha = 1;
+}
+function updateRelMarks() {
+  const S = app.S, box = $('#marks'); if (!S || !app.lay || !L.pairs) return; const z = app.z;
+  const want = L.pairs(S).filter(x => (L.friendly(x.st) || x.st === 'feud') && L.neighbours(S, x.a.unit).includes(x.b.unit));
+  const key = want.map(x => x.k + x.st).join(',') + '|' + z.s.toFixed(3) + z.x.toFixed(0) + z.y.toFixed(0);
+  if (box.dataset.rkey === key) return; box.dataset.rkey = key; box.querySelectorAll('.relm').forEach(m => m.remove());
+  const sz = Math.max(18, Math.min(26, 7 * z.s));
+  box.insertAdjacentHTML('beforeend', want.map(x => { const ra = app.lay.rects[x.a.unit], rb = app.lay.rects[x.b.unit]; const same = Math.abs(ra.y - rb.y) < 5;
+    const cx = same ? (ra.x < rb.x ? ra.x + ra.w : rb.x + rb.w) + (Math.abs((ra.x < rb.x ? rb.x - ra.x - ra.w : ra.x - rb.x - rb.w)) / 2) : (Math.max(ra.x, rb.x) + Math.min(ra.x + ra.w, rb.x + rb.w)) / 2;
+    const cy = same ? ra.y + 14 : Math.max(ra.y, rb.y) - 1;
+    return `<button class="relm ${x.st}" data-rel="1" style="left:${z.x + cx * z.s}px;top:${z.y + cy * z.s}px;width:${sz}px;height:${sz}px" aria-label="${esc(x.a.first)} and ${esc(x.b.first)}: ${L.REL_LABEL[x.st]}">${ic(REL_IC[x.st])}</button>`; }).join(''));
+  box.querySelectorAll('[data-rel]').forEach(b => b.onclick = () => { app.tenTab = 'rel'; openSheet('tenants'); });
+}
+// ---------- tutorial: spotlight tours, shown the first time you meet each screen ----------
+const TOURS = {
+  hud: [[null, 'Your first year', 'A quick tour of the screen. Tap Next, or Skip to explore on your own. You can restart tips in Settings.'], ['#hLv', 'You', 'Your level and XP. Tap here for your profile and trophies.'], ['#hSk', 'Skill tree', 'Each level gives a skill point. Spend them here; a badge shows when you have points.'], ['.clock', 'Time and speed', 'Days pass in real time; rent is collected at the end of each month. Pause any time, or speed up 2× or 4×.'], ['.bub.cb', 'Your cash', 'Savings pay for adverts, repairs and upgrades. Keep a buffer for bad months.'], ['#hMail', 'Mailbox', 'Letters that need an answer: applications and requests. A red flag means something is waiting for you.'], ['#hBell', 'Notifications', 'News, bills and updates — read-only, nothing to answer.'], ['#view', 'Your building', 'Tap an apartment to open it. Hold one for quick actions like chatting. Pinch or use + and − to zoom.'], ['#zView', 'Inside or outside', 'Switch between the rooms and the outside of your building.'], ['#zRel', 'Neighbour walls', 'Colours the walls between neighbours: green for friends, red for enemies.'], ['#bbar [data-s="building"]', 'Building', 'Rent, value, condition and upgrades for the whole building.'], ['#bbar [data-s="tenants"]', 'Tenants', 'Everyone living here, their mood, and their friendships and feuds.'], ['#bbar [data-s="money"]', 'Money', 'Cash, loan, monthly costs and your providers.'], ['#bbar [data-s="menu"]', 'Menu', 'Save, settings and help.'], [null, 'First goal', 'Fill an empty apartment: tap it, set the rent, and post an advert.']],
+  building: [['#sheet .kv', 'Building at a glance', 'Each tile opens more detail: rent per month, building value, condition and where you live.'], ['[data-go="upgrades"]', 'Upgrades', 'Renovate apartments and add things like a laundry room or an elevator. Upgrades raise the rent.'], ['[data-go="market"]', 'Move', 'Later on you can sell this building and move to a bigger one. New building types unlock as you level up.'], ['#sheet .list', 'Apartments', 'Every apartment with its tenant and any problems. Tap one to open it.']],
+  tenants: [['#sheet .list .li', 'A tenant', 'Name, job and apartment. The face and number on the right show their happiness; the arrow shows if it is rising or falling.'], ['#tTabs', 'Relations', 'Switch to Relations to see who are friends, who are dating and who can\'t stand each other.']],
+  rel: [['.hosts', 'Bring people together', 'Host a building party or a cleaning day to improve everyone\'s relations.'], ['.relts', 'Relationships', 'Tap a tenant to see their web of relationships, from Enemies to Best friends. Friends make each other happier; enemies cause trouble. Mediate feuds before they boil over.']],
+  money: [['#sheet .kv', 'Money tiles', 'Cash, net worth, loan and monthly costs. Tap any tile to dig deeper.'], ['#sheet .net', 'Expected each month', 'Rent coming in minus everything going out. Keep this above zero.'], ['#mTabs', 'Providers', 'Electricity, water, cleaning, insurance and repairs. Contracts run out — compare offers and haggle in time.']],
+  prov: [['.provlist .pcard', 'A provider contract', 'Who you use, what it costs and when the contract ends. Cheap is cheap for a reason; premium keeps tenants happier.'], ['[data-pv]', 'Compare offers', 'Pick a contract length, choose an offer and try to haggle the price down. Push too hard and they walk away.']],
+  inbox: [['#sheet', 'Mailbox', 'Applications, tenant news and bills. Tap a letter to read it; applications let you accept, ask a question or say no.']],
+  apt_empty: [['.stepper', 'Set the rent', 'Market rent is a good start. Lower rent brings more applicants; higher rent fewer.'], ['#sheet .seg', 'Advertise', 'Bigger adverts cost more but bring more letters. Letters arrive over a few days.'], ['.ups', 'Upgrades', 'An empty apartment is the perfect time for a new kitchen, bathroom or floors.']],
+  apt_tenant: [['#sheet .who', 'Tenant card', 'Who lives here, their rent and lease.'], ['.moodbars', 'Why they feel this way', 'Neighbours, the home itself, rent and how you treat them all add up to their happiness.'], ['.acts', 'Interact', 'Chat, give a gift, remind about rent or offer a discount. Each has a cool-down.'], ['.contract', 'The lease', 'Length, notice period and the house rules you agreed on.']],
+  sign: [['#sLease', 'Lease length', 'The ♥ marks what they wished for. Matching their wish makes them happier.'], ['#sNotice', 'Notice period', 'Three months makes tenants feel secure — but your own notice also takes three months.'], ['.rule', 'House rules', 'Pick rules for this lease. Strict rules prevent trouble, but tenants who clash with them may break them.']],
+  upgrades: [['.ups', 'Building upgrades', 'Paid from savings. Big projects take weeks and the noise bothers tenants while they last.'], ['#sheet .list', 'Apartment upgrades', 'Open an apartment to renovate it. Kitchens, bathrooms and floors need it empty.']]
+};
+function tour(key, fromQueue) {
+  const S = app.S; const steps = TOURS[key];
+  if (!S || !steps || S.hints['t_' + key] || !settings().tips || app.coach) { if (fromQueue) pump(); return; }
+  S.hints['t_' + key] = 1; let k = 0; if (key === 'hud' && $('#sheet').classList.contains('on')) shClose();
+  const box = $('#coach'); app.coach = key;
+  const end = () => { box.classList.remove('on'); box.innerHTML = ''; app.coach = null; if (fromQueue) pump(); };
+  const show = () => {
+    if (app.S !== S || app.coach !== key) { if (app.coach === key) app.coach = null; return; }
+    while (k < steps.length && steps[k][0] && !document.querySelector(steps[k][0])) k++;
+    if (k >= steps.length) return end();
+    const [sel, title, text] = steps[k]; const el = sel ? document.querySelector(sel) : null;
+    let spot = '', pos = 'center';
+    if (el) { el.scrollIntoView({ block: 'nearest' }); const r = el.getBoundingClientRect(); const pad = 6; spot = `<div class="cspot" style="left:${r.left - pad}px;top:${r.top - pad}px;width:${r.width + pad * 2}px;height:${r.height + pad * 2}px"></div>`; pos = r.height > innerHeight * .45 ? 'top:50%;transform:translateY(-50%)' : r.top + r.height / 2 > innerHeight / 2 ? `top:${Math.max(12, r.top - 12)}px;transform:translateY(-100%)` : `top:${Math.min(innerHeight - 200, r.bottom + 12)}px`; }
+    box.innerHTML = `${spot || '<div class="cdim"></div>'}<div class="cbub" style="${el ? pos : 'top:50%;transform:translateY(-50%)'}"><b>${esc(title)}</b><p>${esc(text)}</p><div class="crow"><button class="ghost sm" id="cSkip">Skip tips</button><span class="mute small">${k + 1} / ${steps.length}</span><button class="pri sm" id="cNext">${k + 1 < steps.length ? 'Next' : 'Got it'}</button></div></div>`;
+    box.classList.add('on');
+    box.querySelector('#cNext').onclick = () => { k++; show(); };
+    box.querySelector('#cSkip').onclick = () => { Object.keys(TOURS).forEach(t => S.hints['t_' + t] = 1); end(); };
+  };
+  setTimeout(show, 250);
+}
+// hold an apartment: quick actions
+function showRadial(i, cx, cy) {
+  const S = app.S; const p = L.tenantOf(S, S.building.units[i]); const box = $('#radial');
+  const items = [['chat', 'q'], ['gift', 'heart'], ['remind', 'mail'], ['discount', 'coins'], ['card', 'people']];
+  const rad = 74; const x = Math.max(rad + 30, Math.min(innerWidth - rad - 30, cx)), y = Math.max(rad + 30, Math.min(innerHeight - rad - 30, cy));
+  box.innerHTML = `<div class="rc" style="left:${x}px;top:${y}px">${pt(p.avatar, 3)}<b>${esc(p.first)}</b></div>` + items.map(([k, icn], n) => { const a = -Math.PI / 2 + n * 2 * Math.PI / items.length; const ready = k === 'card' || L.actionReady(S, p, k); return `<button class="rb ${ready ? '' : 'cool'}" data-k="${k}" style="left:${x + Math.cos(a) * rad}px;top:${y + Math.sin(a) * rad}px;animation-delay:${n * 30}ms" aria-label="${k === 'card' ? 'Open card' : L.ACTIONS[k].label}">${ic(icn)}<span>${{ chat: 'Chat', gift: 'Gift', remind: 'Remind', discount: 'Discount', card: 'Card' }[k]}</span></button>`; }).join('');
+  const ptc = box.querySelector('[data-pt]'); mount(box.querySelector('.rc'), box.querySelector('.rc').innerHTML);
+  box.classList.add('on'); A.highlight = i;
+  box.querySelectorAll('[data-k]').forEach(b => b.onclick = ev => { ev.stopPropagation(); closeRadial(); const k = b.dataset.k; if (k === 'card') openApt(i); else runAction(S, p, k, () => { }); });
+  box.onclick = e => { if (e.target === box) closeRadial(); };
+}
+function closeRadial() { $('#radial').classList.remove('on'); A.highlight = -1; }
+// live reaction bubbles over tenants
+function popReactions() {
+  if (app.S && app.S.reacts && app.S.reacts.length && settings().faces === false) { app.S.reacts.length = 0; return; }
+  const S = app.S; if (!S || !S.reacts || !S.reacts.length || !app.lay || modalOpen() || app.lay.rects.length !== S.building.units.length || app.layType !== S.building.type) return;
+  const box = $('#marks'); const z = app.z;
+  S.reacts.splice(0).forEach((rx, n) => {
+    const p = L.person(S, rx.id); if (!p || p.unit < 0 || p.status !== 'tenant') return;
+    const r = app.lay.rects[p.unit]; const wk = app.walkers[p.unit]; const wx = wk ? Math.min(r.w - 13, Math.max(2, wk.x * (r.w - 15) / 46)) : r.w / 2;
+    const x = z.x + (r.x + wx + 5) * z.s, y = z.y + (r.y + r.h - 34) * z.s;
+    const d = document.createElement('div'); d.className = 'react'; d.style.left = x + 'px'; d.style.top = y + 'px'; d.style.animationDelay = (n * 120) + 'ms';
+    d.innerHTML = face(rx.v > 0 ? 85 : rx.v < 0 ? 10 : 50, 26); box.appendChild(d); (A.reacting = A.reacting || {})[rx.id] = performance.now() + 2300 + n * 120; if (n === 0) setTimeout(() => snd(rx.v < 0 ? 'sad' : 'pop'), 150); setTimeout(() => d.remove(), 2200 + n * 120);
+  });
+}
+// trait bubble
+document.addEventListener('click', e => {
+  const pop = $('#pop'); const chip = e.target.closest && e.target.closest('.tr');
+  if (!chip) { if (!e.target.closest || !e.target.closest('#pop')) pop.classList.remove('on'); return; }
+  e.stopPropagation(); const t = chip.dataset.tr;
+  if (t === '?') pop.innerHTML = `<b>${ic('q', 'in')} Hidden trait</b><p>Not discovered yet. Watch for events, gossip and time — or ask a question before they move in.</p>`;
+  else { const T = L.TRAITS[t]; const li = T.likes.map(x => plural(x, 1)), di = T.dislikes.map(x => plural(x, 0)); pop.innerHTML = `<b>${esc(T.name)}</b><p>${esc(T.effect)}.</p>${li.length ? `<div class="pl">${ic('heart', 'in')} ${li.map(esc).join(', ')}</div>` : ''}${di.length ? `<div class="pd">${ic('bolt', 'in')} ${di.map(esc).join(', ')}</div>` : ''}`; }
+  const r = chip.getBoundingClientRect(); pop.classList.add('on'); const w = pop.offsetWidth, h = pop.offsetHeight;
+  let x = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)), y = r.top - h - 10; if (y < 8) y = r.bottom + 10;
+  pop.style.left = x + 'px'; pop.style.top = y + 'px';
+}, true);
+$('#sheet').addEventListener('scroll', () => $('#pop').classList.remove('on'), { passive: true });
+$('#mbox').addEventListener('scroll', () => $('#pop').classList.remove('on'), { passive: true });
+// problem markers over the building
+function updateMarks() {
+  const S = app.S, box = $('#marks'); if (!S || !app.lay) return; const z = app.z; const want = [];
+  S.building.units.forEach((u, i) => { u.problems.forEach((pr, k) => want.push({ i, k, pr })); });
+  const key = want.map(w => w.i + ':' + w.pr.type + ':' + !!w.pr.fix).join(',') + '|' + z.s.toFixed(3) + z.x.toFixed(0) + z.y.toFixed(0);
+  if (box.dataset.key === key) return; box.dataset.key = key; box.querySelectorAll('.mark').forEach(m => m.remove());
+  const ICON = { plumbing: 'drip', electrical: 'bolt', wood: 'door', appliance: 'box', heating: 'snow', balcony: 'door' };
+  box.insertAdjacentHTML('beforeend', want.map(({ i, k, pr }) => { const r = app.lay.rects[i]; const x = z.x + (r.x + r.w - 6 - k * 16) * z.s, y = z.y + (r.y + 2) * z.s; const sz = Math.max(24, Math.min(36, 9 * z.s)); return `<button class="mark ${pr.fix ? 'fixing' : ''}" data-a="${i}" style="left:${x}px;top:${y}px;width:${sz}px;height:${sz}px" aria-label="${L.PROBLEMS[pr.type].name} in apartment ${i + 1}">${ic(pr.fix ? 'clock' : (ICON[pr.type] || 'wrench'))}</button>`; }).join(''));
+  box.querySelectorAll('[data-a]').forEach(b => b.onclick = () => openApt(+b.dataset.a));
+}
+applySettings();
+showMenu();
+initDb();
+}

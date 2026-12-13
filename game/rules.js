@@ -1,0 +1,198 @@
+// Landlord Simulator — V2 step 2: house rules, notice periods and service providers
+(function () {
+  const L = LL; const R = Math.random;
+  const has = (p, t) => p && p.traits.includes(t);
+  const pick = a => a[Math.floor(R() * a.length)];
+  const mood = (S, p, v) => { p.landMood = (p.landMood || 0) + v; L.react(S, p.id, v > 1 ? 1 : v < -1 ? -1 : 0); };
+  const SENS = ['quiet', 'night_shift', 'early_bird', 'homebody'];
+
+  // ---------- house rules ----------
+  // Each rule: options (first = V1 default), which tenants clash with a strict setting, and who likes it strict.
+  L.RULES = {
+    pets: { name: 'Pets', icon: 'paw', opts: [['allowed', 'Allowed'], ['no', 'No pets']], strict: { no: 1 }, clash: ['dog', 'cat'], fans: ['allergic', 'neat'],
+      pro: { allowed: 'Pet owners are happy to live here', no: 'No lost cats, scratched doors or barking dogs' }, con: { allowed: 'Pets bring lost-cat drama and scratches', no: 'Pet owners may keep one secretly' } },
+    smoking: { name: 'Smoking', icon: 'smoke', opts: [['allowed', 'Allowed'], ['outside', 'Outside only'], ['no', 'Not on the property']], strict: { outside: 1, no: 2 }, clash: ['smoker'], fans: ['allergic', 'neat'],
+      pro: { allowed: 'Smokers feel welcome', outside: 'Half as many smoke complaints', no: 'No smoke complaints or smoke damage' }, con: { allowed: 'Smoke drifts to neighbours and stains walls', outside: 'Smokers sometimes light up on the stairs', no: 'Smokers may break the rule' } },
+    parties: { name: 'Parties', icon: 'party', opts: [['ask', 'Ask me first'], ['allowed', 'Allowed'], ['no', 'No parties']], strict: { no: 1 }, clash: ['party', 'social'], fans: SENS,
+      pro: { ask: 'You decide each party', allowed: 'No party requests to answer', no: 'Fewer party noise complaints' }, con: { ask: 'Party requests pop up now and then', allowed: 'Parties happen whenever tenants feel like it', no: 'Party people may throw one anyway' } },
+    quiet: { name: 'Quiet hours', icon: 'moon', opts: [['none', 'None'], ['22', 'After 22:00']], strict: { 22: 1 }, clash: ['loud_music', 'party', 'night_owl'], fans: SENS,
+      pro: { none: 'Night owls and music lovers feel free', 22: 'About 40% fewer noise complaints' }, con: { none: 'More noise complaints at night', 22: 'Loud tenants may break the rule' } }
+  };
+  L.CLAUSE_DEF = { pets: 'allowed', smoking: 'allowed', parties: 'ask', quiet: 'none' };
+  // house rules are clauses in each tenant's lease, picked when signing
+  L.clauses = p => Object.assign({}, L.CLAUSE_DEF, (p && p.clauses) || {});
+  L.rules = S => Object.assign({}, L.CLAUSE_DEF, S.lastClauses || {});
+  const lvl = (r, v) => L.RULES[r].strict[v] || 0;
+  // used by logic.js to scale or skip events
+  L.ruleFactor = function (S, what, p) {
+    const ru = L.clauses(p);
+    if (what === 'noise') return (ru.quiet === '22' ? .6 : 1) * (ru.parties === 'no' && p && has(p, 'party') ? .6 : 1);
+    if (what === 'partyask') return ru.parties === 'ask' ? 1 : 0;
+    if (what === 'party_free') return ru.parties === 'allowed' ? 1 : 0;
+    if (what === 'lostcat') return ru.pets === 'no' ? 0 : 1;
+    if (what === 'smoke') return ru.smoking === 'no' ? 0 : ru.smoking === 'outside' ? .5 : 1;
+    return 1;
+  };
+  // ---------- notice periods ----------
+  L.contract = S => Object.assign({ notice: 1 }, S.contract || {});
+  L.noticeFor = (S, lease, months) => ((months || L.contract(S).notice) === 3 && lease >= 12) ? 90 : 30;
+
+  // ---------- providers: contracts with electricity, water, cleaning, insurance and repair companies ----------
+  // tiers: cost multiplier and quality. Contracts run 1-3 years; when one ends you compare offers and haggle, or drift onto a pricey flexible rate.
+  L.PROVIDERS = {
+    power: { name: 'Electricity', icon: 'bolt', base: 25, tiers: [{ cost: .8, outage: .004 }, { cost: 1, outage: .0012 }, { cost: 1.25, outage: 0, green: true }] },
+    water: { name: 'Water', icon: 'drip', base: 15, tiers: [{ cost: .85, outage: .003 }, { cost: 1, outage: .001 }, { cost: 1.2, outage: 0, pure: true }] },
+    cleaning: { name: 'Stairwell cleaning', icon: 'sparkle', base: 10, tiers: [{ cost: .7, clean: -1 }, { cost: 1, clean: 0 }, { cost: 1.4, clean: 1 }] },
+    insurance: { name: 'Insurance', icon: 'key', tiers: [{ cost: .6, cover: 0 }, { cost: 1, cover: .25 }, { cost: 1.7, cover: .5 }] },
+    repairs: { name: 'Repair company', icon: 'wrench', tiers: [{ cost: .8, days: 2, redo: .18 }, { cost: 1, days: 0, redo: .05 }, { cost: 1.35, days: -1, redo: 0, bonus: 2 }] }
+  };
+  L.COMPANIES = {
+    usa: {
+      insurance: [['Budget Shield', 'Cheapest premium, but pays nothing towards repairs.'], ['HomeSafe Mutual', 'Solid cover: pays a quarter of every repair bill.'], ['Granite Premier', 'Expensive, but pays half of every repair bill.']],
+      power: [['ValueVolt', 'Cheap power, but outages are common.'], ['MetroGrid', 'Reliable and fairly priced.'], ['GreenSpark Energy', 'Pricier, 100% green and never cuts out. Green-thumb tenants love it.']],
+      water: [['AquaBasic', 'Cheap, but the pressure drops now and then.'], ['CityWater Co.', 'Steady supply at a normal price.'], ['ClearSpring Utilities', 'Filtered and always on. Tenants notice the difference.']],
+      cleaning: [['QuickMop', 'Cheap, but the stairwell is often a bit grubby. Neat tenants notice.'], ['Shine & Co.', 'Clean stairs every week.'], ['Sparkle Premium', 'Spotless stairwell, slower wear. Everyone appreciates it.']],
+      repairs: [["Handy Hank's", 'Cheap, but slow — and the fix doesn\'t always hold.'], ['FixRight Co.', 'Fair prices and decent work.'], ['Apex Property Care', 'Premium: a day faster, spotless work, tenants are impressed.']]
+    },
+    sweden: {
+      insurance: [['Sparskydd', 'Cheapest premium, but pays nothing towards repairs.'], ['Trygghem', 'Solid cover: pays a quarter of every repair bill.'], ['Granit Försäkring', 'Expensive, but pays half of every repair bill.']],
+      power: [['Billigström', 'Cheap power, but outages are common.'], ['Nordkraft', 'Reliable and fairly priced.'], ['Grönvind Energi', 'Pricier, 100% green and never cuts out. Green-thumb tenants love it.']],
+      water: [['Vattenbas', 'Cheap, but the pressure drops now and then.'], ['Kommunvatten', 'Steady supply at a normal price.'], ['Källklar', 'Filtered and always on. Tenants notice the difference.']],
+      cleaning: [['Snabbstäd', 'Cheap, but the stairwell is often a bit grubby. Neat tenants notice.'], ['Rent & Fint', 'Clean stairs every week.'], ['Glans Premium', 'Spotless stairwell, slower wear. Everyone appreciates it.']],
+      repairs: [['Fixarn', 'Cheap, but slow — and the fix doesn\'t always hold.'], ['Hemservice Norr', 'Fair prices and decent work.'], ['Premiumbygg', 'Premium: a day faster, spotless work, tenants are impressed.']]
+    }
+  };
+  L.PROV_KEYS = ['power', 'water', 'cleaning', 'insurance', 'repairs'];
+  // the contract for a provider type; buildings come with the previous owner's contracts, ending within the first year
+  L.pcontract = function (S, k) {
+    S.pc = S.pc || {};
+    if (!S.pc[k]) { const old = (S.providers || {})[k]; let h = 0; for (const ch of k + (S.landlord ? S.landlord.name : '')) h = (h * 31 + ch.charCodeAt(0)) | 0; S.pc[k] = { t: old != null ? old : 1, price: 1, start: S.day, end: S.day + 150 + Math.abs(h) % 200, len: 1 }; }
+    return S.pc[k];
+  };
+  L.provider = (S, k) => L.pcontract(S, k).t;
+  L.providerInfo = (S, k, tier) => { const t = tier == null ? L.provider(S, k) : tier; const c = (L.COMPANIES[S.country] || L.COMPANIES.usa)[k][t]; return Object.assign({ name: c[0], desc: c[1], tier: t }, L.PROVIDERS[k].tiers[t]); };
+  L.flex = (S, k) => S.day > L.pcontract(S, k).end;
+  L.priceMult = (S, k) => { const c = L.pcontract(S, k); return L.PROVIDERS[k].tiers[c.t].cost * c.price * (L.flex(S, k) ? 1.3 : 1); };
+  L.provCost = function (S, k, t, price) { // monthly cost of a type at a tier and price factor
+    const B = S.building; const neg = L.hasLT(S, 'negotiator') ? .85 : 1; const m = L.PROVIDERS[k].tiers[t].cost * price;
+    if (k === 'insurance') return B.price * .0003 * neg * m;
+    if (k === 'repairs') return 0;
+    return L.PROVIDERS[k].base * B.units.length * neg * m;
+  };
+  L.setProvider = (S, k, t) => { const c = L.pcontract(S, k); c.t = t; };
+  L.earlyFee = (S, k) => { const left = L.pcontract(S, k).end - S.day; return left > 60 ? Math.round(Math.max(150, L.provCost(S, k, L.provider(S, k), L.pcontract(S, k).price) * 2) / 10) * 10 : 0; };
+  // offers change every month: three companies, prices drift ±12%
+  L.offers = function (S, k) {
+    const m = Math.floor(S.day / 30); return [0, 1, 2].map(t => { let h = 7 + t; const sd = k + ':' + m + ':' + t + (S.landlord ? S.landlord.name : ''); for (const ch of sd) h = (h * 31 + ch.charCodeAt(0)) | 0; const price = Math.round((.88 + (Math.abs(h) % 1000) / 1000 * .24) * 100) / 100; return Object.assign(L.providerInfo(S, k, t), { t, price }); });
+  };
+  L.LEN_DISC = { 1: 1, 2: .95, 3: .9 };
+  // haggling: ask for 5% or 10% off. Returns the new price factor, or null if they won't budge; they may also withdraw after a hard push.
+  // haggling: every offer has a hidden floor. Companies give a little, get annoyed when you push, and walk away if you keep pushing.
+  const MARGIN = [.05, .08, .11]; // cheap, standard, premium tiers have more room to move
+  L.haggleState = function (S, k, t, price) {
+    const key = k + ':' + t + ':' + Math.floor(S.day / 30); S.haggle = S.haggle || {}; Object.keys(S.haggle).forEach(x => { if (!x.endsWith(':' + Math.floor(S.day / 30))) delete S.haggle[x]; });
+    if (!S.haggle[key]) { const sk = L.sk ? L.sk(S, 'haggler') : 0; const m = (MARGIN[t] || .08) + (L.hasLT(S, 'negotiator') ? .03 : 0) + .02 * sk; S.haggle[key] = { price, base: price, floor: Math.round(price * (1 - m * (.6 + R() * .5)) * 100) / 100, rounds: 0, fails: 0 }; }
+    return S.haggle[key];
+  };
+  L.haggle = function (S, st, pct) {
+    st.rounds = (st.rounds || 0) + 1; const want = Math.round(st.price * (1 - pct / 100) * 100) / 100;
+    const room = st.base - st.floor; const left = Math.max(0, (st.price - st.floor) / Math.max(.01, room)); // 1 = untouched, 0 = at the floor
+    let ch = .15 + left * .55 - (pct >= 10 ? .2 : 0) - st.fails * .15; if (L.hasLT(S, 'charming')) ch += .06; if (L.hasLT(S, 'negotiator')) ch += .08; if (L.sk) ch += .04 * L.sk(S, 'haggler');
+    if (want < st.floor) ch = Math.min(ch, .05); // below what they can do: almost never
+    if (R() < Math.max(0, ch)) { st.price = Math.max(st.floor, want); return { ok: true }; }
+    st.fails++;
+    if (st.fails >= 2 && R() < (pct >= 10 ? .7 : .4)) { st.gone = true; return { ok: false, gone: true }; }
+    if (st.fails >= 1 && pct >= 10 && R() < .35) { st.price = Math.min(st.base, Math.round(st.price * 1.03 * 100) / 100); return { ok: false, up: true }; }
+    return { ok: false };
+  };
+  L.signProvider = function (S, k, t, price, years) {
+    const fee = L.provider(S, k) !== t || L.pcontract(S, k).end - S.day > 60 ? L.earlyFee(S, k) : 0;
+    if (fee) { S.cash -= fee; S.ledger.fees += fee; }
+    S.pc[k] = { t, price: Math.round(price * L.LEN_DISC[years] * 100) / 100, start: S.day, end: S.day + years * 365, len: years };
+    return fee;
+  };
+
+  const oldRC = L.runningCosts;
+  L.runningCosts = function (S) {
+    const rc = oldRC(S); const pm = k => L.provCost(S, k, L.provider(S, k), L.pcontract(S, k).price) * (L.flex(S, k) ? 1.3 : 1);
+    rc.parts = { power: pm('power'), water: pm('water'), cleaning: pm('cleaning') }; rc.utilities = rc.parts.power + rc.parts.water + rc.parts.cleaning; rc.insurance = pm('insurance'); return rc;
+  };
+  L.cleanWear = S => 1 - L.providerInfo(S, 'cleaning').clean * .1;
+  const oldOF = L.oldFactor;
+  L.oldFactor = S => oldOF(S) * L.priceMult(S, 'repairs') * (1 - L.providerInfo(S, 'insurance').cover);
+  L.repairDays = (S, how) => Math.max(1, L.REPAIR[how].days + (how === 'slow' ? L.providerInfo(S, 'repairs').days : how === 'fast' ? Math.min(0, L.providerInfo(S, 'repairs').days) : 0));
+  const oldRepair = L.repair;
+  L.repair = function (S, ui, pi, how) {
+    const pr = S.building.units[ui].problems[pi]; const type = pr && pr.type;
+    const out = oldRepair.apply(this, arguments);
+    if ((how === 'slow' || how === 'fast') && pr && pr.fix) {
+      const info = L.providerInfo(S, 'repairs'); const p = L.tenantOf(S, S.building.units[ui]);
+      if (info.bonus && p) p.landMood = (p.landMood || 0) + info.bonus;
+      if (R() < info.redo) (S.rulLater = S.rulLater || []).push({ day: pr.fix.until + 4 + Math.floor(R() * 8), kind: 'redo', u: ui, type });
+    }
+    return out;
+  };
+
+  // ---------- happiness extras: notice security and green power ----------
+  const oldParts = L.happyParts;
+  L.happyParts = function (S, ui) {
+    const pr = oldParts(S, ui); if (!pr) return pr; const p = L._hp || L.tenantOf(S, S.building.units[ui]);
+    const cl = L.providerInfo(S, 'cleaning').clean;
+    pr.extra = (p.notice === 90 ? 3 : 0) + (L.providerInfo(S, 'power').green && has(p, 'green') ? 3 : 0) + (L.providerInfo(S, 'water').pure ? 1 : 0) + (cl < 0 && has(p, 'neat') ? -4 : cl > 0 ? 2 + (has(p, 'neat') ? 2 : 0) : 0); return pr;
+  };
+
+  // ---------- rule breaking ----------
+  const BREAK = {
+    pets: { no: p => has(p, 'dog') || has(p, 'cat') ? { what: `is secretly keeping a ${has(p, 'dog') ? 'dog' : 'cat'}`, title: 'A secret pet' } : null },
+    smoking: { no: p => has(p, 'smoker') ? { what: 'has been smoking inside the apartment', title: 'Smoking indoors', cond: 2 } : null, outside: p => has(p, 'smoker') && R() < .5 ? { what: 'keeps smoking on the stairs', title: 'Smoking on the stairs' } : null },
+    parties: { no: p => has(p, 'party') || (has(p, 'social') && R() < .4) ? { what: 'threw a party despite the no-party rule', title: 'A forbidden party', party: true } : null },
+    quiet: { 22: p => p.traits.some(t => ['loud_music', 'party', 'night_owl'].includes(t)) ? { what: 'keeps making noise after 22:00', title: 'Quiet hours broken' } : null }
+  };
+  function rollBreaks(S) {
+    if (S.events.some(e => e.kind === 'rulebreak')) return;
+    const slack = 1 + Math.min(3, S.ruleSlack || 0) * .35;
+    for (const p of L.tenantsList(S)) { const ru = L.clauses(p); for (const r of Object.keys(BREAK)) {
+      const f = BREAK[r][ru[r]]; if (!f || R() > .0035 * slack) continue; const b = f(p); if (!b) continue;
+      if (b.cond) S.building.units[p.unit].cond -= b.cond;
+      if (b.party) { const u = S.building.units[p.unit]; u.fx = Object.assign(u.fx || {}, { party: S.day, loud: true }); }
+      L._ev(S, 'rulebreak', b.title, `${p.first} (apt ${p.unit + 1}) ${b.what} — against their lease. The neighbours have noticed.`, ['Warn', 'Fine', 'Let it go'], { p: p.id, r }); return;
+    } }
+  }
+  L.EV_EXTRA = L.EV_EXTRA || {};
+  L.EV_EXTRA.rulebreak = function (S, d) {
+    const p = L.person(S, d.p); if (!p || p.status !== 'tenant') return null; const def = L.RULES[d.r];
+    const fans = L.tenantsList(S).filter(q => q !== p && def.fans.some(t => has(q, t)));
+    return [
+      { label: `Give ${p.first} a warning`, eff: [[p, -5]].concat(fans.map(q => [q, 2])), risk: true, go(S) { this.apply(S); S.ruleSlack = Math.max(0, (S.ruleSlack || 0) - 1); if (R() < .3) (S.rulLater = S.rulLater || []).push({ day: S.day + 20, kind: 'again', p: p.id, r: d.r }); return `${p.first} promises to follow the rules. We'll see.`; } },
+      { label: 'Fine them', gain: 75, eff: [[p, -10]].concat(fans.map(q => [q, 3])), risk: has(p, 'rights'), go(S) { this.apply(S); S.cash += 75; S.ledger.rent += 75; S.ruleSlack = 0; if (has(p, 'rights') && R() < .5) (S.rulLater = S.rulLater || []).push({ day: S.day + 10, kind: 'dispute', p: p.id }); return `${p.first} paid the fine, sourly. Everyone knows the rules are real now.`; } },
+      { label: 'Let it go', eff: [[p, 3]].concat(fans.map(q => [q, -3])), risk: true, go(S) { this.apply(S); S.ruleSlack = (S.ruleSlack || 0) + 1; return 'You look the other way. Others may start bending the rules too.'; } }
+    ];
+  };
+  const LATER = {
+    redo(S, x) { const u = S.building.units[x.u]; if (!u || u.problems.some(q => q.type === x.type && !q.fix)) return; u.problems.push({ type: x.type, day: S.day }); L.mail(S, { cat: 'building', from: 'Building', subject: 'The fix didn\'t hold', body: `${L.providerInfo(S, 'repairs').name} repaired the ${L.PROBLEMS[x.type].name.toLowerCase()} in apartment ${x.u + 1}, but it broke again.` }); },
+    again(S, x) { const p = L.person(S, x.p); if (p && p.status === 'tenant' && !S.events.some(e => e.kind === 'rulebreak')) { const f = BREAK[x.r][L.clauses(p)[x.r]]; const b = f && f(p); if (b) L._ev(S, 'rulebreak', b.title + ' — again', `${p.first} (apt ${p.unit + 1}) ${b.what}. Again.`, ['Warn', 'Fine', 'Let it go'], { p: p.id, r: x.r }); } },
+    dispute(S, x) { const p = L.person(S, x.p); if (!p || S.legalShield > S.day) return; S.cash -= 75; S.ledger.fees += 75; L.mail(S, { cat: 'bank', from: 'Tenant board', subject: 'Fine disputed', body: `${p.first} took the fine to the tenant board and won. You paid back ${L.fmt(S, 75)}.` }); L.reveal(S, p, 'rights', 'disputed a fine'); }
+  };
+  function contracts(S) {
+    L.PROV_KEYS.forEach(k => { const c = L.pcontract(S, k); const left = c.end - S.day; const nm = L.PROVIDERS[k].name.toLowerCase();
+      if (left === 30) { L.mail(S, { cat: 'bank', from: L.providerInfo(S, k).name, subject: `Your ${nm} contract ends soon`, body: `Your ${nm} contract ends on ${L.dateStr(c.end)}. Compare new offers under Money → Providers. If you do nothing, you move to a flexible rate that costs 30% more.` }); (S.toasts = S.toasts || []).push(L.PROVIDERS[k].name + ' contract ends in 30 days'); }
+      if (left === -1) L.mail(S, { cat: 'bank', from: L.providerInfo(S, k).name, subject: `Now on a flexible ${nm} rate`, body: `Your ${nm} contract ended, so you now pay a flexible rate (+30%). Sign a new contract under Money → Providers.` });
+    });
+  }
+  function waterOut(S) { const info = L.providerInfo(S, 'water'); if (!info.outage || R() > info.outage) return; L.tenantsList(S).forEach(p => mood(S, p, -2)); L.mail(S, { cat: 'building', from: info.name, subject: 'No water this morning', body: 'The water was off for a few hours. Tenants had to skip their showers and are grumbling.' }); (S.toasts = S.toasts || []).push('Water outage'); }
+  function outages(S) {
+    const info = L.providerInfo(S, 'power'); if (!info.outage || R() > info.outage) return;
+    const ts = L.tenantsList(S); ts.forEach(p => mood(S, p, has(p, 'online') || has(p, 'homebody') ? -4 : -2));
+    L.mail(S, { cat: 'building', from: info.name, subject: 'Power outage', body: `The power was out for several hours. ${ts.length ? 'Tenants are grumbling' : 'Luckily no one was home'}.` }); (S.toasts = S.toasts || []).push('Power outage');
+  }
+  // parties allowed: party people just throw one now and then
+  function freeParties(S) {
+    L.tenantsList(S).forEach(p => { if (!L.ruleFactor(S, 'party_free', p) || !has(p, 'party') || R() > .006) return; const u = S.building.units[p.unit]; if (u.fx && u.fx.party > S.day - 7) return; u.fx = Object.assign(u.fx || {}, { party: S.day + ((5 - L.weekday(S.day) + 7) % 7 || 7), loud: R() < .5 }); L.mail(S, { cat: 'tenants', from: p.first, subject: 'Party this weekend', body: `${p.first} is throwing a party this weekend. Their lease allows parties, so they didn't ask.` }); });
+  }
+  const oldTick = L.tick;
+  L.tick = function (S) {
+    const r = oldTick(S); if (S.over) return r;
+    if (S.rulLater && S.rulLater.length) S.rulLater = S.rulLater.filter(x => { if (x.day > S.day) return true; if (LATER[x.kind]) LATER[x.kind](S, x); return false; });
+    rollBreaks(S); outages(S); waterOut(S); contracts(S); freeParties(S); return r;
+  };
+})();
