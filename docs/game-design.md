@@ -492,6 +492,7 @@ Design first, then build. Answers from the V2 question rounds on 12 Dec 2026.
   - Inspection issues round percentages and name the limit and the worst apartments.
   - Small social news (favours, gossip, dinners, pet-sitting, the snowman and the ice cream van) goes to the log or mail with no pop-up.
   - Up to three building dogs and three cats can be adopted, and all of them show in the yard and on the roof.
+  - **Giant Cat Week:** every leap year (2028, 2032, …), from 24 to 30 February, every cat is enormous: building cats (4×), a visiting stray and tenants' cats indoors (3×). A letter announces it if you have any cats.
   - XP and money pop-ups are white pills, and upgrade buttons show the price even when you can't afford it.
 
 ## V3 design (portfolio)

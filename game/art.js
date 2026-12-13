@@ -428,10 +428,10 @@
     if (items.includes('pots')) { ctx.fillStyle = shade('#8a8098', dim); ctx.fillRect(lv + 2, r.y + 15, 16, 1); ctx.fillStyle = shade('#c86a3a', dim); ctx.fillRect(lv + 3, r.y + 16, 3, 3); ctx.fillStyle = shade('#5a5068', dim); ctx.fillRect(lv + 8, r.y + 16, 4, 3); ctx.fillStyle = shade('#c8a040', dim); ctx.fillRect(lv + 13, r.y + 16, 3, 2); }
     if (items.includes('screens') && rooms === 3) { const b2 = RX(1); ctx.fillStyle = shade('#3a3a48', dim); ctx.fillRect(b2 + 12, fl - 18, 7, 6); ctx.fillStyle = shade('#7ad0ff', glow ? 1 : dim); ctx.fillRect(b2 + 13, fl - 17, 5, 4); }
   }
-  function drawPets(ctx, r, p, t, i, fl, dim, sleeping) {
+  function drawPets(ctx, r, p, t, i, fl, dim, sleeping, S) {
     const span = Math.max(10, r.w - 20);
     if (p.traits.includes('dog')) { const ph = (t / 9000 + i * .37) % 1; const tri = ph < .5 ? ph * 2 : 2 - ph * 2; const dx = Math.round(r.x + 8 + tri * span); const dir = ph < .5 ? 1 : -1; const step = Math.floor(t / 180) % 2; ctx.fillStyle = shade('#c8884a', dim); ctx.fillRect(dx, fl - 5, 7, 3); ctx.fillRect(dir > 0 ? dx + 6 : dx - 2, fl - 7, 3, 3); ctx.fillRect(dx + (step ? 1 : 0), fl - 2, 1, 2); ctx.fillRect(dx + (step ? 5 : 4), fl - 2, 1, 2); ctx.fillRect(dir > 0 ? dx - 1 : dx + 7, fl - 6 + step, 1, 2); ctx.fillStyle = shade('#1a1414', dim); ctx.fillRect(dir > 0 ? dx + 8 : dx - 2, fl - 6, 1, 1); }
-    if (p.traits.includes('cat')) { const ph = (t / 13000 + i * .53) % 1; const sit = ph > .55 && ph < .8; const tri = ph < .55 ? ph / .55 : 1 - (ph - .55) / .45; const cx = Math.round(r.x + 6 + tri * span * .9); ctx.fillStyle = shade('#6a6070', dim); if (sit) { ctx.fillRect(cx, fl - 6, 4, 6); ctx.fillRect(cx, fl - 8, 4, 3); ctx.fillRect(cx, fl - 9, 1, 1); ctx.fillRect(cx + 3, fl - 9, 1, 1); ctx.fillRect(cx + 4, fl - 2, 3, 1); } else { const step = Math.floor(t / 220) % 2; ctx.fillRect(cx, fl - 5, 6, 3); ctx.fillRect(cx + 5, fl - 7, 3, 3); ctx.fillRect(cx + 5, fl - 8, 1, 1); ctx.fillRect(cx + 7, fl - 8, 1, 1); ctx.fillRect(cx + (step ? 0 : 1), fl - 2, 1, 2); ctx.fillRect(cx + (step ? 4 : 5), fl - 2, 1, 2); ctx.fillRect(cx - 2, fl - 7 + step, 2, 1); } ctx.fillStyle = '#ffd040'; ctx.fillRect(sit ? cx + 1 : cx + 6, sit ? fl - 7 : fl - 6, 1, 1); }
+    if (p.traits.includes('cat')) { const ph = (t / 13000 + i * .53) % 1; const sit = ph > .55 && ph < .8; const tri = ph < .55 ? ph / .55 : 1 - (ph - .55) / .45; const cx = Math.round(r.x + 6 + tri * span * .9); const giant = S && L.giantCats && L.giantCats(S); if (giant) { ctx.save(); ctx.translate(cx, fl); ctx.scale(3, 3); ctx.translate(-cx, -fl); } ctx.fillStyle = shade('#6a6070', dim); if (sit) { ctx.fillRect(cx, fl - 6, 4, 6); ctx.fillRect(cx, fl - 8, 4, 3); ctx.fillRect(cx, fl - 9, 1, 1); ctx.fillRect(cx + 3, fl - 9, 1, 1); ctx.fillRect(cx + 4, fl - 2, 3, 1); } else { const step = Math.floor(t / 220) % 2; ctx.fillRect(cx, fl - 5, 6, 3); ctx.fillRect(cx + 5, fl - 7, 3, 3); ctx.fillRect(cx + 5, fl - 8, 1, 1); ctx.fillRect(cx + 7, fl - 8, 1, 1); ctx.fillRect(cx + (step ? 0 : 1), fl - 2, 1, 2); ctx.fillRect(cx + (step ? 4 : 5), fl - 2, 1, 2); ctx.fillRect(cx - 2, fl - 7 + step, 2, 1); } ctx.fillStyle = '#ffd040'; ctx.fillRect(sit ? cx + 1 : cx + 6, sit ? fl - 7 : fl - 6, 1, 1); if (giant) ctx.restore(); }
   }
   function drawUnit(ctx, S, lay, u, i, t, hour, selected, wk) {
     if ((u.biz || u.bizConv) && A.drawBizUnit) return A.drawBizUnit(ctx, S, lay, u, i, t, hour, selected);
@@ -499,7 +499,7 @@
       if (BGC.size > 300) BGC.clear(); BGC.set(bgKey, bc);
     }
     ctx.drawImage(bc, r.x - 2, r.y);
-    if (p) drawPets(ctx, r, p, t, i, fl, dim, sleeping);
+    if (p) drawPets(ctx, r, p, t, i, fl, dim, sleeping, S);
     if (occ) {
       const fx = u.fx || {};
       // party night: disco lights + guests
