@@ -201,8 +201,11 @@
     });
   }
   function waterOut(S) { const info = L.providerInfo(S, 'water'); if (!info.outage || R() > info.outage) return; L.tenantsList(S).forEach(p => mood(S, p, -2)); L.mail(S, { cat: 'building', from: info.name, subject: 'No water this morning', body: 'The water was off for a few hours. Tenants had to skip their showers and are grumbling.' }); (S.toasts = S.toasts || []).push('Water outage'); }
+  // no power: a building-wide outage today, or the apartment's own electrical fault
+  L.noPower = (S, i) => S.powerOut === S.day || (S.building.units[i] && S.building.units[i].problems.some(q => q.type === 'electrical' && !q.fix));
   function outages(S) {
     const info = L.providerInfo(S, 'power'); if (!info.outage || R() > info.outage) return;
+    S.powerOut = S.day; // the whole building is dark for the day
     const ts = L.tenantsList(S); ts.forEach(p => mood(S, p, has(p, 'online') || has(p, 'homebody') ? -4 : -2));
     L.mail(S, { cat: 'building', from: info.name, subject: 'Power outage', body: `The power was out for several hours. ${ts.length ? 'Tenants are grumbling' : 'Luckily no one was home'}.` }); (S.toasts = S.toasts || []).push('Power outage');
   }

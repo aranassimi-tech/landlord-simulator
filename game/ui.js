@@ -800,6 +800,8 @@ function openSheet(kind, arg) {
       return `<button class="li apt" data-a="${i}"><span class="num">${i + 1}</span><span class="avs">${occ.length ? occ.slice(0, 3).map(q => pt(q.avatar, 2)).join('') : me ? pt(S.landlord.avatar, 2) : `<span class="empty">${ic(u.notice ? 'mega' : 'door')}</span>`}</span><span class="grow"><b>${names}</b><br><span class="mute small">${L.SIZES[u.size].name}${occ.length ? ' · ' + L.fmt(S, u.tenantRent) : ''}</span></span>${u.problems.some(x => !x.fix) ? `<span class="warn">${ic('wrench')}</span>` : ''}${work ? `<span class="mute">${ic('gear')}</span>` : ''}${hp != null ? face(hp) : ''}</button>`; }).join('')}</div>
     `);
     el.querySelectorAll('[data-a]').forEach(b => b.onclick = () => openApt(+b.dataset.a));
+    const hx = el.querySelector('#shX'); const rn = document.createElement('button'); rn.className = 'x'; rn.id = 'bRename'; rn.setAttribute('aria-label', 'Rename the building'); rn.innerHTML = ic('edit'); hx.before(rn);
+    rn.onclick = () => renameBuilding(S, () => openSheet('building'));
   } else if (kind === 'tenants') {
     const ts = L.tenantsList(S); const tab = app.tenTab || 'people';
     const tabs = ts.length > 1 ? `<div class="segc tabs" id="tTabs"><button data-v="people" class="${tab === 'people' ? 'on' : ''}">${ic('people', 'in')} People</button><button data-v="rel" class="${tab === 'rel' ? 'on' : ''}">${ic('heart', 'in')} Relations</button></div>` : '';
@@ -1464,6 +1466,16 @@ function condInfo(S, i, back, disc) {
     b.querySelector('#cNo').onclick = () => { closeModal(); if (back) back(); };
     const d = b.querySelector('#fDisc'); if (d) d.onchange = () => condInfo(S, i, back, d.checked);
     b.querySelectorAll('[data-fx]').forEach(x => x.onclick = () => { const k = x.dataset.fx; const e = L.startFix(S, i, k, { disc: k === 'full' && disc }); if (e) return toast(e); snd('coin'); toast(k === 'quick' ? `Apartment ${i + 1} fixed up` : 'Builders booked'); closeModal(); if (back) back(); });
+  });
+}
+function renameBuilding(S, done) {
+  const B = S.building;
+  modal(`<div class="evh" style="--c:var(--acc)"><span class="evi">${ic('edit')}</span></div><h2>Building name</h2><input id="rnIn" class="tin" maxlength="30" value="${esc(B.name)}" placeholder="${esc(L.BUILDINGS[B.type].name)}">
+    <div class="ch"><button class="pri" id="rnGo">${ic('check')} Save</button><button class="ghost" id="rnNo">Cancel</button></div>`, m => {
+    const inp = m.querySelector('#rnIn'); inp.focus(); inp.select();
+    const go = () => { B.name = inp.value.trim().slice(0, 30) || L.BUILDINGS[B.type].name; closeModal(); toast('Building renamed'); done && done(); };
+    m.querySelector('#rnGo').onclick = go; inp.onkeydown = e => { if (e.key === 'Enter') go(); };
+    m.querySelector('#rnNo').onclick = () => { closeModal(); done && done(); };
   });
 }
 function askFloor(S) {

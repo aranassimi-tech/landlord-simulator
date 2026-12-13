@@ -277,7 +277,7 @@
     ctx.fillStyle = N('#8a8098'); ctx.fillRect(bx - 2, by + bh - 3, bw + 4, 3);
     const glass = day ? '#9ad0ff' : '#2a3058'; const lit = '#ffd86a';
     S.building.units.forEach((u, i) => {
-      const r = lay.rects[i]; if (!r || u.biz || u.bizConv) return; const occ = !!u.tenant || S.livesIn === i; const on = night && occ && (i * 7 + Math.floor(hour)) % 5 !== 0;
+      const r = lay.rects[i]; if (!r || u.biz || u.bizConv) return; const occ = !!u.tenant || S.livesIn === i; const on = night && occ && !(L.noPower && L.noPower(S, i)) && (i * 7 + Math.floor(hour)) % 5 !== 0;
       const y = r.y + 10, wh = 16;
       if (l.ribbon) { // long window bands
         ctx.fillStyle = N(tr); ctx.fillRect(r.x + 3, y - 1, r.w - 6, wh + 2); ctx.fillStyle = on ? lit : N(glass, .5); ctx.fillRect(r.x + 4, y, r.w - 8, wh); ctx.fillStyle = N(tr); for (let x = r.x + 4 + 14; x < r.x + r.w - 6; x += 14) ctx.fillRect(x, y, 1, wh); if (sea === 'winter') { ctx.fillStyle = N('#ffffff', .85); ctx.fillRect(r.x + 3, y + wh + 1, r.w - 6, 1); }
