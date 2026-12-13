@@ -1381,7 +1381,7 @@ function achPopup(x) {
 const REL_IC = { dating: 'heart', best: 'heart', good: 'heart', friend: 'heart', disliked: 'bolt', feud: 'bolt' };
 function lvBar(v) { const lv = L.relLevel(v); return `<span class="lvbar">${L.REL_LEVELS.map((l, i) => `<i class="l${i} ${i === lv ? 'on' : ''}"></i>`).join('')}</span>`; }
 function relMini(S, p) { if (!L.relationsOf) return ''; const r = L.relationsOf(S, p); if (!r.length) return ''; return `<br><span class="relmini">${r.slice(0, 4).map(x => `<i class="${x.st}" title="${esc(L.REL_LABEL[x.st])}: ${esc(x.q.first)}">${ic(REL_IC[x.st], 'in')}${esc(x.q.first)}</i>`).join('')}</span>`; }
-const LV_COL = ['#e5484d', '#ff9a3c', '#b8b0c8', '#ffa8c8', '#ff7ab8', '#ff4f86'];
+const LV_COL = ['#9b1c2a', '#e5484d', '#b8b0c8', '#8fd8a0', '#3fbf6a', '#1fa855'];
 function relationsHtml(S) {
   const host = k => { const ok = L.partyReady(S, k); return `<button class="hostb ${ok ? '' : 'cool'}" data-host="${k}">${ic(k === 'party' ? 'party' : 'sparkle')}<span><b>${k === 'party' ? 'Building party' : 'Cleaning day'}</b><small>${ok ? L.fmt(S, L.PARTY[k].cost) : 'in ' + (S.partyCd[k] - S.day) + ' d'}</small></span></button>`; };
   const ts = L.tenantsList(S);
@@ -1397,7 +1397,7 @@ function relationsHtml(S) {
   return `<div class="hosts">${host('party')}${host('cleaning')}</div><div class="relts">${ts.map(tenant).join('')}</div>`;
 }
 // relationship view: the walls between neighbours turn green (friends) to red (enemies)
-function relColor(v) { const t = Math.max(0, Math.min(1, (v + 30) / 60)); const a = [255, 74, 90], m = [255, 208, 64], g = [47, 207, 143]; const c = t < .5 ? a.map((x, i) => x + (m[i] - x) * t * 2) : m.map((x, i) => x + (g[i] - x) * (t - .5) * 2); return `rgb(${c.map(Math.round).join(',')})`; }
+function relColor(v) { const t = Math.max(0, Math.min(1, (v + 30) / 60)); const a = [155, 28, 42], m = [200, 192, 212], g = [31, 168, 85]; const c = t < .5 ? a.map((x, i) => x + (m[i] - x) * t * 2) : m.map((x, i) => x + (g[i] - x) * (t - .5) * 2); return `rgb(${c.map(Math.round).join(',')})`; }
 function drawRelWalls(ctx, S) {
   const lay = app.lay; if (!lay || app.layType !== S.building.type) return; const U = S.building.units; const head = i => L.tenantOf(S, U[i]);
   const pulse = .75 + .25 * Math.sin(performance.now() / 300);
