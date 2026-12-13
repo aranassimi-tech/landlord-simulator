@@ -2,12 +2,12 @@
 ['data','logic','events','social','rules','upgrades','households','seasons','loans','stories','achievements','progression','lots','v3x','v4','biz','bizown'].forEach(f=>require(require('path').join(__dirname,'../../game/',f+'.js'))); const L=LL; const R=Math.random;
 const C={}; let errs=0; const per={};
 const types=Object.keys(L.BIZ); const areas=['centre','suburbs','outskirts'];
-for(let run=0;run<36;run++){ try{
- const t=types[run%4], area=areas[Math.floor(run/4)%3]; const staff=run%3!==0;
- const S=L.newGame({slot:1,country:run%2?'sweden':'usa',name:'P',avatar:L.randomAvatar(30),traits:['handy','charming']}); S.cash=3e6; L.buy(S,{type:['block','town'][run%2],area,cond:75,price:1}); L.prog(S).lvl=10;
+for(let run=0;run<48;run++){ try{
+ const area=areas[Math.floor(run/16)%3]; const staff=run%3!==0;
+ const S=L.newGame({slot:1,country:run%2?'sweden':'usa',name:'P',avatar:L.randomAvatar(30),traits:['handy','charming']}); S.cash=3e6; L.buy(S,{type:['block','town'][run%2],area,cond:75,price:1}); L.prog(S).lvl=12;
  const g=L.geom(S); const gi=g.cells.filter(c=>c.f===0).map(c=>c.i)[0];
  L.startConvert(S,gi); for(let d=0;d<20;d++){ L.tick(S); S.events=[]; }
- const u=S.building.units[gi]; const e=L.ownStart(S,gi,{t,v:Object.keys(L.BIZ[t].vars)[0],name:'Test '+run}); if(e){ console.log('start failed',e); errs++; continue; }
+ const u=S.building.units[gi]; const ks=Object.keys(L.BIZD); const v=ks[run%ks.length]; const e=L.ownStart(S,gi,{v,name:'Test '+run}); const t=v; if(e){ console.log('start failed',e); errs++; continue; }
  if(staff){ const c=L.ownCands(S,gi); L.ownHire(S,gi,c[0].id); }
  const key=t+'/'+area+(staff?'/staff':'/self'); const P=per[key]=per[key]||{p:0,n:0,h:0,hn:0,closed:0};
  for(let d=0; d<360*3; d++){

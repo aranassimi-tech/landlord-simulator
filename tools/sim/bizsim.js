@@ -1,10 +1,10 @@
 // V5 businesses: convert ground-floor apartments, run several years, check money, health, closures and events
 ['data','logic','events','social','rules','upgrades','households','seasons','loans','stories','achievements','progression','lots','v3x','v4','biz','bizown'].forEach(f=>require(require('path').join(__dirname,'../../game/',f+'.js'))); const L=LL; const R=Math.random;
 const C={}; let errs=0; const per={}; const st={closed:0,opened:0,helps:0,months:0};
-const types=Object.keys(L.BIZ); const areas=['centre','suburbs','outskirts'];
-for(let run=0;run<24;run++){ try{
- const t=types[run%4], area=areas[Math.floor(run/4)%3];
- const S=L.newGame({slot:1,country:run%2?'sweden':'usa',name:'P',avatar:L.randomAvatar(30),traits:['handy','charming']}); S.cash=3e6; L.buy(S,{type:['block','town'][run%2],area,cond:75,price:1}); L.prog(S).lvl=10;
+const types=Object.keys(L.BIZD); const areas=['centre','suburbs','outskirts'];
+for(let run=0;run<48;run++){ try{
+ const t=types[run%16], area=areas[Math.floor(run/16)%3];
+ const S=L.newGame({slot:1,country:run%2?'sweden':'usa',name:'P',avatar:L.randomAvatar(30),traits:['handy','charming']}); S.cash=3e6; L.buy(S,{type:['block','town'][run%2],area,cond:75,price:1}); L.prog(S).lvl=12;
  const g=L.geom(S); const gi=g.cells.filter(c=>c.f===0).map(c=>c.i)[0];
  const e0=L.startConvert(S,gi); if(e0){ console.log('convert failed',e0); errs++; continue; }
  const key=t+'/'+area; const P=per[key]=per[key]||{inc:0,months:0,h:0,hn:0,closed:0,mood:0,mn:0,apt:0};
@@ -12,7 +12,7 @@ for(let run=0;run<24;run++){ try{
   S.building.units.forEach((u,i)=>{ if(u.biz||u.bizConv) return; if(!u.tenant&&!u.notice) L.postNotice(S,i,'standard'); if(u.notice&&u.notice.apps.length&&!u.notice.arrivals.length){const a=u.notice.apps[0]; L.acceptApplicant(S,i,a.id,12,{});} if(u.problems.length && R()<.08) u.problems.forEach((p,pi)=>{ if(!p.fix) try{ L.repair(S,i,pi,'fast'); }catch(x){} }); });
   const u=S.building.units[gi]; const b=u.biz;
   if(b && !b.owner && !b.ad){ L.advertiseSpace(S,gi); }
-  if(b && !b.owner && b.ad && b.ad.pitches.length){ let x=b.ad.pitches.find(z=>z.t===t); if(!x && !b.ad.arrivals.length){ x=L.makePitch(S,gi,t); b.ad.pitches.push(x); } if(x){ if(R()<.5) L.askPitch(S,gi,x.id,'why'); if(R()<.4){ const r=L.counterPitch(S,gi,x.id,'rent10'); if(r&&r.gone) x=null; } if(x){ const e=L.acceptPitch(S,gi,x.id); if(e){errs++; console.log('accept',e);} st.opened++; } } }
+  if(b && !b.owner && b.ad && b.ad.pitches.length){ let x=b.ad.pitches.find(z=>z.v===t); if(!x && !b.ad.arrivals.length){ x=L.makePitch(S,gi,null,t); b.ad.pitches.push(x); } if(x){ if(R()<.5) L.askPitch(S,gi,x.id,'why'); if(R()<.4){ const r=L.counterPitch(S,gi,x.id,'rent10'); if(r&&r.gone) x=null; } if(x){ const e=L.acceptPitch(S,gi,x.id); if(e){errs++; console.log('accept',e);} st.opened++; } } }
   if(b && b.owner && R()<.01){ const k=L.BIZ_UPS[b.t].find(k=>L.bizUpState(S,gi,k).ok); if(k) L.startBizUp(S,gi,k); }
   const own=b&&b.owner; const sum=L.tick(S); if(b && own && !u.biz.owner) { st.closed++; P.closed++; }
   if(sum){ st.months++; if(u.biz&&u.biz.owner){ P.inc+=u.biz.paid; P.months++; P.apt+=u.rent; } }

@@ -676,6 +676,16 @@ const ICONS = {
   cal: '<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
   lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
   edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+  washer: '<rect x="4" y="2" width="16" height="20" rx="2"/><circle cx="12" cy="13" r="5"/><path d="M8 6h.01M11 6h3"/>',
+  bread: '<path d="M5 11a4 4 0 0 1 1-8h12a4 4 0 0 1 1 8v8a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2Z"/>',
+  pizza: '<path d="M12 2 3 20c6 3 12 3 18 0Z"/><path d="M8 13h.01M13 10h.01M12 16h.01"/>',
+  flower: '<circle cx="12" cy="8" r="3"/><path d="M12 5a3 3 0 1 1 3 3M12 5a3 3 0 1 0-3 3M15 8a3 3 0 1 1-3 3M9 8a3 3 0 1 0 3 3M12 11v11M12 17c-2-2-5-2-6-1M12 19c2-2 5-2 6-1"/>',
+  beer: '<path d="M6 8h10v12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2Z"/><path d="M16 11h2a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2h-2M6 8a3 3 0 0 1 3-4 3 3 0 0 1 5 0 3 3 0 0 1 2 4"/>',
+  icecream: '<path d="m7 11 5 11 5-11"/><path d="M17 11a5 5 0 1 0-10 0Z"/>',
+  dumbbell: '<path d="M6 6v12M18 6v12M3 9v6M21 9v6M6 12h12"/>',
+  fish: '<path d="M2 12c3-5 9-7 14-3l5-3v12l-5-3c-5 4-11 2-14-3Z"/><path d="M14 11h.01"/>',
+  pen: '<path d="M12 19l7-7 3 3-7 7-3-3Z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18Z"/><path d="M2 2l7.6 7.6"/><circle cx="11" cy="11" r="2"/>',
+  game: '<rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4M8 10v4M15 11h.01M18 13h.01"/>',
   chart: '<path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
   star: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8L3.5 9.7l5.9-.9z"/>',
   heart: '<path d="M12 20s-7.5-4.5-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10C19.5 15.5 12 20 12 20z"/>',
@@ -796,7 +806,7 @@ function openSheet(kind, arg) {
     <div class="list aptlist" style="margin-top:12px">${B.units.map((u, i) => { const occ = L.occupants ? L.occupants(S, u) : [L.tenantOf(S, u)].filter(Boolean); const me = S.livesIn === i;
       const names = (occ.length ? (occ.length <= 2 ? occ.map(q => esc(q.first)).join(' & ') : `${esc(occ[0].first)} +${occ.length - 1}`) : me ? 'You' : `<span class="mute">${u.notice ? 'Advertised' : 'Empty'}</span>`) + (occ.length && L.kidsOf && L.kidsOf(u).length ? ` <span class="kidn">+${L.kidsOf(u).length} kid${L.kidsOf(u).length > 1 ? 's' : ''}</span>` : '');
       const hp = occ.length ? occ.reduce((a, q) => a + q.happy, 0) / occ.length : null; const work = L.unitWork && L.unitWork(S, i);
-      if (u.biz || u.bizConv) { const bo = L.bizOwner(S, u); const T = L.BIZ[u.biz ? u.biz.t : null]; return `<button class="li apt" data-a="${i}"><span class="num">${i + 1}</span><span class="avs">${bo ? pt(bo.avatar, 2) : `<span class="empty">${ic(T ? T.icon : 'store')}</span>`}</span><span class="grow"><b>${u.bizConv ? `<span class="mute">${ic('wrench', 'in')} ${u.bizConv.to === 'apt' ? 'Apartment' : 'Business space'}</span>` : bo ? esc(L.bizName(u.biz)) : `<span class="mute">${u.biz.ad ? 'Advertised' : 'Empty space'}</span>`}</b><br><span class="mute small">${T ? (u.biz ? L.bizKind(u.biz) : T.name) : ''}${bo ? ' · ' + L.fmt(S, L.bizIncome(S, i)) : ''}</span></span>${bo ? face(u.biz.h) : ''}</button>`; }
+      if (u.biz || u.bizConv) { const bo = L.bizFace(S, u) || (u.biz && u.biz.mine ? { avatar: S.landlord.avatar } : null); const T = u.biz && u.biz.t ? L.bizDef(u.biz) : null; return `<button class="li apt" data-a="${i}"><span class="num">${i + 1}</span><span class="avs">${bo ? pt(bo.avatar, 2) : `<span class="empty">${ic(T ? T.icon : 'store')}</span>`}</span><span class="grow"><b>${u.bizConv ? `<span class="mute">${ic('wrench', 'in')} ${u.bizConv.to === 'apt' ? 'Apartment' : 'Business space'}</span>` : bo ? esc(L.bizName(u.biz)) : `<span class="mute">${u.biz.ad ? 'Advertised' : 'Empty space'}</span>`}</b><br><span class="mute small">${T ? (u.biz ? L.bizKind(u.biz) : T.name) : ''}${bo ? ' · ' + L.fmt(S, L.bizIncome(S, i)) : ''}</span></span>${bo ? face(u.biz.h) : ''}</button>`; }
       return `<button class="li apt" data-a="${i}"><span class="num">${i + 1}</span><span class="avs">${occ.length ? occ.slice(0, 3).map(q => pt(q.avatar, 2)).join('') : me ? pt(S.landlord.avatar, 2) : `<span class="empty">${ic(u.notice ? 'mega' : 'door')}</span>`}</span><span class="grow"><b>${names}</b><br><span class="mute small">${L.SIZES[u.size].name}${occ.length ? ' · ' + L.fmt(S, u.tenantRent) : ''}</span></span>${u.problems.some(x => !x.fix) ? `<span class="warn">${ic('wrench')}</span>` : ''}${work ? `<span class="mute">${ic('gear')}</span>` : ''}${hp != null ? face(hp) : ''}</button>`; }).join('')}</div>
     `);
     el.querySelectorAll('[data-a]').forEach(b => b.onclick = () => openApt(+b.dataset.a));
@@ -1192,9 +1202,9 @@ function askConvert(S, i, done) {
   });
 }
 function pitchCard(S, i, x, open) {
-  const q = L.person(S, x.id); const T = L.BIZ[x.t]; const pct = Math.round(x.share * 100);
-  return `<div class="li col ${open ? 'open' : ''}"><button class="appbtn" data-pp="${x.id}"><span class="plogo" style="--bc:${T.col}">${ic(T.icon)}</span><span class="grow"><b>${esc(x.name)}</b><br><span class="mute small">${esc(T.vars[x.v])} · ${esc(q.first)}, ${q.age}</span></span><span class="pillsm">${L.fmt(S, x.rent)} +${pct}%</span></button>
-  ${open ? `<div class="who" style="margin-top:8px">${pt(q.avatar, 3)}<div class="grow"><b>${esc(q.first)} ${esc(q.last)}</b><br><span class="small">${traitChips(q)}</span></div></div><div class="letter">${esc(x.letter)}</div>
+  const q = L.person(S, x.id); const T = L.bizDef(x); const pct = Math.round(x.share * 100);
+  return `<div class="li col ${open ? 'open' : ''}"><button class="appbtn" data-pp="${x.id}"><span class="plogo" style="--bc:${T.col}">${ic(T.icon)}</span><span class="grow"><b>${esc(x.name)}</b><br><span class="mute small">${esc(T.name)} · ${esc(q.first)}, ${q.age}</span></span><span class="pillsm">${L.fmt(S, x.rent)} +${pct}%</span></button>
+  ${open ? `<div class="who" style="margin-top:8px">${pt(q.avatar, 3)}<div class="grow"><b>${esc(q.first)} ${esc(q.last)}</b><br><span class="small">${traitChips(q)}</span></div></div>${bizTrs(T)}<div class="letter">${esc(x.letter)}</div>
   ${x.asked ? `<p class="small"><b>${esc(L.PITCH_Q[x.asked].q)}</b><br>"${esc(x.answer)}"</p>` : ''}
   <div class="pills"><span title="Fixed rent">${ic('bank')} ${L.fmt(S, x.rent)}</span><span title="Share of sales">${ic('chart')} +${pct}%</span></div>
   <div class="row" style="margin-top:8px"><button class="pri grow" data-pacc="${x.id}">${ic('check')} Accept</button><button class="ghost grow" data-prej="${x.id}">${ic('x')} No</button></div>
@@ -1207,20 +1217,20 @@ function bizSheet(i) {
     const T = cv.to === 'apt' ? null : { icon: 'store', col: '#ff9a3c', vars: { x: 'Business space' } }; cv.v = 'x'; const prog = Math.round(Math.min(1, (S.day - cv.start) / Math.max(1, cv.until - cv.start)) * 100);
     h = shHead(T ? T.vars[cv.v] : 'Apartment ' + (i + 1), 'Unit ' + (i + 1), T ? T.icon : 'home') + `<div class="bizc"><span class="di" style="--bc:${T ? T.col : '#8a8098'}">${ic('wrench')}</span><span class="grow"><b>${cv.to === 'apt' ? 'Becoming a home' : 'Shop fitting'}</b>${hbar(prog)}</span><b class="small">${L.dateStr(cv.until)}</b></div>`;
   } else {
-    const T = L.BIZ[b.t] || { icon: 'store', col: '#8a8098', open: [0, 0] }; const p = L.bizOwner(S, u);
+    const T = L.bizDef(b) || { icon: 'store', col: '#8a8098', open: [0, 0], traits: [] }; const p = L.bizOwner(S, u);
     h = b.mine ? shHead(L.bizName(b), L.bizKind(b) + ' · unit ' + (i + 1), T.icon) : shHead(p ? L.bizName(b) : 'Business space', p ? L.bizKind(b) + ' · unit ' + (i + 1) : 'Unit ' + (i + 1), T.icon);
     if (b.mine) h += ownHtml(S, i);
     else if (p) {
       const help = b.help && b.help.until > S.day; const inc = L.bizIncome(S, i); const o = T.open;
       const fx = L.tenantsList(S).map(q => ({ q, v: L.bizMood(S, q.unit, q, i) })).filter(x => Math.abs(x.v) >= 2);
       h += `<div class="who">${pt(p.avatar, 4)}<div class="grow"><b class="px big">${esc(p.first)} ${esc(p.last)}</b><br><span class="mute">${p.age} · Owner</span>${b.leaving ? `<br><span class="bad small">Moving out ${L.dateStr(b.leaving)}</span>` : ''}</div><div class="mood">${face(p.happy, 40)}<b style="color:${moodCol(p.happy)}">${p.happy}</b></div></div>
-      <div class="bizc"><span class="di" style="--bc:${T.col}">${ic(T.icon)}</span><span class="grow"><b>${b.h >= 70 ? 'Booming' : b.h >= 50 ? 'Doing fine' : b.h >= 35 ? 'Slow' : 'Struggling'}</b>${hbar(b.h)}</span><b class="dp">${Math.round(b.h)}</b></div>
+      <div class="bizc"><span class="di" style="--bc:${T.col}">${ic(T.icon)}</span><span class="grow"><b>${b.h >= 70 ? 'Booming' : b.h >= 50 ? 'Doing fine' : b.h >= 35 ? 'Slow' : 'Struggling'}</b>${hbar(b.h)}</span><b class="dp">${Math.round(b.h)}</b></div>${bizTrs(T)}
       <div class="pills"><span title="Fixed rent">${ic('bank')} ${L.fmt(S, Math.round(b.rent * (help && b.help.k === 'cut' ? .7 : 1)))}${help ? ' ' + ic('heart', 'in') : ''}</span><span title="Share of sales">${ic('chart')} +${L.fmt(S, Math.round(L.bizSales(S, i) * (b.share || L.BIZ_SHARE)))}</span><span title="Opening hours">${ic('clock')} ${o[0]}–${o[1] % 24}</span>${b.leaseEnd ? `<span title="Lease">${ic('cal')} ${L.dateStr(b.leaseEnd)}</span>` : ''}${b.owed ? `<span class="bad" title="Owed">${ic('coins')} −${L.fmt(S, b.owed)}</span>` : ''}</div>
       ${b.paid ? `<p class="small mute" style="margin:6px 0 0">${ic('coins', 'in')} ${L.fmt(S, b.paid)} last month</p>` : ''}
       ${fx.length ? `<div class="lbl">${ic('people', 'in')} Tenants</div><div class="nbs">${fx.map(x => `<button class="nbb" data-nb="${x.q.unit}" aria-label="${esc(x.q.first)}">${pt(x.q.avatar, 3)}<span class="nbic ${x.v > 0 ? 'good' : 'bad'}">${x.v > 0 ? ic('heart') : ic('bolt')}</span><b>${esc(x.q.first)}</b></button>`).join('')}</div>` : ''}
       <div class="lbl">${ic('puzzle', 'in')} Personality</div><div>${traitChips(p)}</div>
       <div class="lbl">${ic('people', 'in')} Interact</div><div class="acts">${L.ownerActions.map(k => { const a = L.ACTIONS[k]; const ok = L.actionReady(S, p, k); return `<button data-act="${k}" class="${ok ? '' : 'cool'}">${ic({ chat: 'q', gift: 'heart' }[k])}${a.label}${a.cost && ok ? `<small>${L.fmt(S, a.cost)}</small>` : ''}</button>`; }).join('')}</div>
-      <div class="lbl">${ic('wrench', 'in')} Upgrades${b.upW ? ` <span class="small">· ${esc(L.BIZ_UP[b.upW.k].name)} ready ${L.dateStr(b.upW.until)}</span>` : ''}</div><div class="ups">${(L.BIZ_UPS[b.t] || []).filter(k => !b.owner || (b.up && b.up[k])).map(k => upBtn(L.BIZ_UP[k], L.bizUpState(S, i, k), L.bizUpCost(S, k, i), `data-bup2="${k}"`)).join('')}</div>
+      ${b.upW || Object.keys(b.up || {}).length ? `<div class="lbl">${ic('wrench', 'in')} Upgrades${b.upW ? ` <span class="small">· ${esc(L.BIZ_UP[b.upW.k].name)} ready ${L.dateStr(b.upW.until)}</span>` : ''}</div><div class="ups">${(L.BIZ_UPS[b.t] || []).filter(k => b.up && b.up[k]).map(k => upBtn(L.BIZ_UP[k], { done: true }, L.bizUpCost(S, k, i), `data-bup2="${k}"`)).join('')}</div>` : ''}
       <details class="fold"><summary>${ic('book', 'in')} History</summary><div class="log">${p.hist.slice(-6).reverse().map(x => `<div><span class="mute">${L.dateStr(x.d)}</span> ${esc(x.t)}</div>`).join('')}${(b.hist || []).slice(-4).reverse().map(x => `<div><span class="mute">${L.dateStr(x.d)}</span> ${esc(x.n)} closed</div>`).join('')}</div>${b.leaving ? '' : `<div class="row" style="margin-top:10px"><button id="bEvict" class="ghost bad">${ic('door')} Ask them to leave</button></div>`}</details>`;
     } else if (b.ad) {
       const ad = b.ad; const open = app.openPitch;
@@ -1234,7 +1244,7 @@ function bizSheet(i) {
       <p><button class="ghost" id="bBack">${ic('home')} Make it a home again · ${L.fmt(S, L.uncovertCost(S, i))} · ${L.UNCONVERT_DAYS} d</button></p>`;
     }
   }
-  mount(el, h);
+  mount(el, h); bindTrs(el);
   el.querySelector('#shX').onclick = shClose;
   const again = () => aptSheet(i); const q = s => el.querySelector(s); const p = L.bizOwner(S, u);
   el.querySelectorAll('[data-act]').forEach(x => x.onclick = () => runAction(S, p, x.dataset.act, again));
@@ -1256,37 +1266,46 @@ function bizSheet(i) {
   const s0 = sig(); app.sheetLive = () => { if (sig() !== s0 && !modalOpen()) again(); };
 }
 // ---------- your own business ----------
+function bizTrs(T, full) { return `<div class="btrs">${T.traits.map(k => { const d = L.BIZ_TRAITS[k]; return `<span class="btr ${d.bad ? 'bad' : ''}" data-btr="${k}">${ic(d.icon, 'in')} ${d.n}${full ? `<small>${esc(d.d)}</small>` : ''}</span>`; }).join('')}</div>`; }
+function bindTrs(el) { el.querySelectorAll('[data-btr]').forEach(x => x.onclick = e => { e.stopPropagation(); toast(L.BIZ_TRAITS[x.dataset.btr].d); }); }
 function logoHtml(lg, sz) { return `<span class="olg ${lg.shape}" style="--c1:${lg.c1};--c2:${lg.c2};--sz:${sz || 40}px"><i>${ic(lg.icon)}</i></span>`; }
 function stars(n) { return `<span class="stars">${[0, 1, 2, 3, 4].map(k => `<b class="sx${k < n ? ' on' : ''}">★</b>`).join('')}</span>`; }
 const skillStars = q => Math.max(1, Math.min(5, Math.round(((q.skill || 0) + 6) / 4) + 1));
 // start (or, with ed, restyle) your own business: type, kind, name and logo
 function ownStartFlow(S, i, ed, done) {
-  const b = S.building.units[i].biz; const types = Object.keys(L.BIZ);
-  const st = ed ? { t: b.t, v: b.v, name: b.name, logo: Object.assign({}, b.mine.logo) } : (() => { const t = types.find(k => L.bizUnlocked(S, k)) || 'cafe'; return { t, v: Object.keys(L.BIZ[t].vars)[0], name: '', logo: { icon: L.BIZ[t].icon, shape: 'round', c1: L.BIZ[t].col, c2: '#ffffff' } }; })();
-  const cost = L.ownSetupCost(S, i);
+  const b = S.building.units[i].biz; const keys = L.bizKeys();
+  const st = ed ? { v: L.bizDef(b).key, name: b.name, logo: Object.assign({}, b.mine.logo) } : (() => { const v = keys.find(k => L.bizUnlockedV(S, k)) || 'cafe'; const D = L.BIZD[v]; return { v, name: '', logo: { icon: D.icon, shape: 'round', c1: D.col, c2: '#ffffff' } }; })();
+  let page = ed ? 'look' : 'pick';
   const draw = () => {
-    const T = L.BIZ[st.t]; const LG = L.LOGO;
-    modal(`<div class="osign">${logoHtml(st.logo, 52)}<b id="oNm">${esc(st.name || T.vars[st.v])}</b></div>
-      ${ed ? '' : `<div class="lbl">${ic('store', 'in')} Type</div><div class="otypes">${types.map(k => { const ok = L.bizUnlocked(S, k); return `<button data-ot="${k}" class="${st.t === k ? 'on' : ''}" ${ok ? '' : 'disabled'}><span class="di" style="--bc:${L.BIZ[k].col}">${ic(ok ? L.BIZ[k].icon : 'lock')}</span>${ok ? L.BIZ[k].name : `${ic('star', 'in')} ${L.BIZ[k].unlock}`}</button>`; }).join('')}</div>
-      <div class="segc" style="margin-top:8px">${Object.keys(T.vars).map(v => `<button data-ov="${v}" class="${st.v === v ? 'on' : ''}">${T.vars[v]}</button>`).join('')}</div>`}
-      <div class="lbl">${ic('edit', 'in')} Name</div><input id="oName" class="tin" maxlength="24" placeholder="${esc(T.vars[st.v])}" value="${esc(st.name)}">
+    const T = L.bizDef(st.v); const LG = L.LOGO; const cost = L.ownSetupCost(S, i, st.v);
+    if (page === 'pick') {
+      modal(`<h2>${ic('store', 'in')} Run it yourself</h2><div class="blist">${keys.map(k => { const D = L.bizDef(k); const ok = L.bizUnlockedV(S, k); return `<button data-ok="${k}" class="${st.v === k ? 'on' : ''}" ${ok ? '' : 'disabled'}><span class="di" style="--bc:${ok ? D.col : '#a8a0b8'}">${ic(ok ? D.icon : 'lock')}</span><span class="grow"><b>${D.name}</b><span class="btri">${ok ? D.traits.map(t => `<i class="${L.BIZ_TRAITS[t].bad ? 'bad' : ''}">${ic(L.BIZ_TRAITS[t].icon)}</i>`).join('') : `${ic('star', 'in')} Level ${D.lv}`}</span></span>${ok ? `<small>${L.fmt(S, L.ownSetupCost(S, i, k))}</small>` : ''}</button>`; }).join('')}</div>
+        <div class="ch"><button class="ghost" id="oNo">Cancel</button></div>`, m => {
+        m.querySelectorAll('[data-ok]').forEach(x => x.onclick = () => { const old = L.BIZD[st.v]; st.v = x.dataset.ok; const D = L.BIZD[st.v]; if (st.logo.icon === old.icon) st.logo.icon = D.icon; if (st.logo.c1 === old.col) st.logo.c1 = D.col; page = 'look'; draw(); });
+        m.querySelector('#oNo').onclick = () => { closeModal(); done && done(); };
+      });
+      return;
+    }
+    modal(`<div class="osign">${logoHtml(st.logo, 52)}<b id="oNm">${esc(st.name || T.name)}</b></div>
+      ${ed ? '' : `<button class="bpick" id="oBack"><span class="di" style="--bc:${T.col}">${ic(T.icon)}</span><b class="grow">${T.name}</b>${ic('back', 'fwd')}</button>${bizTrs(T, true)}`}
+      <div class="lbl">${ic('edit', 'in')} Name</div><input id="oName" class="tin" maxlength="24" placeholder="${esc(T.name)}" value="${esc(st.name)}">
       <div class="lbl">${ic('sparkle', 'in')} Logo</div>
-      <div class="oicons">${LG.icons.map(k => `<button data-oi="${k}" class="${st.logo.icon === k ? 'on' : ''}">${ic(k)}</button>`).join('')}</div>
+      <div class="oicons">${Array.from(new Set([T.icon].concat(LG.icons))).slice(0, 12).map(k => `<button data-oi="${k}" class="${st.logo.icon === k ? 'on' : ''}">${ic(k)}</button>`).join('')}</div>
       <div class="segc" style="margin-top:8px">${LG.shapes.map(k => `<button data-osh="${k}" class="${st.logo.shape === k ? 'on' : ''}"><span class="olg ${k}" style="--c1:currentColor;--c2:#fff;--sz:20px"></span></button>`).join('')}</div>
       <div class="ocols">${LG.cols.map(c => `<button data-oc1="${c}" class="${st.logo.c1 === c ? 'on' : ''}" style="background:${c}"></button>`).join('')}</div>
       <div class="ocols">${LG.cols.map(c => `<button data-oc2="${c}" class="${st.logo.c2 === c ? 'on' : ''}" style="--c:${c}">${ic(st.logo.icon)}</button>`).join('')}</div>
       ${ed ? '' : `<div class="kv">${tile('coins', L.fmt(S, cost), 'Fit-out')}${tile('bank', L.fmt(S, L.ownRun(S, i)) + '/mo', 'Running costs')}</div>`}
       <div class="ch"><button class="pri" id="oGo" ${!ed && S.cash < cost ? 'disabled' : ''}>${ed ? `${ic('check')} Save` : `${ic('store')} Open · ${L.fmt(S, cost)}`}</button><button class="ghost" id="oNo">Cancel</button></div>`, m => {
-      const nm = m.querySelector('#oName'); nm.oninput = () => { st.name = nm.value; m.querySelector('#oNm').textContent = st.name || T.vars[st.v]; };
-      m.querySelectorAll('[data-ot]').forEach(x => x.onclick = () => { const k = x.dataset.ot; if (k === st.t) return; const old = L.BIZ[st.t]; st.t = k; st.v = Object.keys(L.BIZ[k].vars)[0]; if (st.logo.icon === old.icon) st.logo.icon = L.BIZ[k].icon; if (st.logo.c1 === old.col) st.logo.c1 = L.BIZ[k].col; draw(); });
-      m.querySelectorAll('[data-ov]').forEach(x => x.onclick = () => { st.v = x.dataset.ov; draw(); });
+      bindTrs(m);
+      const nm = m.querySelector('#oName'); nm.oninput = () => { st.name = nm.value; m.querySelector('#oNm').textContent = st.name || T.name; };
+      if (m.querySelector('#oBack')) m.querySelector('#oBack').onclick = () => { page = 'pick'; draw(); };
       m.querySelectorAll('[data-oi]').forEach(x => x.onclick = () => { st.logo.icon = x.dataset.oi; draw(); });
       m.querySelectorAll('[data-osh]').forEach(x => x.onclick = () => { st.logo.shape = x.dataset.osh; draw(); });
       m.querySelectorAll('[data-oc1]').forEach(x => x.onclick = () => { st.logo.c1 = x.dataset.oc1; draw(); });
       m.querySelectorAll('[data-oc2]').forEach(x => x.onclick = () => { st.logo.c2 = x.dataset.oc2; draw(); });
       m.querySelector('#oNo').onclick = () => { closeModal(); done && done(); };
       m.querySelector('#oGo').onclick = () => {
-        if (ed) { b.name = (st.name || '').trim().slice(0, 24) || L.BIZ[b.t].vars[b.v]; b.mine.logo = st.logo; closeModal(); done && done(); return; }
+        if (ed) { b.name = (st.name || '').trim().slice(0, 24) || T.name; b.mine.logo = st.logo; closeModal(); done && done(); return; }
         const e = L.ownStart(S, i, st); closeModal(); if (e) toast(e); else { snd('coin'); tour('biz_own'); } done && done(); pump();
       };
     });
@@ -1298,7 +1317,7 @@ function ownHtml(S, i) {
   const seg = (k, lab, icon) => `<div class="oset"><span>${ic(icon, 'in')} ${lab}</span><div class="segc" data-os="${k}">${L.OWN_SET[k].map((x, v) => `<button data-v="${v}" class="${m[k] === v ? 'on' : ''} ${k === 'hours' && v === 2 && !q ? 'cool' : ''}">${x.n}</button>`).join('')}</div></div>`;
   const sp = m.special && m.special.until > S.day ? m.special : null;
   return `<button class="osign tap" id="oEdit">${logoHtml(m.logo, 44)}<b>${esc(b.name)}</b>${ic('edit', 'in')}</button>
-    <div class="bizc"><span class="di" style="--bc:${L.BIZ[b.t].col}">${ic(L.BIZ[b.t].icon)}</span><span class="grow"><b>${b.h >= 70 ? 'Booming' : b.h >= 50 ? 'Doing fine' : b.h >= 35 ? 'Slow' : 'Struggling'}</b>${hbar(b.h)}</span><b class="dp">${Math.round(b.h)}</b></div>
+    <div class="bizc"><span class="di" style="--bc:${L.bizDef(b).col}">${ic(L.bizDef(b).icon)}</span><span class="grow"><b>${b.h >= 70 ? 'Booming' : b.h >= 50 ? 'Doing fine' : b.h >= 35 ? 'Slow' : 'Struggling'}</b>${hbar(b.h)}</span><b class="dp">${Math.round(b.h)}</b></div>${bizTrs(L.bizDef(b))}
     <div class="lbl">${ic('coins', 'in')} Month</div>
     <div class="omoney"><span>${ic('chart', 'in')}<b class="good">+${L.fmt(S, f.t)}</b><small>Takings</small></span><span>${ic('bag', 'in')}<b>−${L.fmt(S, f.g)}</b><small>Stock</small></span><span>${ic('people', 'in')}<b>−${L.fmt(S, f.w)}</b><small>Wages</small></span><span>${ic('bank', 'in')}<b>−${L.fmt(S, f.r)}</b><small>Running</small></span><span class="tot">${ic('coins', 'in')}<b class="${f.p >= 0 ? 'good' : 'bad'}">${f.p >= 0 ? '+' : '−'}${L.fmt(S, Math.abs(f.p))}</b><small>Profit</small></span></div>
     ${m.hist.length ? `<div class="ohist">${m.hist.slice(-6).map(x => { const mx = Math.max(1, ...m.hist.slice(-6).map(z => Math.abs(z.p))); return `<i class="${x.p >= 0 ? 'up' : 'dn'}" style="height:${Math.max(6, Math.round(Math.abs(x.p) / mx * 40))}px" title="${L.fmt(S, x.p)}"></i>`; }).join('')}</div>` : ''}

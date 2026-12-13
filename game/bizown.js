@@ -84,16 +84,16 @@
     event: { name: { cafe: 'Tasting day', bar: 'Live music', shop: 'Big sale', studio: 'Open day' }, icon: 'party', cost: .35, days: 7, h: 9, tenants: 2 }
   };
   L.LOGO = { icons: ['cup', 'glass', 'bag', 'scissors', 'star', 'heart', 'leaf', 'sun', 'moon', 'music', 'sparkle', 'paw'], shapes: ['round', 'square', 'diamond'], cols: ['#ff7a59', '#ffd040', '#2fcf8f', '#29adff', '#7a5af0', '#ff5aa8', '#2a2040', '#ffffff'] };
-  L.bizHours = b => { const o = L.BIZ[b.t].open; if (!b.mine) return o; const x = L.OWN_SET.hours[b.mine.hours].o; return [o[0] + x[0], o[1] + x[1]]; };
-  L.ownSetupCost = (S, i) => Math.round(base(S, unit(S, i)) * L.OWN.setup / 100) * 100;
+  L.bizHours = b => { const o = L.bizDef(b).open; if (!b.mine) return o; const x = L.OWN_SET.hours[b.mine.hours].o; return [o[0] + x[0], o[1] + x[1]]; };
+  L.ownSetupCost = (S, i, v) => Math.round(base(S, unit(S, i)) * L.OWN.setup * (v ? L.bizDef(v).setup : 1) / 100) * 100;
   L.ownStaff = (S, b) => b && b.mine && b.mine.staff ? L.person(S, b.mine.staff) : null;
   L.ownStart = function (S, i, o) {
     const u = unit(S, i); const b = u.biz; if (!b || b.t || u.bizConv) return 'Not possible'; if (b.ad) return 'Cancel the advert first';
-    if (!L.bizUnlocked(S, o.t)) return 'Locked'; const c = L.ownSetupCost(S, i); if (S.cash < c) return 'Not enough savings';
+    if (!L.BIZD[o.v] || !L.bizUnlockedV(S, o.v)) return 'Locked'; o.t = L.BIZD[o.v].f; const c = L.ownSetupCost(S, i, o.v); if (S.cash < c) return 'Not enough savings';
     S.cash -= c; S.ledger.other += c;
-    Object.assign(b, { t: o.t, v: o.v, name: (o.name || '').trim().slice(0, 24) || L.BIZ[o.t].vars[o.v], owner: null, rent: 0, share: 0, skill: 0, since: S.day, low: 0, help: null, patch: null, leaving: null, owed: 0, lease: null, leaseEnd: null });
-    b.mine = { staff: null, price: 1, hours: 1, stock: 1, special: null, disc: false, logo: o.logo || { icon: L.BIZ[o.t].icon, shape: 'round', c1: L.BIZ[o.t].col, c2: '#ffffff' }, mT: 0, mG: 0, today: 0, cogsK: 1, cogsUntil: 0, boost: 0, closed: 0, hist: [], cands: null, offer: null };
-    b.h = clamp(52 + (L.BIZ[o.t].area[S.building.area] || 0) * .5, 25, 80);
+    Object.assign(b, { t: o.t, v: o.v, name: (o.name || '').trim().slice(0, 24) || L.BIZD[o.v].n, owner: null, rent: 0, share: 0, skill: 0, since: S.day, low: 0, help: null, patch: null, leaving: null, owed: 0, lease: null, leaseEnd: null });
+    b.mine = { staff: null, price: 1, hours: 1, stock: 1, special: null, disc: false, logo: o.logo || { icon: L.BIZD[o.v].icon, shape: 'round', c1: L.BIZD[o.v].col, c2: '#ffffff' }, mT: 0, mG: 0, today: 0, cogsK: 1, cogsUntil: 0, boost: 0, closed: 0, hist: [], cands: null, offer: null };
+    b.h = clamp(52 + (L.bizDef(o.v).area[S.building.area] || 0) * .5, 25, 80);
     L.note(S, `You opened ${b.name} in unit ${i + 1}.`, 'good'); (S.toasts = S.toasts || []).push(`${b.name} is open!`); L.xp && L.xp(S, 40, 'business');
     return null;
   };
@@ -103,7 +103,7 @@
     const P = L.OWN_SET.price[m.price], H = L.OWN_SET.hours[m.hours], St = L.OWN_SET.stock[m.stock];
     const vol = L.bizSales(S, i) * H.t * (m.boost > S.day ? 1.25 : 1) / 30;
     const t = vol * P.t * St.t * (m.disc ? .97 : 1);
-    const g = vol * L.OWN.cogs[b.t] * P.g * St.g * (m.cogsUntil > S.day ? m.cogsK : 1) * (L.hasLT && L.hasLT(S, 'negotiator') ? .92 : 1);
+    const g = vol * Math.max(.05, L.OWN.cogs[b.t] + L.bizDef(b).cogs) * P.g * St.g * (m.cogsUntil > S.day ? m.cogsK : 1) * (L.hasLT && L.hasLT(S, 'negotiator') ? .92 : 1);
     return { t: Math.round(t), g: Math.round(g) };
   };
   L.ownWage = (S, b) => { const q = L.ownStaff(S, b); return q ? Math.round((q.wage || 0) * L.OWN_SET.hours[b.mine.hours].w / 10) * 10 : 0; };
@@ -165,7 +165,7 @@
     const x = L.makePitch(S, i, b.t, b.v); const p = L.person(S, x.id); L.ownFire(S, i, true);
     S.cash += amt; S.ledger.rent += amt; S.stats.bizSold = (S.stats.bizSold || 0) + 1;
     const name = b.name; b.mine = null;
-    Object.assign(b, { owner: p.id, rent: Math.round(base(S, u) * L.BIZ[b.t].fixed / 10) * 10, share: L.BIZ_SHARE, skill: x.skill, lease: 24, leaseEnd: S.day + 720, owed: 0, since: S.day, low: 0 });
+    Object.assign(b, { owner: p.id, rent: Math.round(base(S, u) * L.bizDef(b).fixed / 10) * 10, share: L.BIZ_SHARE, skill: x.skill, lease: 24, leaseEnd: S.day + 720, owed: 0, since: S.day, low: 0 });
     p.status = 'owner'; p.biz = i; p.moveIn = S.day; p.landMood = 6; p.happy = 70; p.hist.push({ d: S.day, t: `Bought ${name}` });
     L.mail(S, { cat: 'building', from: p.first + ' ' + p.last, ref: p.id, subject: `You sold ${name}`, body: `${p.first} bought ${name} for ${L.fmt(S, amt)} and now rents the space from you: ${L.fmt(S, b.rent)} a month plus ${Math.round(b.share * 100)}% of sales, on a 2-year lease.` });
     L.xp && L.xp(S, 60, 'business'); return null;
@@ -173,7 +173,7 @@
   L.ownClose = function (S, i) { const b = unit(S, i).biz; if (!b || !b.mine) return; L.ownFire(S, i, true); const n = b.name; L.bizClose(S, i, 'quiet'); L.note(S, `You closed ${n}.`, 'info'); };
 
   L.ownDay = function (S, i) {
-    const u = unit(S, i); const b = u.biz; const m = b.mine; const T = L.BIZ[b.t];
+    const u = unit(S, i); const b = u.biz; const m = b.mine; const T = L.bizDef(b);
     if (!b.patch || b.patch.until <= S.day) { b.patch = null; if (R() < .006 * T.swing) b.patch = { until: S.day + ri(30, 60), amt: ri(15, 28) }; }
     b.h = clamp(b.h + (L.bizTarget(S, i) - b.h) * .04 + (R() - .5) * 2.4 * T.swing, 0, 100);
     const d = L.ownDayMoney(S, i); S.cash += d.t - d.g; m.mT += d.t; m.mG += d.g; m.today = d.t; S.stats.bizTake = (S.stats.bizTake || 0) + d.t;

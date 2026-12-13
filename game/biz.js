@@ -29,16 +29,84 @@
     aircon: { name: 'Air conditioning', icon: 'snow', cost: 3000, days: 4, health: 5 }
   };
   L.BIZ_UPS = { cafe: ['terrace', 'oven', 'sign'], bar: ['soundproof', 'neon', 'terrace'], shop: ['bay', 'sign', 'fridge'], studio: ['sign', 'aircon'] };
+  // ---------- the businesses you can choose: each belongs to a family (food, drinks, shop, service) and has 2-3 traits ----------
+  L.BIZ_TRAITS = {
+    loud: { n: 'Loud', icon: 'vol', d: 'Party people love it; quiet tenants, early birds and families above hate it', bad: 1 },
+    smell: { n: 'Strong smells', icon: 'smoke', d: 'Good cooks like it; neat and allergic tenants above don\'t', bad: 1 },
+    aroma: { n: 'Lovely smells', icon: 'sparkle', d: 'The whole building smells nice' },
+    early: { n: 'Early deliveries', icon: 'truck', d: 'Trucks at dawn wake night workers above', bad: 1 },
+    late: { n: 'Late nights', icon: 'moon', d: 'Open late: night owls like it, early birds and families above don\'t', bad: 1 },
+    crowds: { n: 'Busy', icon: 'people', d: 'Social tenants like the bustle; quiet tenants above don\'t' },
+    handy: { n: 'Handy', icon: 'heart', d: 'Everyone likes having it downstairs, older tenants most' },
+    kids: { n: 'Kid magnet', icon: 'party', d: 'Families with kids love it' },
+    pets: { n: 'Animals', icon: 'paw', d: 'Pet owners love it; allergic tenants don\'t' },
+    green: { n: 'Flowers', icon: 'leaf', d: 'Plant lovers adore it; brightens everyone\'s day' },
+    young: { n: 'Young crowd', icon: 'star', d: 'Tenants under 35 like it' },
+    quiet: { n: 'Calm', icon: 'book', d: 'Quiet tenants and homebodies like it' },
+    steady: { n: 'Steady', icon: 'chart', d: 'Health barely moves: few good or bad surprises', swing: .5 },
+    swingy: { n: 'Ups and downs', icon: 'bolt', d: 'Health jumps around: booms and slumps', swing: 1.6 },
+    stock: { n: 'Pricey stock', icon: 'bag', d: 'Sells more, but the stock costs more', sales: 1.12, cogs: .12 },
+    margin: { n: 'High margins', icon: 'coins', d: 'Sells less, but keeps more of each sale', sales: .9, cogs: -.15 },
+    gear: { n: 'Costly equipment', icon: 'wrench', d: 'A pricier fit-out and rent, but customers stay loyal', setup: 1.6, fixed: 1.1, health: 4 },
+    summer: { n: 'Summer business', icon: 'sun', d: 'Booms in summer, slow in winter', season: { summer: 12, spring: 4, winter: -12 } }
+  };
+  L.BIZD = {
+    cafe: { f: 'cafe', n: 'Café', icon: 'cup', col: '#e8893a', lv: 5, open: [7, 17], tr: ['crowds', 'early', 'steady'] },
+    corner: { f: 'shop', n: 'Corner shop', icon: 'bag', col: '#2bb673', lv: 5, open: [8, 22], area: { centre: 4, suburbs: 8, outskirts: 6 }, tr: ['handy', 'steady'] },
+    barber: { f: 'studio', n: 'Barber', icon: 'scissors', col: '#4c8cff', lv: 5, open: [9, 18], fixed: 1, sales: 2.5, tr: ['margin', 'steady'] },
+    laundromat: { f: 'studio', n: 'Laundromat', icon: 'washer', col: '#29adff', lv: 5, open: [7, 22], fixed: .9, sales: 2.6, area: { centre: 4, suburbs: 8, outskirts: 6 }, tr: ['handy', 'steady', 'gear'] },
+    bakery: { f: 'cafe', n: 'Bakery', icon: 'bread', col: '#d0903a', lv: 6, open: [6, 15], area: { centre: 8, suburbs: 8, outskirts: 0 }, tr: ['aroma', 'early', 'steady'] },
+    pizzeria: { f: 'cafe', n: 'Pizzeria', icon: 'pizza', col: '#e5484d', lv: 6, open: [11, 23], fixed: .9, sales: 8, area: { centre: 10, suburbs: 8, outskirts: 0 }, tr: ['smell', 'late', 'crowds'] },
+    florist: { f: 'shop', n: 'Florist', icon: 'flower', col: '#ff5aa8', lv: 6, open: [9, 18], fixed: .85, sales: 5, area: { centre: 8, suburbs: 6, outskirts: 0 }, tr: ['green', 'stock'] },
+    bookshop: { f: 'shop', n: 'Bookshop', icon: 'book', col: '#8a5a3a', lv: 6, open: [10, 19], fixed: .85, sales: 4, area: { centre: 8, suburbs: 4, outskirts: -2 }, tr: ['quiet', 'steady'] },
+    pub: { f: 'bar', n: 'Pub', icon: 'beer', col: '#b8742a', lv: 7, open: [16, 25], area: { centre: 12, suburbs: 4, outskirts: -4 }, tr: ['loud', 'late', 'crowds'] },
+    icecream: { f: 'cafe', n: 'Ice-cream parlour', icon: 'icecream', col: '#ff9ab8', lv: 7, open: [11, 21], fixed: .75, sales: 6.5, area: { centre: 10, suburbs: 6, outskirts: 0 }, tr: ['summer', 'kids', 'swingy'] },
+    petshop: { f: 'shop', n: 'Pet shop', icon: 'paw', col: '#2fcf8f', lv: 7, open: [10, 19], fixed: .9, sales: 5.4, area: { centre: 2, suburbs: 10, outskirts: 4 }, tr: ['pets', 'stock'] },
+    gym: { f: 'studio', n: 'Gym', icon: 'dumbbell', col: '#3a4a7a', lv: 8, open: [6, 22], fixed: 1.05, sales: 3, tr: ['young', 'loud', 'gear'] },
+    sushi: { f: 'cafe', n: 'Sushi bar', icon: 'fish', col: '#2a2040', lv: 8, open: [11, 22], fixed: .95, sales: 9, area: { centre: 14, suburbs: 2, outskirts: -8 }, tr: ['stock', 'crowds', 'swingy'] },
+    tattoo: { f: 'studio', n: 'Tattoo parlour', icon: 'pen', col: '#5a2a4a', lv: 9, open: [12, 21], fixed: 1.05, sales: 3.2, area: { centre: 12, suburbs: 0, outskirts: -6 }, tr: ['young', 'margin', 'swingy'] },
+    winebar: { f: 'bar', n: 'Wine bar', icon: 'glass', col: '#8a1c3a', lv: 9, open: [17, 24], fixed: 1.05, area: { centre: 16, suburbs: -2, outskirts: -12 }, tr: ['late', 'margin', 'quiet'] },
+    arcade: { f: 'studio', n: 'Arcade', icon: 'game', col: '#7a5af0', lv: 10, open: [12, 23], fixed: .95, sales: 3.6, area: { centre: 10, suburbs: 4, outskirts: -4 }, tr: ['kids', 'loud', 'late'] }
+  };
+  // older saves used other names
+  L.BIZ_OLD = { bar: 'winebar', shop: 'corner', kiosk: 'corner', salon: 'barber', office: 'tattoo' };
+  Object.keys(L.BIZ).forEach(f => { L.BIZ[f].vars = {}; });
+  Object.keys(L.BIZD).forEach(k => { const D = L.BIZD[k]; L.BIZ[D.f].vars[k] = D.n; });
+  Object.keys(L.BIZ).forEach(f => { L.BIZ[f].unlock = Math.min(...Object.keys(L.BIZ[f].vars).map(k => L.BIZD[k].lv)); });
+  const DEF = {};
+  // everything about one business: its family's numbers, its own numbers, and what its traits add
+  L.bizDef = function (b, v) {
+    let k = v || (b && (typeof b === 'string' ? b : b.v)); if (!L.BIZD[k]) k = L.BIZ_OLD[k] || k; const D = L.BIZD[k]; if (!D) return null; if (DEF[k]) return DEF[k];
+    const F = L.BIZ[D.f]; const o = Object.assign({}, F, D, { key: k, name: D.n, traits: D.tr, area: Object.assign({}, F.area, D.area), season: Object.assign({}, D.season || F.season) });
+    o.swing = (D.swing || F.swing); o.sales = D.sales || F.sales; o.fixed = D.fixed || F.fixed; o.cogs = 0; o.setup = 1; o.health = 0;
+    D.tr.forEach(t => { const T = L.BIZ_TRAITS[t]; if (T.swing) o.swing *= T.swing; if (T.sales) o.sales *= T.sales; if (T.cogs) o.cogs += T.cogs; if (T.setup) o.setup *= T.setup; if (T.fixed) o.fixed *= T.fixed; if (T.health) o.health += T.health; if (T.season) Object.keys(T.season).forEach(z => { o.season[z] = (o.season[z] || 0) + T.season[z]; }); });
+    return (DEF[k] = o);
+  };
+  L.bizHasTr = (b, t) => { const d = L.bizDef(b); return !!d && d.traits.includes(t); };
+  L.bizKeys = () => Object.keys(L.BIZD).sort((a, z) => L.BIZD[a].lv - L.BIZD[z].lv);
+  L.bizUnlockedV = (S, k) => (S.prog ? S.prog.lvl : 1) >= L.BIZD[k].lv;
+  // bring old saves over to the new list
+  L.bizMigrate = function (S) {
+    if (!S.building || S.bizList2) return; S.bizList2 = 1;
+    S.building.units.forEach(u => { const b = u.biz; if (!b) return; if (b.v && !L.BIZD[b.v]) b.v = L.BIZ_OLD[b.v] || Object.keys(L.BIZ[b.t].vars)[0]; if (b.v) b.t = L.BIZD[b.v].f; if (b.ad) b.ad.pitches.forEach(x => { if (!L.BIZD[x.v]) x.v = L.BIZ_OLD[x.v] || Object.keys(L.BIZ[x.t].vars)[0]; x.t = L.BIZD[x.v].f; }); });
+  };
   const NAMES = {
     cafe: ['Luna', 'Bean There', 'The Cosy Cup', 'Morning Glory', 'Little Fika', 'Corner Brew'],
     bakery: ['Golden Crust', 'Rise & Shine', 'The Daily Loaf', 'Sugar & Flour', 'Bun Bun'],
-    bar: ['The Night Owl', 'Neon Fox', 'Barrel', 'The Last Round', 'Velvet'],
+    pizzeria: ['Mamma Mia', 'Slice of Life', 'Forno Rosso', 'Pizza Pronto', 'Little Napoli'],
+    sushi: ['Koi', 'Sushi Go', 'Little Tokyo', 'Wasabi', 'Maki Maki'],
+    icecream: ['Two Scoops', 'Frosty', 'The Cone Zone', 'Gelato Bella', 'Sprinkles'],
     pub: ['The Red Lion', 'The Rusty Anchor', 'Old Oak', 'The Kings Arms', 'The Fiddler'],
-    shop: ['Quick Stop', 'Daily Goods', 'Corner Mart', 'Handy Shop'],
-    kiosk: ['Kiosk 24', 'Paper & Sweets', 'Snack Shack', 'Mini Mart'],
-    salon: ['Snip Snip', 'Hair Affair', 'Curl Up', 'Shear Joy'],
-    gym: ['Iron Den', 'Fit Corner', 'Pump House', 'Move'],
-    office: ['Pixel Studio', 'Bright Ideas', 'North Design', 'Paper Plane']
+    winebar: ['Velvet', 'The Cellar', 'Grape Escape', 'Vino', 'The Cork'],
+    corner: ['Quick Stop', 'Daily Goods', 'Corner Mart', 'Handy Shop', 'Kiosk 24'],
+    florist: ['Petal & Stem', 'Bloom', 'The Flower Pot', 'Daisy Days', 'Wild Rose'],
+    bookshop: ['Dog-Eared', 'Chapter One', 'The Reading Nook', 'Paper Moon', 'Bookworm'],
+    petshop: ['Paws & Claws', 'Happy Tails', 'The Fish Bowl', 'Furry Friends', 'Woof'],
+    barber: ['Snip Snip', 'Sharp Cuts', 'The Barber Pole', 'Shear Joy', 'Fade Away'],
+    laundromat: ['Spin City', 'Suds', 'Clean Machine', 'Bubbles', 'Wash & Go'],
+    gym: ['Iron Den', 'Fit Corner', 'Pump House', 'Move', 'Sweat'],
+    tattoo: ['Black Ink', 'Needle & Thread', 'Inkwell', 'Skin Deep', 'The Crow'],
+    arcade: ['Pixel Palace', 'Game On', 'Insert Coin', 'High Score', 'Level Up']
   };
   const SIZEK = { s: .8, b1: 1, b2: 1.3, room: .6, loft: 1.4 };
   L.CONVERT_COST = 12000; L.CONVERT_DAYS = 14; L.UNCONVERT_COST = 6000; L.UNCONVERT_DAYS = 10;
@@ -51,9 +119,9 @@
   L.bizRun = b => !!(b && b.t && (b.owner || b.mine));
   // who stands behind the counter: the renter, your hired staff, or nobody (you)
   L.bizFace = (S, u) => { const b = u && u.biz; if (!b) return null; if (b.owner) return L.person(S, b.owner); if (b.mine && b.mine.staff) return L.person(S, b.mine.staff); return null; };
-  L.bizName = b => b.name || (b.t ? L.BIZ[b.t].vars[b.v] : 'Business space');
-  L.bizKind = b => b.t ? L.BIZ[b.t].vars[b.v] || L.BIZ[b.t].name : 'Business space';
-  L.bizOpen = (b, hour) => { const o = L.bizHours ? L.bizHours(b) : L.BIZ[b.t].open; const h = hour < 5 && o[1] > 24 ? hour + 24 : hour; return h >= o[0] && h < o[1]; };
+  L.bizName = b => b.name || (b.t && L.bizDef(b) ? L.bizDef(b).name : 'Business space');
+  L.bizKind = b => b.t && L.bizDef(b) ? L.bizDef(b).name : 'Business space';
+  L.bizOpen = (b, hour) => { const o = L.bizHours ? L.bizHours(b) : L.bizDef(b).open; const h = hour < 5 && o[1] > 24 ? hour + 24 : hour; return h >= o[0] && h < o[1]; };
   L.bizUnlocked = (S, t) => (S.prog ? S.prog.lvl : 1) >= L.BIZ[t].unlock;
   L.bizLevel = () => Math.min(...Object.values(L.BIZ).map(b => b.unlock));
   L.isGround = (S, i) => { const c = L.geom(S).cells[i]; return !!c && c.f === 0; };
@@ -104,23 +172,30 @@
   const IDEA = {
     cafe: ['a cosy café with homemade cakes', 'a little espresso bar for busy mornings', 'a café with big tables for people who work on laptops'],
     bakery: ['a sourdough bakery', 'a bakery with cinnamon buns every morning', 'a small bakery with bread from old family recipes'],
-    bar: ['a cocktail bar with low lights', 'a wine bar with small plates', 'a neighbourhood bar with a quiz night'],
+    pizzeria: ['a wood-fired pizzeria', 'a family pizzeria with takeaway until late', 'a pizzeria with my grandmother\'s sauce'],
+    sushi: ['a small sushi bar with a conveyor belt', 'a sushi takeaway with fresh fish every day'],
+    icecream: ['an ice-cream parlour with twenty flavours', 'a gelato shop with homemade waffle cones'],
     pub: ['a proper pub with ale on tap', 'a pub with live music on Fridays', 'a cosy pub with a big fireplace'],
-    shop: ['a corner shop that is open late', 'a grocery with fresh fruit', 'a little shop with a bit of everything'],
-    kiosk: ['a kiosk with sweets, papers and coffee to go', 'a snack kiosk for the neighbourhood'],
-    salon: ['a hair salon', 'a barber shop with old leather chairs', 'a nail and beauty studio'],
-    gym: ['a small gym with early classes', 'a boxing and fitness studio', 'a yoga studio'],
-    office: ['a design studio for my small team', 'an office for my architecture firm', 'a quiet office for my accounting business']
+    winebar: ['a wine bar with small plates', 'a quiet wine bar with candles and jazz'],
+    corner: ['a corner shop that is open late', 'a grocery with fresh fruit', 'a little shop with a bit of everything'],
+    florist: ['a flower shop with fresh flowers every morning', 'a florist with plants and wedding bouquets'],
+    bookshop: ['a second-hand bookshop with an armchair', 'a bookshop with readings on Thursdays'],
+    petshop: ['a pet shop with fish tanks and treats', 'a pet shop that also does dog grooming'],
+    barber: ['a barber shop with old leather chairs', 'a hair salon for the whole family'],
+    laundromat: ['a laundromat with a little coffee corner', 'a self-service laundromat open every day'],
+    gym: ['a small gym with early classes', 'a boxing and fitness studio'],
+    tattoo: ['a tattoo parlour', 'a tattoo and piercing studio'],
+    arcade: ['an arcade with old-school games', 'a games arcade with pinball and claw machines']
   };
   // the person behind the pitch is kept out of the applicant pool until you decide
   L.makePitch = function (S, i, t, v) {
-    const u = S.building.units[i]; const types = Object.keys(L.BIZ).filter(k => L.bizUnlocked(S, k)); t = t || pick(types); const T = L.BIZ[t]; v = v || pick(Object.keys(T.vars));
+    const u = S.building.units[i]; if (!v || !L.BIZD[v]) v = pick(L.bizKeys().filter(k => L.bizUnlockedV(S, k) && (!t || L.BIZD[k].f === t))) || 'cafe'; t = L.BIZD[v].f; const T = L.bizDef(v);
     const p = L.makePerson(S.country, { age: ri(26, 62) }); p.job = 'bizowner'; p.status = 'pitch'; p.unit = -1;
-    if (t === 'bar' && !p.traits.includes('night_owl') && R() < .6) p.traits[p.traits.length - 1] = 'night_owl';
-    if (t === 'cafe' && !p.traits.includes('social') && R() < .5) p.traits[p.traits.length - 1] = 'social';
+    if (T.traits.includes('late') && !p.traits.includes('night_owl') && R() < .6) p.traits[p.traits.length - 1] = 'night_owl';
+    if (T.traits.includes('crowds') && !p.traits.includes('social') && R() < .5) p.traits[p.traits.length - 1] = 'social';
     p.known = [p.traits[0]]; S.pool.push(p);
     const skill = ri(-8, 10); const rent = Math.round(base(S, u) * T.fixed * (.85 + R() * .3) * (1 + skill / 100) / 10) * 10; const share = ri(5, 10) / 100;
-    const k = T.vars[v].toLowerCase(); const V = L.VOICES[R() < .5 ? 'plain' : 'formal'];
+    const k = T.name.toLowerCase(); const V = L.VOICES[R() < .5 ? 'plain' : 'formal'];
     const lines = [pick(V.hi), `I'm ${p.first} ${p.last} and I'd love to open ${pick(IDEA[v])} in your building. I'll call it ${pick(NAMES[v])}.`];
     const sk = skill >= 4 ? 'hi' : skill >= -2 ? 'mid' : 'lo'; lines.push(pick(SKILL_LINE[sk]).replace('{k}', k));
     p.traits.slice(1).forEach(tr => { if (R() < .55 && L.HINTS[tr]) lines.push(pick(L.HINTS[tr])); });
@@ -156,14 +231,14 @@
     const u = S.building.units[i]; const b = u.biz; const x = L.pitchOf(S, i, id); if (!x) return 'Not possible'; const p = L.person(S, id);
     b.ad.pitches.filter(z => z !== x).forEach(z => dropPitch(S, i, z)); L.removeMail(S, m => m.cat === 'applications' && m.ref === x.id); b.ad = null;
     Object.assign(b, { t: x.t, v: x.v, name: x.name, owner: p.id, rent: x.rent, share: x.share, skill: x.skill, lease: x.lease || 24, leaseEnd: S.day + (x.lease || 24) * 30, owed: 0, since: S.day, low: 0, help: null, patch: null, leaving: null, mine: null, up: b.up || {} });
-    b.h = clamp(55 + (L.BIZ[x.t].area[S.building.area] || 0) * .5 + x.skill + ri(-4, 4), 25, 85);
+    b.h = clamp(55 + (L.bizDef(x).area[S.building.area] || 0) * .5 + x.skill + ri(-4, 4), 25, 85);
     p.status = 'owner'; p.biz = i; p.moveIn = S.day; p.landMood = 4; p.happy = 65; p.hist.push({ d: S.day, t: `Opened ${x.name}` });
     L.note(S, `${p.first} opened ${x.name} in unit ${i + 1}.`, 'good'); (S.toasts = S.toasts || []).push(`${x.name} is open!`);
     L.xp && L.xp(S, 30, 'business'); return null;
   };
   function pitchDay(S, i) {
     const b = S.building.units[i].biz; const ad = b.ad; if (!ad) return;
-    while (ad.arrivals.length && ad.arrivals[0] <= S.day) { ad.arrivals.shift(); const ty = Object.keys(L.BIZ).filter(k => L.bizUnlocked(S, k)); const fresh = ty.filter(k => !ad.pitches.some(z => z.t === k)); const x = L.makePitch(S, i, R() < .8 && fresh.length ? pick(fresh) : null); ad.pitches.push(x); const p = L.person(S, x.id); L.mail(S, { cat: 'applications', from: p.first + ' ' + p.last, subject: `Business plan: ${x.name}`, body: x.letter, unit: i, ref: p.id }); }
+    while (ad.arrivals.length && ad.arrivals[0] <= S.day) { ad.arrivals.shift(); const ty = L.bizKeys().filter(k => L.bizUnlockedV(S, k)); const fresh = ty.filter(k => !ad.pitches.some(z => z.v === k)); const x = L.makePitch(S, i, null, R() < .8 && fresh.length ? pick(fresh) : null); ad.pitches.push(x); const p = L.person(S, x.id); L.mail(S, { cat: 'applications', from: p.first + ' ' + p.last, subject: `Business plan: ${x.name}`, body: x.letter, unit: i, ref: p.id }); }
     // pitches you leave too long find another place
     ad.pitches.slice().forEach(x => { if (S.day - x.day > 25) { L.rejectPitch(S, i, x.id); } });
   }
@@ -188,7 +263,7 @@
 
   // ---------- money ----------
   L.bizSales = function (S, i) {
-    const u = S.building.units[i]; const b = u.biz; if (!L.bizRun(b)) return 0; const T = L.BIZ[b.t];
+    const u = S.building.units[i]; const b = u.biz; if (!L.bizRun(b)) return 0; const T = L.bizDef(b);
     let mult = .35 + b.h / 100 * 1.1; const sea = L.season ? L.season(S) : null;
     Object.keys(b.up || {}).filter(k => L.BIZ_UPS[b.t].includes(k)).forEach(k => { const d = L.BIZ_UP[k]; if (d && d.sales) mult *= 1 + d.sales * (d.summer ? (sea === 'summer' ? 2 : sea === 'winter' ? .3 : 1) : 1) / 100; });
     return Math.round(base(S, u) * T.sales * mult / 10) * 10;
@@ -197,8 +272,8 @@
 
   // health drifts toward a target set by the area, season, owner mood, upgrades, your help and bad patches
   L.bizTarget = function (S, i) {
-    const u = S.building.units[i]; const b = u.biz; const T = L.BIZ[b.t]; const p = L.bizFace(S, u); const sea = L.season ? L.season(S) : null;
-    let t = 47 + (T.area[S.building.area] || 0) + (sea && T.season[sea] || 0) + (p ? (p.happy - 55) / 4 : 0) + ((S.rep || 3) - 3) * 4;
+    const u = S.building.units[i]; const b = u.biz; const T = L.bizDef(b); const p = L.bizFace(S, u); const sea = L.season ? L.season(S) : null;
+    let t = 47 + T.health + (T.area[S.building.area] || 0) + (sea && T.season[sea] || 0) + (p ? (p.happy - 55) / 4 : 0) + ((S.rep || 3) - 3) * 4;
     Object.keys(b.up || {}).filter(k => L.BIZ_UPS[b.t].includes(k)).forEach(k => { const d = L.BIZ_UP[k]; if (d && d.health) t += d.health; });
     if (b.mine && L.ownTarget) t += L.ownTarget(S, i, b);
     if (p) { if (has(p, 'neat')) t += 3; if (has(p, 'messy')) t -= 3; if (has(p, 'social')) t += 3; if (has(p, 'forgetful')) t -= 2; }
@@ -212,7 +287,7 @@
 
   // ---------- daily ----------
   function bizDay(S) {
-    const B = S.building; if (!B) return;
+    const B = S.building; if (!B) return; L.bizMigrate(S);
     B.units.forEach((u, i) => {
       if (u.bizConv && u.bizConv.until <= S.day) finishConvert(S, i);
       const b = u.biz; if (!b) return;
@@ -222,7 +297,7 @@
       if (L.leaseDay && L.leaseDay(S, i) === 'gone') return;
       const p = L.bizOwner(S, u); if (!p) { b.owner = null; return; }
       if (b.leaving && b.leaving <= S.day) { L.bizClose(S, i, `${p.first} has packed up ${L.bizName(b)} and moved out, as you asked. The space in unit ${i + 1} is empty.`); return; }
-      const T = L.BIZ[b.t];
+      const T = L.bizDef(b);
       if (!b.patch || b.patch.until <= S.day) { b.patch = null; if (R() < .006 * T.swing) b.patch = { until: S.day + ri(30, 60), amt: ri(15, 28) }; }
       b.h = clamp(b.h + (L.bizTarget(S, i) - b.h) * .04 + (R() - .5) * 2.4 * T.swing, 0, 100);
       if (b.mk && b.mk > S.day) b.h = clamp(b.h + .5, 0, 100);
@@ -263,13 +338,24 @@
   L.bizMood = function (S, ui, p, only) {
     let x = 0; const g = L.geom(S); const me = g.cells[ui]; if (!me) return 0;
     L.bizList(S).forEach(i => {
-      if (only != null && i !== only) return; const u = S.building.units[i]; const b = u.biz; if (!L.bizRun(b)) return; const T = L.BIZ[b.t]; const c = g.cells[i];
+      if (only != null && i !== only) return; const u = S.building.units[i]; const b = u.biz; if (!L.bizRun(b)) return; const c = g.cells[i];
       const above = me.f === 1 && Math.min(c.x + c.w, me.x + me.w) - Math.max(c.x, me.x) >= 16;
       const q = b.up || {};
-      if (b.t === 'cafe') { x += 1 + (T.likes.some(t => has(p, t)) ? 2 : 0) + (q.oven ? 1 : 0); if (above && (has(p, 'night_shift') || has(p, 'night_owl')) && !(q.bay)) x -= 3; }
-      else if (b.t === 'bar') { const k = q.soundproof ? .5 : 1; if (T.likes.some(t => has(p, t))) x += 3; const mind = T.dislikes.some(t => has(p, t)) || (L.kidsOf && L.kidsOf(S.building.units[ui]).length); if (mind) x -= Math.round((above ? 6 : 3) * k); else if (above) x -= Math.round(1 * k); }
-      else if (b.t === 'shop') { x += 2 + (p.age >= 65 ? 2 : 0); }
-      else if (b.t === 'studio') { if (b.v === 'gym' && p.age < 40) x += 2; else if (b.v === 'salon' && has(p, 'social')) x += 1; }
+      const tr = L.bizDef(b).traits; const kids = L.kidsOf && L.kidsOf(S.building.units[ui]).length; const snd = q.soundproof ? .5 : 1;
+      tr.forEach(k => {
+        if (k === 'loud') { if (has(p, 'party') || has(p, 'night_owl') || has(p, 'loud_music')) x += 2; else if (has(p, 'quiet') || has(p, 'early_bird') || has(p, 'night_shift') || has(p, 'homebody') || kids) x -= Math.round((above ? 5 : 2) * snd); else if (above) x -= Math.round(snd); }
+        else if (k === 'smell') { if (has(p, 'good_cook')) x += 1; if (above) x -= has(p, 'neat') || has(p, 'allergic') ? 3 : 1; }
+        else if (k === 'aroma') { x += 1 + (above ? 1 : 0) + (has(p, 'good_cook') ? 1 : 0) + (q.oven ? 1 : 0); }
+        else if (k === 'early') { if (above && (has(p, 'night_shift') || has(p, 'night_owl')) && !q.bay) x -= 3; }
+        else if (k === 'late') { if (has(p, 'night_owl')) x += 1; if (above && (has(p, 'early_bird') || kids)) x -= Math.round(3 * snd); }
+        else if (k === 'crowds') { if (has(p, 'social') || has(p, 'gossip')) x += 2; if (above && has(p, 'quiet')) x -= 2; }
+        else if (k === 'handy') { x += 2 + (p.age >= 65 ? 2 : 0); }
+        else if (k === 'kids') { if (kids) x += 3; }
+        else if (k === 'pets') { if (has(p, 'dog') || has(p, 'cat')) x += 3; if (has(p, 'allergic')) x -= above ? 4 : 2; }
+        else if (k === 'green') { x += has(p, 'green') ? 3 : 1; }
+        else if (k === 'young') { if (p.age < 35) x += 2; }
+        else if (k === 'quiet') { if (has(p, 'quiet') || has(p, 'homebody')) x += 2; }
+      });
     });
     return clamp(x, -10, 8);
   };
@@ -305,7 +391,7 @@
       c: (S, d, p) => { const b = S.building.units[d.bu].biz; return [C('Go and bring the tenants', [[p, 5]].concat(ts(S).map(q => [q, has(q, 'social') || has(q, 'good_cook') ? 3 : 1])), () => { b.h = clamp(b.h + 5, 0, 100); ts(S).forEach((a, k) => ts(S).slice(k + 1).forEach(c => L.addRel && L.addRel(S, a, c, 1))); return 'A full house and good food. Neighbours got to know each other.'; }),
         C('Ask them to end by ten', [[p, -2]].concat(ts(S).filter(q => has(q, 'quiet') || has(q, 'early_bird')).map(q => [q, 2])), () => 'A short and civilised evening.'),
         C('Wish them luck', [[p, 1]], () => 'You hear it went well.')]; } },
-    biz_noise: { cd: 60, when: (S, b) => b.t === 'bar' && minders(S).length && !(b.up || {}).soundproof, t: 'Noise from the bar', data: (S, b) => { const q = pick(minders(S)); return q ? { q: q.id } : null; }, x: (S, b, p, d) => `${L.person(S, d.q).first} complains that the music from ${L.bizName(b)} keeps them up at night.`,
+    biz_noise: { cd: 60, when: (S, b) => L.bizHasTr(b, 'loud') && minders(S).length && !(b.up || {}).soundproof, t: 'Noise from the bar', data: (S, b) => { const q = pick(minders(S)); return q ? { q: q.id } : null; }, x: (S, b, p, d) => `${L.person(S, d.q).first} complains that the music from ${L.bizName(b)} keeps them up at night.`,
       c: (S, d, p) => { const q = L.person(S, d.q); const b = S.building.units[d.bu].biz; return [C(`Ask ${p.first} to close at 23`, [[q, 5], [p, -4]], () => { b.early = S.day + 90; return 'Quieter nights. Fewer customers.'; }),
         C('Pay half the soundproofing', [[q, 4], [p, 5]], () => { startUp(S, d.bu, 'soundproof'); return 'Thick panels and a heavy door. Much better.'; }, { cost: 3000 }),
         C('It\'s city life', [[q, -6], [p, 2]], () => `${q.first} buys earplugs, grumbling.`, { risk: true })].filter(Boolean); } },
