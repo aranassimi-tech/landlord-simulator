@@ -200,7 +200,7 @@
       }
     }
     // the cat: a stray visits the roof; the building cat roams the yard by day and sleeps on the roof at night
-    const stray = !S.buildingCat && S.catVisit > S.day;
+    const pend = e => e && e.kind === 'straycat'; const stray = !S.buildingCat && (S.catVisit > S.day || (S.events || []).some(pend) || (S.waiting || []).some(pend));
     if ((S.buildingCat || stray) && A.roofTop) {
       const col = stray ? '#8a7a68' : '#77718c', wh = '#f4f0f8', eye = night ? '#ffe040' : '#80e0a0';
       const cat = (x, y, dir, pose) => {
