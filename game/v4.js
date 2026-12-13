@@ -294,7 +294,15 @@
   // hooks into the day and the month
   // =====================================================================
   const oldTick = L.tick;
-  L.tick = function (S) { const r = oldTick(S); if (!S.over) { familyDay(S); dreamTick(S); meetingCheck(S); inspDay(S); } return r; };
+  // GIANT CAT WEEK — the last week of February in leap years, every cat in town is enormous
+  L.giantCats = S => { const x = L.dateOf(S.day); return x.year % 4 === 0 && x.month === 1 && x.day >= 24; };
+  function catWeek(S) {
+    const x = L.dateOf(S.day); if (!(x.year % 4 === 0 && x.month === 1 && x.day === 24)) return;
+    const cats = (+S.buildingCat || 0) + L.tenantsList(S).filter(p => has(p, 'cat')).length; if (!cats) return;
+    L.mail(S, { cat: 'building', from: 'Building', subject: 'Giant Cat Week!', body: `It happens every four years. Nobody knows why. For one week, every cat in town is ENORMOUS. ${cats > 1 ? 'Your cats are' : 'Your cat is'} taking up the whole yard. It will pass on the 30th of February.` });
+    (S.toasts = S.toasts || []).push('Giant Cat Week!');
+  }
+  L.tick = function (S) { const r = oldTick(S); if (!S.over) { familyDay(S); dreamTick(S); meetingCheck(S); inspDay(S); catWeek(S); } return r; };
   const oldEM = L.endMonth;
   L.endMonth = function (S) { const r = oldEM.apply(this, arguments); familyMonth(S); inspMonth(S); return r; };
 
