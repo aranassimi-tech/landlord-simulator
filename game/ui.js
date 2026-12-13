@@ -547,6 +547,7 @@ function expireWaiting(S) {
   S.waiting = S.waiting.filter(e => { if (e.due > S.day) return true; const pv = L.choicePreview(S, e); const n = pv ? pv.length : (e.choices || [1]).length; const r = L.resolveEvent(S, e, n - 1); L.mail(S, { cat: 'tenants', from: 'Unanswered', subject: e.title + ' — no answer', body: 'You never answered, so it counted as a no.\n\n' + (r || '') }); return false; });
 }
 function showEvent(e) {
+  if (e.kind === 'meeting' || e.kind === 'dream') setTimeout(() => { if (modalOpen()) tour(e.kind === 'meeting' ? 'meeting' : 'dream_ev'); }, 450);
   const S = app.S; if (L.eventStale && L.eventStale(S, e)) { L.resolveEvent(S, e, 0); return pump(); } snd(e.kind === 'problem' || e.kind === 'late' ? 'bad' : 'event');
   if (e.kind === 'problem') {
     const u = S.building.units[e.data.u]; const pi = u.problems.findIndex(p => p.type === e.data.type && !p.fix);
@@ -742,7 +743,7 @@ function purgeNotes() { const S = app.S; if (!S || !app.noteSeen || !app.noteSee
 function shClose() { purgeNotes(); app.sheetKey = null; $('#sheet').classList.remove('on'); app.sel = -1; app.sheetLive = null; document.querySelectorAll('#bbar button').forEach(b => b.classList.remove('cur')); }
 function openSheet(kind, arg) {
   if (kind !== 'inbox' || app.inboxMode !== 'notes') purgeNotes();
-  setTimeout(() => { const S2 = app.S; if (!S2) return; const k2 = kind === 'money' && app.monTab === 'prov' ? 'prov' : kind === 'tenants' && app.tenTab === 'rel' ? 'rel' : kind === 'apt' ? (L.tenantOf(S2, S2.building.units[arg]) ? 'apt_tenant' : 'apt_empty') : kind; if (TOURS[k2] && $('#sheet').classList.contains('on') && !modalOpen()) tour(k2); }, 350);
+  setTimeout(() => { const S2 = app.S; if (!S2) return; const k2 = kind === 'money' && app.monTab === 'prov' ? 'prov' : kind === 'tenants' && app.tenTab === 'rel' ? 'rel' : kind === 'apt' ? (L.tenantOf(S2, S2.building.units[arg]) ? ['apt_tenant', $('.dreamc') && 'dream', $('.kidrow') && 'kids'].find(t => t && !S2.hints['t_' + t]) || 'apt_tenant' : 'apt_empty') : kind === 'building' && S2.hints.t_building && S2.insp ? 'insp_tile' : kind; if (TOURS[k2] && $('#sheet').classList.contains('on') && !modalOpen()) tour(k2); }, 350);
   if (kind === 'prov') { app.monTab = 'prov'; kind = 'money'; }
   const el = $('#sheet'); const key = kind + ':' + (arg == null ? '' : arg); if (!el.classList.contains('on') || app.sheetKey !== key) { el.classList.add('anim'); clearTimeout(app.animT); app.animT = setTimeout(() => el.classList.remove('anim'), 450); } if (app.sheetKey !== key) el.scrollTop = 0; app.sheetKey = key; el.classList.add('on'); app.sheetLive = null;
   document.querySelectorAll('#bbar button').forEach(b => b.classList.toggle('cur', b.dataset.s === ({ loan: 'money', costs: 'money', flow: 'money', worth: 'money', reviews: 'money', cond: 'building', home: 'building' }[kind] || kind)));
@@ -1309,19 +1310,28 @@ const TOURS = {
   apt_empty: [['.stepper', 'Set the rent', 'Market rent is a good start. Lower rent brings more applicants; higher rent fewer.'], ['#sheet .seg', 'Advertise', 'Bigger adverts cost more but bring more letters. Letters arrive over a few days.'], ['.ups', 'Upgrades', 'An empty apartment is the perfect time for a new kitchen, bathroom or floors.']],
   apt_tenant: [['#sheet .who', 'Tenant card', 'Who lives here, their rent and lease.'], ['.moodbars', 'Why they feel this way', 'Neighbours, the home itself, rent and how you treat them all add up to their happiness.'], ['.acts', 'Interact', 'Chat, give a gift, remind about rent or offer a discount. Each has a cool-down.'], ['.contract', 'The lease', 'Length, notice period and the house rules you agreed on.']],
   sign: [['#sLease', 'Lease length', 'The ♥ marks what they wished for. Matching their wish makes them happier.'], ['#sNotice', 'Notice period', 'Three months makes tenants feel secure — but your own notice also takes three months.'], ['.rule', 'House rules', 'Pick rules for this lease. Strict rules prevent trouble, but tenants who clash with them may break them.']],
+  dream: [['.dreamc', 'Dreams', 'Every tenant has a life goal. It unfolds as three stories months apart, and your answers move the bar up or down.'], ['.dreamc', 'A dream come true', 'Help it all the way and they celebrate, leave a 5-star review and stay at least a year.']],
+  dream_ev: [['#mbox .ch', 'A dream story', 'This is part of a tenant\'s dream. Your choice moves it forward or back — follow it on their tenant card.']],
+  kids: [['.kidrow', 'Kids', 'Kids grow a year every 120 days, from baby to teen, and move out at 18.'], ['.kidrow', 'Room to grow', 'A growing family needs space. In a cramped home they get unhappy — offer them a bigger apartment.']],
+  meeting: [['#mbox .ch', 'The building meeting', 'Once a year the tenants vote. The faces show who wants what. Fund one of the top three, or say not this year.']],
+  insp_tile: [['[data-go="insp"]', 'Inspection coming', 'The city will inspect your building. Open the checklist to see what to fix before the day.']],
+  insp: [['#sheet .list', 'Inspection checklist', 'What the inspector would find today. Tap an item to open that apartment and fix it.'], ['#sheet .list .li:last-child', 'Model Building', 'No issues and 70% average condition wins a golden plaque by the door.']],
+  skills: [['#skView', 'Skill tree', 'Four branches grow from you: Money, People, Builder and Market. A skill opens once the one before it is learned.'], ['.skn.can', 'Ready to learn', 'Glowing skills can be learned now. Tap one to see what it does.'], ['#skReset', 'Reset', 'Changed your mind? Get all your points back for a fee.']],
+  market: [['#mkList', 'Sell', 'List your building and wait for offers, or sell now for less.'], ['[data-mk]', 'Your next building', 'Pick where to move. Buy at the asking price or bid against rivals; foreclosures are cheap but hide problems.'], ['.li.dim', 'Unlocks', 'Bigger building types open as you level up.']],
+  trophies: [['#sheet .lbl', 'Challenges', 'Now and then a challenge fits your situation. Beat it in time for a reward.'], ['.trophies', 'Trophies', 'Progress on every trophy. Each one pays cash, reputation or new facade colours.']],
   upgrades: [['.ups', 'Building upgrades', 'Paid from savings. Big projects take weeks and the noise bothers tenants while they last.'], ['#sheet .list', 'Apartment upgrades', 'Open an apartment to renovate it. Kitchens, bathrooms and floors need it empty.']]
 };
 function tour(key, fromQueue) {
   const S = app.S; const steps = TOURS[key];
   if (!S || !steps || S.hints['t_' + key] || !settings().tips || app.coach) { if (fromQueue) pump(); return; }
-  S.hints['t_' + key] = 1; let k = 0; if (key === 'hud' && $('#sheet').classList.contains('on')) shClose();
+  let k = 0; if (key === 'hud' && $('#sheet').classList.contains('on')) shClose();
   const box = $('#coach'); app.coach = key;
   const end = () => { box.classList.remove('on'); box.innerHTML = ''; app.coach = null; if (fromQueue) pump(); };
   const show = () => {
     if (app.S !== S || app.coach !== key) { if (app.coach === key) app.coach = null; return; }
     while (k < steps.length && steps[k][0] && !document.querySelector(steps[k][0])) k++;
     if (k >= steps.length) return end();
-    const [sel, title, text] = steps[k]; const el = sel ? document.querySelector(sel) : null;
+    const [sel, title, text] = steps[k]; const el = sel ? document.querySelector(sel) : null; S.hints['t_' + key] = 1;
     let spot = '', pos = 'center';
     if (el) { el.scrollIntoView({ block: 'nearest' }); const r = el.getBoundingClientRect(); const pad = 6; spot = `<div class="cspot" style="left:${r.left - pad}px;top:${r.top - pad}px;width:${r.width + pad * 2}px;height:${r.height + pad * 2}px"></div>`; pos = r.height > innerHeight * .45 ? 'top:50%;transform:translateY(-50%)' : r.top + r.height / 2 > innerHeight / 2 ? `top:${Math.max(12, r.top - 12)}px;transform:translateY(-100%)` : `top:${Math.min(innerHeight - 200, r.bottom + 12)}px`; }
     box.innerHTML = `${spot || '<div class="cdim"></div>'}<div class="cbub" style="${el ? pos : 'top:50%;transform:translateY(-50%)'}"><b>${esc(title)}</b><p>${esc(text)}</p><div class="crow"><button class="ghost sm" id="cSkip">Skip tips</button><span class="mute small">${k + 1} / ${steps.length}</span><button class="pri sm" id="cNext">${k + 1 < steps.length ? 'Next' : 'Got it'}</button></div></div>`;
