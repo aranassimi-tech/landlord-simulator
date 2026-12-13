@@ -56,6 +56,7 @@ canvas.pt{image-rendering:pixelated;background:linear-gradient(180deg,#e9e1ff,#f
     <p class="tag">Buy a building. Pick your tenants. Find out who they really are.</p>
     <div id="menuBtns"></div>
     <p class="mute" id="saveNote" style="font-size:13px"></p>
+    <p class="ver" id="ver"></p>
   </div>
 </section>
 
@@ -101,6 +102,7 @@ canvas.pt{image-rendering:pixelated;background:linear-gradient(180deg,#e9e1ff,#f
 #zoom button{min-height:44px;min-width:44px;padding:0;border-radius:15px;box-shadow:0 3px 10px rgba(20,10,50,.25);display:flex;align-items:center;justify-content:center;color:var(--ink)}#zoom .ic{width:20px;height:20px}
 #pz{position:absolute;top:122px;left:50%;transform:translateX(-50%);font-weight:800;font-size:14px;padding:6px 16px;color:var(--mute);pointer-events:none;animation:pop .3s var(--spring);z-index:4}
 #toast{position:absolute;left:50%;top:122px;transform:translateX(-50%);z-index:8;display:flex;flex-direction:column;gap:6px;pointer-events:none;width:min(92vw,420px);align-items:center}
+.ver{color:var(--mute);font-size:11px;font-weight:700;opacity:.7;margin-top:18px}
 #toast div.tap{pointer-events:auto;cursor:pointer}#toast div svg{vertical-align:-3px}
 #toast div{background:var(--ink);color:#fff;border-radius:999px;padding:8px 16px;font-weight:800;font-size:14px;animation:pop .35s var(--spring),fade 4s forwards;box-shadow:0 6px 18px rgba(20,10,50,.3)}
 @keyframes fade{0%,80%{opacity:1}100%{opacity:0}}
@@ -378,19 +380,11 @@ body.bgrun:has(#sheet.on) .clock{z-index:12;transform:scale(.8);transform-origin
 <div id="radial"></div>
 <div id="coach"></div>
 </div>
-<script src="data.js"></script>
-<script src="logic.js"></script>
-<script src="events.js"></script>
-<script src="social.js"></script>
-<script src="rules.js"></script>
-<script src="upgrades.js"></script>
-<script src="households.js"></script>
-<script src="seasons.js"></script>
-<script src="loans.js"></script>
-<script src="stories.js"></script>
-<script src="achievements.js"></script>
-<script src="progression.js"></script><script src="lots.js"></script><script src="v3x.js"></script><script src="v4.js"></script>
-<script src="art.js"></script><script src="facade.js"></script>
-<script src="ui.js"></script>
+<script>
+// LL_VER is stamped by the publish workflow; each version loads fresh files instead of old cached ones
+window.LL_VER = 'dev';
+['data', 'logic', 'events', 'social', 'rules', 'upgrades', 'households', 'seasons', 'loans', 'stories', 'achievements', 'progression', 'lots', 'v3x', 'v4', 'art', 'facade', 'ui']
+  .forEach(n => document.write('<script src="' + n + '.js?v=' + encodeURIComponent(LL_VER === 'dev' ? Date.now() : LL_VER) + '"><\/script>'));
+</script>
 </body>
 </html>

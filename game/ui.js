@@ -68,6 +68,7 @@ function applySettings() { const o = settings(); setVolumes(); document.body.cla
 function seg(key, opts) { const v = settings()[key]; return `<div class="segc" data-set="${key}">${opts.map(([val, lab]) => `<button data-v="${val}" class="${String(v) === String(val) ? 'on' : ''}">${lab}</button>`).join('')}</div>`; }
 function tog(key, lab, sub) { return `<label class="setrow"><span class="grow"><b>${lab}</b>${sub ? `<br><span class="mute small">${sub}</span>` : ''}</span><input type="checkbox" class="sw" data-tog="${key}" ${settings()[key] ? 'checked' : ''}></label>`; }
 function vol(key, icon, lab) { return `<label class="setrow vol" aria-label="${lab}">${ic(icon, 'in')}<input type="range" min="0" max="100" step="5" data-vol="${key}" value="${settings()[key]}"><b class="small">${settings()[key]}</b></label>`; }
+const VER = 'Beta ' + (window.LL_VER || 'dev');
 function settingsHtml(inGame) {
   return `<div class="setg"><div class="lbl">${ic('play', 'in')} Gameplay</div>
     <div class="setrow col"><b>Length of a day</b>${seg('dayLen', [[5, '5 s'], [10, '10 s'], [20, '20 s']])}</div>
@@ -86,8 +87,9 @@ function settingsHtml(inGame) {
   <div class="setg"><div class="lbl">${ic('save', 'in')} Saves & data</div>
     <div class="setrow col"><b>Autosave</b>${seg('autosave', [['day', 'Every day'], ['week', 'Every week'], ['month', 'Every month']])}</div>
     ${inGame ? `<button class="ghost" id="setCopy">${ic('save')} Copy save as code</button>` : `<button class="ghost" id="setPaste">${ic('save')} Load a save code</button>`}
-    <button class="ghost bad" id="setWipe">${ic('trash')} Delete all data</button></div>`;
+    <button class="ghost bad" id="setWipe">${ic('trash')} Delete all data</button></div><p class="ver">${VER}</p>`;
 }
+{ const v = document.getElementById('ver'); if (v) v.textContent = VER; }
 function wireSettings(el, inGame) {
   el.querySelectorAll('[data-set]').forEach(g => g.querySelectorAll('button').forEach(b => b.onclick = () => { const v = b.dataset.v; setSetting(g.dataset.set, isNaN(+v) ? v : +v); g.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); }));
   el.querySelectorAll('[data-tog]').forEach(c => c.onchange = () => setSetting(c.dataset.tog, c.checked));
