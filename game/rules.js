@@ -44,7 +44,9 @@
     water: { name: 'Water', icon: 'drip', base: 15, tiers: [{ cost: .85, outage: .003 }, { cost: 1, outage: .001 }, { cost: 1.2, outage: 0, pure: true }] },
     cleaning: { name: 'Stairwell cleaning', icon: 'sparkle', base: 10, none: { cost: 0, clean: -1 }, tiers: [{ cost: .7, clean: -1 }, { cost: 1, clean: 0 }, { cost: 1.4, clean: 1 }] },
     insurance: { name: 'Insurance', icon: 'key', none: { cost: 0, cover: 0 }, tiers: [{ cost: .6, cover: .1 }, { cost: 1, cover: .25 }, { cost: 1.7, cover: .5 }] },
-    repairs: { name: 'Repair company', icon: 'wrench', none: { cost: 1.5, days: 2, redo: .25 }, tiers: [{ cost: .8, days: 2, redo: .18 }, { cost: 1, days: 0, redo: .05 }, { cost: 1.35, days: -1, redo: 0, bonus: 2 }] }
+    repairs: { name: 'Repair company', icon: 'wrench', none: { cost: 1.5, days: 2, redo: .25 }, tiers: [{ cost: .8, days: 2, redo: .18 }, { cost: 1, days: 0, redo: .05 }, { cost: 1.35, days: -1, redo: 0, bonus: 2 }] },
+    // pest control: with a contract, bugs and mice are rarer and treated for free
+    pests: { name: 'Pest control', icon: 'bug', base: 5, none: { cost: 0, rare: 1, back: 1 }, tiers: [{ cost: .7, rare: .5, back: .3 }, { cost: 1, rare: .3, back: .1 }, { cost: 1.4, rare: .15, back: 0 }] }
   };
   L.COMPANIES = {
     usa: {
@@ -52,28 +54,40 @@
       power: [['ValueVolt', 'Cheap power, but outages are common.'], ['MetroGrid', 'Reliable and fairly priced.'], ['GreenSpark Energy', 'Pricier, 100% green and never cuts out. Green-thumb tenants love it.']],
       water: [['AquaBasic', 'Cheap, but the pressure drops now and then.'], ['CityWater Co.', 'Steady supply at a normal price.'], ['ClearSpring Utilities', 'Filtered and always on. Tenants notice the difference.']],
       cleaning: [['QuickMop', 'Cheap, but the stairwell is often a bit grubby. Neat tenants notice.'], ['Shine & Co.', 'Clean stairs every week.'], ['Sparkle Premium', 'Spotless stairwell, slower wear. Everyone appreciates it.']],
-      repairs: [["Handy Hank's", 'Cheap, but slow — and the fix doesn\'t always hold.'], ['FixRight Co.', 'Fair prices and decent work.'], ['Apex Property Care', 'Premium: a day faster, spotless work, tenants are impressed.']]
+      repairs: [["Handy Hank's", 'Cheap, but slow — and the fix doesn\'t always hold.'], ['FixRight Co.', 'Fair prices and decent work.'], ['Apex Property Care', 'Premium: a day faster, spotless work, tenants are impressed.']],
+      pests: [['BugBusters', 'Cheap. Pests are rarer and treated free, but they sometimes come back.'], ['PestAway', 'Regular checks. Pests are rare, treated free and rarely return.'], ['Guardian Pest Pro', 'Premium: checks the whole building. Pests almost never show up.']]
     },
     sweden: {
       insurance: [['Sparskydd', 'Cheapest premium: pays a tenth of every repair bill.'], ['Trygghem', 'Solid cover: pays a quarter of every repair bill.'], ['Granit Försäkring', 'Expensive, but pays half of every repair bill.']],
       power: [['Billigström', 'Cheap power, but outages are common.'], ['Nordkraft', 'Reliable and fairly priced.'], ['Grönvind Energi', 'Pricier, 100% green and never cuts out. Green-thumb tenants love it.']],
       water: [['Vattenbas', 'Cheap, but the pressure drops now and then.'], ['Kommunvatten', 'Steady supply at a normal price.'], ['Källklar', 'Filtered and always on. Tenants notice the difference.']],
       cleaning: [['Snabbstäd', 'Cheap, but the stairwell is often a bit grubby. Neat tenants notice.'], ['Rent & Fint', 'Clean stairs every week.'], ['Glans Premium', 'Spotless stairwell, slower wear. Everyone appreciates it.']],
-      repairs: [['Fixarn', 'Cheap, but slow — and the fix doesn\'t always hold.'], ['Hemservice Norr', 'Fair prices and decent work.'], ['Premiumbygg', 'Premium: a day faster, spotless work, tenants are impressed.']]
+      repairs: [['Fixarn', 'Cheap, but slow — and the fix doesn\'t always hold.'], ['Hemservice Norr', 'Fair prices and decent work.'], ['Premiumbygg', 'Premium: a day faster, spotless work, tenants are impressed.']],
+      pests: [['Krypkollen', 'Cheap. Pests are rarer and treated free, but they sometimes come back.'], ['Skadedjursväktarna', 'Regular checks. Pests are rare, treated free and rarely return.'], ['Husskydd Premium', 'Premium: checks the whole building. Pests almost never show up.']]
     }
   };
-  L.PROV_KEYS = ['power', 'water', 'cleaning', 'insurance', 'repairs'];
+  L.PROV_KEYS = ['power', 'water', 'cleaning', 'insurance', 'repairs', 'pests'];
   // the contract for a provider type; buildings come with the previous owner's contracts, ending within the first year
   L.pcontract = function (S, k) {
     S.pc = S.pc || {};
+    if (!S.pc[k] && k === 'pests') S.pc[k] = L.noneContract(S); // a new service: nobody starts with one
     if (!S.pc[k]) { const old = (S.providers || {})[k]; let h = 0; for (const ch of k + (S.landlord ? S.landlord.name : '')) h = (h * 31 + ch.charCodeAt(0)) | 0; S.pc[k] = { t: old != null ? old : 1, price: 1, start: S.day, end: S.day + 150 + Math.abs(h) % 200, len: 1 }; }
     return S.pc[k];
   };
   L.provider = (S, k) => L.pcontract(S, k).t;
   // optional services: cleaning, insurance and repairs can be dropped (tier -1)
-  L.PROV_OPT = { cleaning: 1, insurance: 1, repairs: 1 };
-  const NONE = { cleaning: ['No cleaning', 'The stairwell gets dirty unless you clean it yourself.'], insurance: ['No insurance', 'You pay every repair bill in full.'], repairs: ['Handyman per job', 'No contract: every job costs more, takes longer and fails more often.'] };
+  L.PROV_OPT = { cleaning: 1, insurance: 1, repairs: 1, pests: 1 };
+  const NONE = { cleaning: ['No cleaning', 'The stairwell gets dirty unless you clean it yourself.'], insurance: ['No insurance', 'You pay every repair bill in full.'], repairs: ['Handyman per job', 'No contract: every job costs more, takes longer and fails more often.'], pests: ['No pest control', 'You pay for every treatment yourself, and pests come more often.'] };
   L.provNone = (S, k) => L.pcontract(S, k).t < 0;
+  L.pestRate = S => L.providerInfo(S, 'pests').rare;
+  // with a contract the company comes for free; returns true when it handled the pests. p: the tenant whose place has bugs, or null for the stairwell
+  L.pestTreat = function (S, p) {
+    if (L.provNone(S, 'pests')) return false; const info = L.providerInfo(S, 'pests'); const U = S.building.units;
+    if (p) { const u = U[p.unit]; u.fx = Object.assign(u.fx || {}, { pests: S.day + 1 }); if (L.reveal && p.traits.includes('messy')) L.reveal(S, p, 'messy', 'pests');
+      if (R() < info.back * (p.traits.includes('messy') ? 1 : .5)) { u.fx.pests = S.day + 8; L.neighbours(S, p.unit).forEach(n => { const q = L.tenantOf(S, U[n]); if (q) q.landMood = (q.landMood || 0) - 1; }); } }
+    L.mail(S, { cat: 'building', from: info.name, subject: 'Pest control visit', body: p ? `Bugs were reported in ${p.first}'s apartment (${p.unit + 1}). We treated it. Covered by your contract.` : 'Mice were seen in the stairwell. We set traps and sealed the holes. Covered by your contract.' });
+    return true;
+  };
   L.canDrop = (S, k) => !!L.PROV_OPT[k] && !L.provNone(S, k) && L.pcontract(S, k).end - S.day <= 0;
   L.noneContract = S => ({ t: -1, price: 1, start: S.day, end: 1e9, len: 0 });
   L.dropProvider = (S, k) => { if (!L.canDrop(S, k)) return false; S.pc[k] = L.noneContract(S); return true; };
@@ -122,7 +136,7 @@
   const oldRC = L.runningCosts;
   L.runningCosts = function (S) {
     const rc = oldRC(S); const pm = k => L.provCost(S, k, L.provider(S, k), L.pcontract(S, k).price) * (L.flex(S, k) ? 1.3 : 1);
-    rc.parts = { power: pm('power'), water: pm('water'), cleaning: pm('cleaning') }; rc.utilities = rc.parts.power + rc.parts.water + rc.parts.cleaning; rc.insurance = pm('insurance'); return rc;
+    rc.parts = { power: pm('power'), water: pm('water'), cleaning: pm('cleaning'), pests: pm('pests') }; rc.utilities = rc.parts.power + rc.parts.water + rc.parts.cleaning + rc.parts.pests; rc.insurance = pm('insurance'); return rc;
   };
   L.cleanWear = S => L.provNone(S, 'cleaning') ? 1.1 + (S.dirt || 0) * .003 : 1 - L.providerInfo(S, 'cleaning').clean * .1;
   const oldOF = L.oldFactor;
@@ -198,7 +212,7 @@
     const was = S.dirt || 0; const messy = L.tenantsList(S).filter(p => has(p, 'messy')).length;
     S.dirt = Math.min(100, was + 1 + messy * .25);
     if (was < 50 && S.dirt >= 50) { L.mail(S, { cat: 'building', from: 'Building', subject: 'A dirty stairwell', body: 'Dust, muddy footprints and a sticky handrail. Tenants are starting to notice.' }); (S.toasts = S.toasts || []).push('The stairwell is getting dirty'); }
-    if (S.dirt >= 60 && !(S.pestsCd > S.day) && R() < .004 * S.dirt / 100 && !S.events.some(e => e.kind === 'stairpests')) { S.pestsCd = S.day + 60; L._ev(S, 'stairpests', 'Mice in the stairwell', 'Crumbs and dust have attracted mice. Tenants have seen them by the bins and on the stairs.', ['a', 'b', 'c'], {}); }
+    if (S.dirt >= 60 && !(S.pestsCd > S.day) && R() < .004 * S.dirt / 100 * L.pestRate(S) && !S.events.some(e => e.kind === 'stairpests')) { S.pestsCd = S.day + 60; if (L.pestTreat(S, null)) return; L._ev(S, 'stairpests', 'Mice in the stairwell', 'Crumbs and dust have attracted mice. Tenants have seen them by the bins and on the stairs.', ['a', 'b', 'c'], {}); }
   }
   L.cleanStairs = function (S) {
     if (!L.provNone(S, 'cleaning') || !(S.dirt > 0)) return null;

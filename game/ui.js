@@ -317,7 +317,7 @@ function wiz() {
     const x = W.S.listings[W.listing]; const B = L.BUILDINGS[x.type]; const tmp = Object.assign({}, W.S, { building: { price: x.price, units: B.mix, type: x.type } });
     W.prov = W.prov || { power: 1, water: 1, cleaning: 1, insurance: 1, repairs: 1 }; W.provLen = W.provLen || { power: 2, water: 2, cleaning: 1, insurance: 1, repairs: 2 };
     h += `<h2>Sign up for services</h2><p class="mute">Pick a company for each service. Cheap saves money; premium keeps tenants happier and things running. Each service is its own contract with its own length; longer is cheaper but locks you in.</p>
-    ${L.PROV_KEYS.map(k => { const offs = L.offers(tmp, k); const yl = W.provLen[k]; return `<div class="wserv"><div class="rh">${ic(L.PROVIDERS[k].icon, 'in')} <b>${L.PROVIDERS[k].name}</b></div><div class="segc sm" data-wl="${k}">${[1, 2, 3].map(y => `<button data-v="${y}" class="${yl === y ? 'on' : ''}">${y} yr${y > 1 ? ` −${Math.round((1 - L.LEN_DISC[y]) * 100)}%` : ''}</button>`).join('')}</div><div class="provs" data-wp="${k}">${offs.map(o => `<button data-v="${o.t}" class="prov ${W.prov[k] === o.t ? 'on' : ''}"><span class="tier">${['Cheap', 'Standard', 'Premium'][o.t]}</span><b>${esc(o.name)}</b><small>${k === 'repairs' ? 'Rates ×' + (L.PROVIDERS[k].tiers[o.t].cost * o.price * L.LEN_DISC[yl]).toFixed(2) : fmt(L.provCost(tmp, k, o.t, o.price * L.LEN_DISC[yl])) + '/mo'}</small><small>${esc(o.desc)}</small></button>`).join('')}${L.PROV_OPT && L.PROV_OPT[k] ? (n => `<button data-v="-1" class="prov none ${W.prov[k] === -1 ? 'on' : ''}"><span class="tier">None</span><b>${esc(n.name)}</b><small>${esc(n.desc)}</small></button>`)(L.providerInfo(tmp, k, -1)) : ''}</div></div>`; }).join('')}` + nav(true);
+    ${L.PROV_KEYS.filter(k => k !== 'pests').map(k => { const offs = L.offers(tmp, k); const yl = W.provLen[k]; return `<div class="wserv"><div class="rh">${ic(L.PROVIDERS[k].icon, 'in')} <b>${L.PROVIDERS[k].name}</b></div><div class="segc sm" data-wl="${k}">${[1, 2, 3].map(y => `<button data-v="${y}" class="${yl === y ? 'on' : ''}">${y} yr${y > 1 ? ` −${Math.round((1 - L.LEN_DISC[y]) * 100)}%` : ''}</button>`).join('')}</div><div class="provs" data-wp="${k}">${offs.map(o => `<button data-v="${o.t}" class="prov ${W.prov[k] === o.t ? 'on' : ''}"><span class="tier">${['Cheap', 'Standard', 'Premium'][o.t]}</span><b>${esc(o.name)}</b><small>${k === 'repairs' ? 'Rates ×' + (L.PROVIDERS[k].tiers[o.t].cost * o.price * L.LEN_DISC[yl]).toFixed(2) : fmt(L.provCost(tmp, k, o.t, o.price * L.LEN_DISC[yl])) + '/mo'}</small><small>${esc(o.desc)}</small></button>`).join('')}${L.PROV_OPT && L.PROV_OPT[k] ? (n => `<button data-v="-1" class="prov none ${W.prov[k] === -1 ? 'on' : ''}"><span class="tier">None</span><b>${esc(n.name)}</b><small>${esc(n.desc)}</small></button>`)(L.providerInfo(tmp, k, -1)) : ''}</div></div>`; }).join('')}` + nav(true);
   } else {
     h += `<h2>Ready?</h2><div class="card row">${pt(W.avatar, 4)}<div class="grow"><b class="px" style="font-size:20px">${esc(W.name)}</b><br>${W.traits.map(t => L.LANDLORD_TRAITS[t].name).join(', ')}<br><span class="mute">${L.BUILDINGS[W.S.listings[W.listing].type].name}, ${L.AREAS[W.S.listings[W.listing].area].name}, ${L.COUNTRIES[W.country].name}</span></div></div>
     <label class="row card" style="cursor:pointer"><input type="checkbox" id="wGuide" ${W.guide ? 'checked' : ''} style="width:24px;min-height:24px"> <span class="grow">Guide me through my first month</span></label>` + nav(true, 'Start game');
@@ -391,7 +391,7 @@ function drawPreview(c, country, x) {
 function finishWizard() {
   const S = W.S; S.guide = W.guide ? 1 : 0;
   L.buy(S, S.listings[W.listing]); S.livesIn = W.home;
-  if (W.prov && L.PROV_KEYS) { S.pc = {}; L.PROV_KEYS.forEach(k => { const t = W.prov[k]; const y = W.provLen[k]; if (t < 0) { S.pc[k] = L.noneContract(S); return; } const o = L.offers(S, k)[t]; S.pc[k] = { t, price: Math.round(o.price * L.LEN_DISC[y] * 100) / 100, start: S.day, end: S.day + y * 365, len: y }; }); }
+  if (W.prov && L.PROV_KEYS) { S.pc = {}; L.PROV_KEYS.filter(k => k !== 'pests').forEach(k => { const t = W.prov[k]; const y = W.provLen[k]; if (t < 0) { S.pc[k] = L.noneContract(S); return; } const o = L.offers(S, k)[t]; S.pc[k] = { t, price: Math.round(o.price * L.LEN_DISC[y] * 100) / 100, start: S.day, end: S.day + y * 365, len: y }; }); }
   S.listings = L.makeListings();
   L.note(S, `You bought ${S.building.name} for ${L.fmt(S, S.building.price)}.`);
   app.S = S; W = null; saveGame(); enterGame();
@@ -701,6 +701,7 @@ const ICONS = {
   vol: '<path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 9a4 4 0 0 1 0 6"/><path d="M19.5 6a8 8 0 0 1 0 12"/>',
   music: '<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
   leaf: '<path d="M5 19c0-8 5-13 14-14 0 9-5 14-13 14z"/><path d="M5 19l8-8"/>',
+  bug: '<ellipse cx="12" cy="14" rx="5" ry="6"/><circle cx="12" cy="6.5" r="2.5"/><path d="M12 8v12M7 11 3 9M17 11l4-2M7 15H3M17 15h4M7.5 18.5 4 21M16.5 18.5 20 21"/>',
   paw: '<circle cx="11" cy="4" r="2"/><circle cx="18" cy="8" r="2"/><circle cx="20" cy="16" r="2"/><path d="M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045Q6.52 17.48 4.46 16.84A3.5 3.5 0 0 1 5.5 10Z"/>',
   smoke: '<path d="M17 12H3a1 1 0 0 0-1 1v2a1 1 0 0 0 1 1h14"/><path d="M18 8c0-2.5-2-2.5-2-5"/><path d="M21 16a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M22 8c0-2.5-2-2.5-2-5"/><path d="M7 12v4"/>',
   party: '<path d="M4 20l5-14 9 9z"/><path d="M14 4l1 2M19 8l2-1M17 3l-1 3"/>',
@@ -815,7 +816,7 @@ function openSheet(kind, arg) {
     el.querySelectorAll('#mTabs [data-v]').forEach(b => b.onclick = () => { app.monTab = b.dataset.v; openSheet('money'); });
   } else if (kind === 'costs') {
     const lo = S.loan; const rc = L.runningCosts(S);
-    const rows = [['bank', 'Loan payments', L.loanPayments ? L.loanPayments(S) : lo.payment, 'loan'], ...(rc.parts ? [['bolt', 'Electricity', rc.parts.power, 'prov'], ['drip', 'Water', rc.parts.water, 'prov'], ['sparkle', 'Stairwell cleaning', rc.parts.cleaning, 'prov']].concat(rc.parts.heating ? [['snow', 'Heating', rc.parts.heating, 'season']] : []) : [['bolt', 'Utilities', rc.utilities]]), ['home', 'Insurance', rc.insurance, rc.parts ? 'prov' : null], ['chart', 'Property tax', rc.tax]].concat(S.livesIn < 0 ? [['key', 'Your living cost', L.LIVING_COST]] : []);
+    const rows = [['bank', 'Loan payments', L.loanPayments ? L.loanPayments(S) : lo.payment, 'loan'], ...(rc.parts ? [['bolt', 'Electricity', rc.parts.power, 'prov'], ['drip', 'Water', rc.parts.water, 'prov'], ['sparkle', 'Stairwell cleaning', rc.parts.cleaning, 'prov']].concat(rc.parts.pests ? [['bug', 'Pest control', rc.parts.pests, 'prov']] : []).concat(rc.parts.heating ? [['snow', 'Heating', rc.parts.heating, 'season']] : []) : [['bolt', 'Utilities', rc.utilities]]), ['home', 'Insurance', rc.insurance, rc.parts ? 'prov' : null], ['chart', 'Property tax', rc.tax]].concat(S.livesIn < 0 ? [['key', 'Your living cost', L.LIVING_COST]] : []);
     const tot = rows.reduce((a2, r) => a2 + r[2], 0);
     mount(el, `${shHead('Costs / month', '', 'cal')}<div class="list">${rows.map(([icn, n, v, go]) => `<${go ? 'button' : 'div'} class="li" ${go ? `data-go="${go}"` : ''}><span class="empty">${ic(icn)}</span><span class="grow">${n}</span><b>${L.fmt(S, v)}</b>${go ? ic('back', 'fwd') : ''}</${go ? 'button' : 'div'}>`).join('')}</div>
     <div class="net neg"><span>Total</span><b>${L.fmt(S, tot)}</b></div>${backBtn('money')}`);
@@ -919,11 +920,9 @@ function openSheet(kind, arg) {
     el.querySelectorAll('[data-paint]').forEach(b => b.onclick = () => { const v = b.dataset.paint; const key = /^\d$/.test(v) ? +v : v; if (!L.paintUnlocked(S, key)) return toast('Locked — earn the achievement first'); if (String(S.building.paint || 0) === String(key)) return; ask('Repaint the facade?', `Costs ${L.fmt(S, L.paintCost)}. Everyone likes a fresh look.`, ['Paint it', 'Cancel'], c => { closeModal(); if (c === 0) { const e = L.paintBuilding(S, key); if (e) toast(e); else snd('coin'); } openSheet('upgrades'); }); });
     el.querySelectorAll('[data-a]').forEach(b => b.onclick = () => openApt(+b.dataset.a));
   } else if (kind === 'cond') {
-    const fixBtn = (i, k) => { const st = L.fixState(S, i, k); if (st.na || st.done) return ''; return `<button class="chip ${st.ok ? '' : 'cool'}" data-fix="${k}" data-fu="${i}">${ic(k === 'quick' ? 'wrench' : 'sparkle', 'in')} ${k === 'quick' ? '+' + (st.gain || 15) + '%' : '95%'} · ${L.fmt(S, st.cost || 0)}</button>`; };
     const rows = S.building.units.map((u, i) => ({ u, i })).filter(x => !x.u.biz && !x.u.bizConv).sort((a, z) => a.u.cond - z.u.cond);
-    mount(el, `${shHead('Condition', '', 'wrench')}<div class="list">${rows.map(({ u, i }) => `<div class="li col condr"><button class="row grow" data-a="${i}"><span class="num">${i + 1}</span><span class="grow"><div class="bar"><i style="width:${Math.round(u.cond)}%;background:${u.cond >= 60 ? 'var(--mint)' : u.cond >= 35 ? '#ffc23d' : '#ff6a80'}"></i></div></span><b>${Math.round(u.cond)}%</b>${u.problems.some(x => !x.fix) ? `<span class="warn">${ic('wrench')}</span>` : ''}</button>
-      <div class="row fixes">${u.refurb ? `<span class="chip cool">${ic('clock', 'in')} ${Math.max(1, u.refurb.until - S.day)} d</span>` : fixBtn(i, 'quick') + fixBtn(i, 'full')}</div></div>`).join('')}</div>${backBtn('building')}`);
-    el.querySelectorAll('[data-fix]').forEach(b => b.onclick = () => { const i = +b.dataset.fu, k = b.dataset.fix; const st = L.fixState(S, i, k); if (!st.ok) return toast(st.cost ? `${st.why}: ${L.fmt(S, st.cost)}` : st.why); const e = L.startFix(S, i, k); if (e) toast(e); else { snd('coin'); toast(k === 'quick' ? `Apartment ${i + 1} fixed up` : 'Builders booked'); } openSheet('cond'); });
+    mount(el, `${shHead('Condition', '', 'wrench')}<div class="list">${rows.map(({ u, i }) => { const bd = L.condBand(u.cond); return `<button class="li condr" data-ci="${i}"><span class="num">${i + 1}</span><span class="grow"><span class="cb" style="--bc:${bd.c}">${bd.n}</span><div class="bar"><i style="width:${Math.round(u.cond)}%;background:${bd.c}"></i></div></span><b>${Math.round(u.cond)}%</b>${u.refurb ? `<span class="chip cool">${ic('clock', 'in')} ${Math.max(1, u.refurb.until - S.day)} d</span>` : ''}${ic('back', 'fwd')}</button>`; }).join('')}</div>${backBtn('building')}`);
+    el.querySelectorAll('[data-ci]').forEach(b => b.onclick = () => condInfo(S, +b.dataset.ci, () => openSheet('cond')));
   } else if (kind === 'home') {
     const B = S.building;
     mount(el, `${shHead('Where you live', S.livesIn >= 0 ? 'Apartment ' + (S.livesIn + 1) : 'Elsewhere · ' + L.fmt(S, L.LIVING_COST) + ' / month', 'key')}<div class="list">${S.livesIn >= 0 ? `<button class="li" id="bOut"><span class="empty">${ic('door')}</span><span class="grow">Move out and live elsewhere<br><span class="mute small">${L.fmt(S, L.LIVING_COST)} / month</span></span></button>` : ''}${B.units.map((u, i) => !u.tenant && !u.notice && S.livesIn !== i ? `<button class="li" data-mi="${i}"><span class="num">${i + 1}</span><span class="grow">Move into apartment ${i + 1}<br><span class="mute small">${L.SIZES[u.size].name} · gives up ${L.fmt(S, u.rent)} rent</span></span></button>` : '').join('') || (S.livesIn < 0 ? '<p class="mute">No empty apartment to move into.</p>' : '')}</div>
@@ -1139,7 +1138,7 @@ function aptSheet(i) {
   }
   if (L.UNIT_UP) h += unitUpHtml(S, i);
   mount(el, h);
-  el.querySelector('#shX').onclick = shClose; if (el.querySelector('#aCond')) el.querySelector('#aCond').onclick = () => openSheet('cond');
+  el.querySelector('#shX').onclick = shClose; if (el.querySelector('#aCond')) el.querySelector('#aCond').onclick = () => condInfo(S, i, () => aptSheet(i));
   const again = () => aptSheet(i);
   { const dc = el.querySelector('.dreamc'); if (dc && p) dc.onclick = () => dreamPop(S, p); }
   const q = s => el.querySelector(s);
@@ -1269,6 +1268,32 @@ function askOutdoor(S, k) {
   const d = L.OUT_UP[k]; const st = L.outUpState(S, k); if (st.done) return toast(d.name + ' is already built'); if (!st.ok) return toast(st.why);
   modal(`<div class="evh" style="--c:var(--mint)"><span class="evi">${ic(d.icon)}</span></div><h2>${d.name}</h2><p>${esc(d.desc)}</p><div class="kv">${tile('coins', L.fmt(S, st.cost), 'Paid from savings')}${tile('clock', d.days + ' days', 'Work time')}</div><p class="small mute">Uses one of ${L.outSlots(S)} outdoor spots on your lot. Market rent +${d.rent}%.</p><div class="ch"><button class="pri" id="uGo">Build it</button><button class="ghost" id="uNo">Not now</button></div>`, b => {
     b.querySelector('#uNo').onclick = closeModal; b.querySelector('#uGo').onclick = () => { const e = L.startOutUp(S, k); closeModal(); if (e) toast(e); else { toast('Builders booked'); snd('coin'); } openSheet('upgrades'); };
+  });
+}
+// condition info: what it is, what it changes, why it wears, and the two ways to fix it
+function condInfo(S, i, back, disc) {
+  const u = S.building.units[i]; const bd = L.condBand(u.cond); const now = L.condEffects(S, i, u.cond); const why = L.condWhy(S, i);
+  const q = L.fixState(S, i, 'quick'), f = L.fixState(S, i, 'full'); const p = L.tenantOf(S, u);
+  const hap = v => `${v > 0 ? '+' : ''}${v}`;
+  const eff = (c) => { const e = L.condEffects(S, i, c); return e; };
+  const opt = (k, st) => { if (st.na) return ''; if (st.done) return `<div class="fixo done">${ic('check', 'in')} ${k === 'quick' ? 'Quick fix' : 'Full refurbish'}: in good shape</div>`; if (st.busy) return `<div class="fixo done">${ic('clock', 'in')} Being refurbished · ${Math.max(1, u.refurb.until - S.day)} d</div>`;
+    const e = eff(st.to); const tb = L.condBand(st.to);
+    return `<div class="fixo"><div class="rh"><b>${k === 'quick' ? `${ic('wrench', 'in')} Quick fix` : `${ic('sparkle', 'in')} Full refurbish`}</b><span class="grow"></span><span class="small mute">${st.days ? `${ic('clock', 'in')} ${st.days} d` : 'Today'}</span></div>
+      <div class="ba"><span style="color:${bd.c}">${Math.round(u.cond)}%</span> ${ic('back', 'fwd')} <span style="color:${tb.c}">${st.to}% · ${tb.n}</span></div>
+      <div class="small">${ic('heart', 'in')} Home happiness ${hap(now.happy)} → ${hap(e.happy)} &nbsp; ${ic('bolt', 'in')} ${e.breaks}</div>
+      ${p ? `<div class="small mute">${pt(p.avatar, 1)} ${k === 'quick' ? `${esc(p.first)}: a little annoyed by the workers` : disc ? `${esc(p.first)}: 20% off the rent for ${st.days} days, no hard feelings` : `${esc(p.first)}: annoyed during the work, happy when it's done`}</div>` : `<div class="small mute">${ic('door', 'in')} Empty${k === 'full' ? ': faster and 30% cheaper' : ''}</div>`}
+      ${k === 'full' && p ? `<label class="disc"><input type="checkbox" id="fDisc" ${disc ? 'checked' : ''}> 20% off ${esc(p.first)}'s rent during the work · ${L.fmt(S, st.disc)}</label>` : ''}
+      <button class="${k === 'full' ? 'pri' : 'ghost'}" data-fx="${k}" ${st.ok ? '' : 'disabled'} style="width:100%;margin-top:6px">${st.ok ? L.fmt(S, st.cost + (k === 'full' && disc ? st.disc : 0)) : `${st.why} · ${L.fmt(S, st.cost)}`}</button></div>`; };
+  modal(`<div class="evh" style="--c:${bd.c}"><span class="evi">${ic('wrench')}</span><span class="evapt">${ic('home', 'in')} ${i + 1}</span></div><h2>Condition · ${Math.round(u.cond)}% <span class="cb" style="--bc:${bd.c}">${bd.n}</span></h2>
+    <div class="bands">${L.COND_BANDS.slice().reverse().map(b => `<i style="background:${b.c};flex:${b === L.COND_BANDS[0] ? 20 : b.min === 0 ? 35 : b.min === 35 ? 25 : 20}" class="${b === bd ? 'on' : ''}"></i>`).join('')}<b style="left:${Math.round(u.cond)}%"></b></div>
+    <div class="lbl">${ic('chart', 'in')} What it affects</div>
+    <div class="ceff"><span>${ic('heart', 'in')} Home happiness<b>${hap(now.happy)}</b></span><span>${ic('bolt', 'in')} Breakdowns<b>${now.breaks}</b></span><span>${ic('trash', 'in')} Move-out clean-up<b>${L.fmt(S, now.moveOut)}</b></span><span>${ic('check', 'in')} Inspection<b class="${now.insp ? '' : 'bad'}">${now.insp ? 'OK' : 'Flagged'}</b></span></div>
+    ${why.length ? `<div class="lbl">${ic('q', 'in')} Why it wears</div><div class="cwhy">${why.map(w => `<span class="${w.bad ? 'bad' : 'good'}">${ic(w.icon, 'in')} ${esc(w.t)}</span>`).join('')}</div>` : ''}
+    <div class="lbl">${ic('wrench', 'in')} Fix it</div>${opt('quick', q)}${opt('full', f)}
+    <div class="ch"><button class="ghost" id="cNo">Close</button></div>`, b => {
+    b.querySelector('#cNo').onclick = () => { closeModal(); if (back) back(); };
+    const d = b.querySelector('#fDisc'); if (d) d.onchange = () => condInfo(S, i, back, d.checked);
+    b.querySelectorAll('[data-fx]').forEach(x => x.onclick = () => { const k = x.dataset.fx; const e = L.startFix(S, i, k, { disc: k === 'full' && disc }); if (e) return toast(e); snd('coin'); toast(k === 'quick' ? `Apartment ${i + 1} fixed up` : 'Builders booked'); closeModal(); if (back) back(); });
   });
 }
 function askFloor(S) {

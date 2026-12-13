@@ -431,7 +431,7 @@
     if (hasT(p, 'smoker') && (!L.ruleFactor || R() < L.ruleFactor(S, 'smoke', p))) opts.push('smoke');
     if (hasT(p, 'good_cook')) opts.push('dinner');
     if (hasT(p, 'gossip')) opts.push('gossip');
-    if (hasT(p, 'messy')) opts.push('pests');
+    if (hasT(p, 'messy') && R() < (L.pestRate ? L.pestRate(S) : 1)) opts.push('pests');
     if (hasT(p, 'neat')) opts.push('cleaner');
     if (hasT(p, 'watchful')) opts.push('burglar');
     if (R() < .35) opts.push('paint');
@@ -454,7 +454,7 @@
       case 'smoke': ev(S, k, 'Smell of smoke', `There's cigarette smoke drifting from ${p.first}'s balcony into the neighbours' windows.`, ['Ask them to smoke further away', 'Let it be'], { p: p.id }); break;
       case 'dinner': ev(S, k, 'Dinner for the neighbours', `${p.first} cooked far too much and is handing out food to the whole building.`, ['Nice!'], { p: p.id }); break;
       case 'gossip': { const others = ts.filter(o => o.id !== p.id && o.traits.some(t => !o.known.includes(t))); if (!others.length) return; const o = pick(others); const t = pick(o.traits.filter(x => !o.known.includes(x))); ev(S, k, 'Juicy gossip', `${p.first} leans in: "Did you know ${o.first} is ${L.TRAITS[t].name.toLowerCase()}? Don't say I told you."`, ['Thanks for the tip'], { p: p.id, o: o.id, t }); break; }
-      case 'pests': units[p.unit].fx = Object.assign(units[p.unit].fx || {}, { pests: 99999 }); ev(S, k, 'Pests!', `Neighbours report bugs coming from ${p.first}'s apartment.`, [`Pay pest control (${L.fmt(S, 250)})`, `Ask ${p.first} to clean up`], { p: p.id }); break;
+      case 'pests': if (L.pestTreat && L.pestTreat(S, p)) { S.lastEv = S.day; break; } units[p.unit].fx = Object.assign(units[p.unit].fx || {}, { pests: 99999 }); ev(S, k, 'Pests!', `Neighbours report bugs coming from ${p.first}'s apartment.`, [`Pay pest control (${L.fmt(S, 250)})`, `Ask ${p.first} to clean up`], { p: p.id }); break;
       case 'cleaner': ev(S, k, 'Sparkling stairwell', `${p.first} cleaned the entire stairwell on their own initiative. It shines.`, ['Thank them'], { p: p.id }); break;
       case 'burglar': ev(S, k, 'Attempted break-in', `${p.first} spotted someone trying the front door at night and scared them off.`, ['Thank them'], { p: p.id }); break;
       case 'trash': { const sus = pick(ts); ev(S, k, 'Trash in the stairwell', `Someone keeps leaving trash bags in the stairwell. The neighbours suspect ${sus.first}.`, ['Hire a cleaner', 'Put up a sign', `Confront ${sus.first}`], { p: sus.id, guilty: sus.traits.includes('messy') || R() < .35 }); break; }

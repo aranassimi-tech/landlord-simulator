@@ -486,7 +486,10 @@ Design first, then build. Answers from the V2 question rounds on 12 Dec 2026.
 * **Fairer reactions.** Letting one tenant paint or redecorate no longer makes others jealous. The risk is a poor DIY job you pay to fix later. Jealousy now only follows money favours: rent cuts, discounts and letting rent slide. What you choose in an event decides how soon it can return; after “sort it out yourself”, a locked-out tenant never calls again.
 * **Adverts:** picking an advert size only selects it. A “Post advert” button sends it, showing the cost and rent.
 * **Fixes (13 Dec 2026, beta):**
-  - Condition can be fixed at any time from Building → Condition (worst first): a quick fix (+15% at once, the tenant mildly annoyed) or a full refurbish (to 95% in 7 days, annoyed at first, happy when done). The condition on an apartment card is coloured and opens that list.
+  - Condition is one % in four bands: Excellent (80+), Good (60+), Worn (35+) and Run down. Building → Condition lists apartments worst first. Tapping one (or the condition on an apartment card) opens an info screen first: what condition affects (home happiness, breakdowns, move-out clean-up cost, inspection), why it wears (building age, tenant habits, unfixed problems, cleaning), and the two fixes with before → after, cost, days and the tenant's reaction.
+    - Quick fix: +15% at once; the tenant is mildly annoyed.
+    - Full refurbish: to 95%. It takes 7 days, or 4 days and 30% less when the apartment is empty. With a tenant you can give 20% off the rent during the work so they aren't annoyed.
+  - Pest control is a provider contract (none, cheap, standard or premium). With a contract, pests are rarer and treated for free, and better tiers make them less likely to come back. Without one you pay for every treatment.
   - Permanent fixes stay fixed: soundproofing ends noise complaints between those apartments (unless the job is botched), and a parcel box, door camera, new intercom panel or sound mat stops their events coming back.
   - With a cleaning company, trash in the stairwell is rarer and an extra visit is cheaper.
   - Inspection issues round percentages and name the limit and the worst apartments.
