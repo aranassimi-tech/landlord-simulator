@@ -168,21 +168,51 @@
     if (S.building.units.some(u => u.baseRent == null)) refreshRents(S);
     return r;
   };
-  // ---------- condition: a quick fix (+15% at once) or a full refurbish (to 95% in a week) ----------
-  L.FIX = { quick: { name: 'Quick fix', add: 15, days: 0, per: 14, mood: -1 }, full: { name: 'Full refurbish', to: 95, days: 7, per: 22, mood: -4 } };
+  // ---------- condition: a quick fix (+15% at once) or a full refurbish (to 95%) ----------
+  // a full refurbish is faster and 30% cheaper in an empty apartment; with a tenant inside you can offer 20% off the rent while the work goes on
+  L.FIX = { quick: { name: 'Quick fix', add: 15, days: 0, per: 14, mood: -1 }, full: { name: 'Full refurbish', to: 95, days: 7, emptyDays: 4, per: 22, mood: -4 } };
+  L.COND_BANDS = [{ min: 80, n: 'Excellent', c: '#2fcf8f' }, { min: 60, n: 'Good', c: '#8fd860' }, { min: 35, n: 'Worn', c: '#ffc23d' }, { min: 0, n: 'Run down', c: '#ff6a80' }];
+  L.condBand = c => L.COND_BANDS.find(b => c >= b.min);
   L.fixState = function (S, i, k) {
     const u = S.building.units[i]; const F = L.FIX[k]; if (!u || u.biz || u.bizConv) return { na: true };
     if (u.refurb) return { busy: true, why: 'Being refurbished' };
     const gain = k === 'quick' ? Math.min(F.add, 100 - u.cond) : F.to - u.cond; if (gain < 3) return { done: true, why: 'In good shape' };
-    const cost = Math.max(100, Math.round(gain * F.per * (SIZE[u.size] || 1) * (L.hasLT && L.hasLT(S, 'handy') ? .85 : 1) / 10) * 10);
-    if (S.cash < cost) return { locked: true, why: 'Not enough savings', cost };
-    return { ok: true, cost, gain: Math.round(gain) };
+    const p = L.tenantOf(S, u); const empty = !p && S.livesIn !== i;
+    const cost = Math.max(100, Math.round(gain * F.per * (SIZE[u.size] || 1) * (L.hasLT && L.hasLT(S, 'handy') ? .85 : 1) * (k === 'full' && empty ? .7 : 1) / 10) * 10);
+    const days = k === 'quick' ? 0 : empty ? F.emptyDays : F.days;
+    const disc = k === 'full' && p ? Math.round((u.tenantRent || u.rent) * .2 * days / 30 / 10) * 10 : 0;
+    const st = { ok: true, cost, gain: Math.round(gain), to: Math.round(Math.min(100, u.cond + gain)), days, empty, disc, p };
+    if (S.cash < cost) return Object.assign(st, { ok: false, locked: true, why: 'Not enough savings' });
+    return st;
   };
-  L.startFix = function (S, i, k) {
-    const st = L.fixState(S, i, k); if (!st.ok) return st.why || 'Not possible'; const u = S.building.units[i]; const F = L.FIX[k];
-    S.cash -= st.cost; S.ledger.repairs += st.cost; const p = L.tenantOf(S, u); if (p) p.landMood = (p.landMood || 0) + F.mood;
-    if (k === 'quick') u.cond = Math.min(100, u.cond + F.add); else u.refurb = { until: S.day + F.days };
+  // opt.disc: give the tenant 20% off the rent during the work instead of annoying them
+  L.startFix = function (S, i, k, opt) {
+    const st = L.fixState(S, i, k); if (!st.ok) return st.why || 'Not possible'; const u = S.building.units[i]; const F = L.FIX[k]; const disc = opt && opt.disc && st.disc;
+    if (disc && S.cash < st.cost + st.disc) return 'Not enough savings';
+    S.cash -= st.cost + (disc || 0); S.ledger.repairs += st.cost; if (disc) S.ledger.other += disc;
+    const p = st.p; if (p && !disc) p.landMood = (p.landMood || 0) + F.mood; if (p && disc) p.landMood = (p.landMood || 0) + 1;
+    if (k === 'quick') u.cond = Math.min(100, u.cond + F.add); else u.refurb = { until: S.day + st.days };
     return null;
+  };
+  // what condition changes, at a given %
+  L.condEffects = function (S, i, c) {
+    const u = S.building.units[i]; const B = L.BUILDINGS[S.building.type];
+    const brk = 1.6 - c / 100; return { happy: Math.round((c - 60) / 4), breaks: brk > 1.15 ? 'Often' : brk > .85 ? 'Sometimes' : 'Rarely', moveOut: Math.round(100 + (100 - c) * 12), insp: c >= 35, value: c };
+  };
+  // why it is wearing down: what speeds it up or slows it
+  L.condWhy = function (S, i) {
+    const u = S.building.units[i]; const p = L.tenantOf(S, u); const out = []; const B = L.BUILDINGS[S.building.type];
+    if (B.wear > 1.05) out.push({ icon: 'home', t: 'An older building wears faster', bad: 1 }); else if (B.wear < .95) out.push({ icon: 'home', t: 'A newer building wears slowly' });
+    if (p) {
+      const tr = { messy: ['trash', 'A messy tenant'], party: ['party', 'Parties'], dog: ['paw', 'A dog'], cat: ['paw', 'A cat'], smoker: ['smoke', 'Smoking indoors'] };
+      Object.keys(tr).forEach(k => { if (p.traits.includes(k) && p.known.includes(k)) out.push({ icon: tr[k][0], t: tr[k][1], bad: 1 }); });
+      if (p.traits.includes('neat') && p.known.includes('neat')) out.push({ icon: 'sparkle', t: 'A neat tenant keeps it nice' });
+      if (p.traits.some(t => !p.known.includes(t))) out.push({ icon: 'q', t: 'Maybe something about the tenant you don\'t know yet', bad: 1 });
+    } else if (S.livesIn !== i) out.push({ icon: 'door', t: 'Empty: it isn\'t wearing down' });
+    if (u.problems.some(x => !x.fix)) out.push({ icon: 'wrench', t: 'Broken things left unfixed', bad: 1 });
+    if (L.cleanWear && L.cleanWear(S) > 1.02) out.push({ icon: 'sparkle', t: 'No stairwell cleaning', bad: 1 }); else if (L.cleanWear && L.cleanWear(S) < .98) out.push({ icon: 'sparkle', t: 'Premium cleaning slows wear' });
+    if (u.up && u.up.floors) out.push({ icon: 'home', t: 'New floors wear slower' });
+    return out;
   };
   const oldTick2 = L.tick;
   L.tick = function (S) {
