@@ -671,6 +671,7 @@ const ICONS = {
   bank: '<path d="M3 10l9-6 9 6"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/>',
   key: '<circle cx="8" cy="14" r="4"/><path d="M11 11l8-8M16 6l2 2M14 8l2 2"/>',
   cal: '<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
   chart: '<path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
   star: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8L3.5 9.7l5.9-.9z"/>',
   heart: '<path d="M12 20s-7.5-4.5-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10C19.5 15.5 12 20 12 20z"/>',
@@ -789,6 +790,8 @@ function openSheet(kind, arg) {
       return `<button class="li apt" data-a="${i}"><span class="num">${i + 1}</span><span class="avs">${occ.length ? occ.slice(0, 3).map(q => pt(q.avatar, 2)).join('') : me ? pt(S.landlord.avatar, 2) : `<span class="empty">${ic(u.notice ? 'mega' : 'door')}</span>`}</span><span class="grow"><b>${names}</b><br><span class="mute small">${L.SIZES[u.size].name}${occ.length ? ' · ' + L.fmt(S, u.tenantRent) : ''}</span></span>${u.problems.some(x => !x.fix) ? `<span class="warn">${ic('wrench')}</span>` : ''}${work ? `<span class="mute">${ic('gear')}</span>` : ''}${hp != null ? face(hp) : ''}</button>`; }).join('')}</div>
     `);
     el.querySelectorAll('[data-a]').forEach(b => b.onclick = () => openApt(+b.dataset.a));
+    const hx = el.querySelector('#shX'); const rn = document.createElement('button'); rn.className = 'x'; rn.id = 'bRename'; rn.setAttribute('aria-label', 'Rename the building'); rn.innerHTML = ic('edit'); hx.before(rn);
+    rn.onclick = () => renameBuilding(S, () => openSheet('building'));
   } else if (kind === 'tenants') {
     const ts = L.tenantsList(S); const tab = app.tenTab || 'people';
     const tabs = ts.length > 1 ? `<div class="segc tabs" id="tTabs"><button data-v="people" class="${tab === 'people' ? 'on' : ''}">${ic('people', 'in')} People</button><button data-v="rel" class="${tab === 'rel' ? 'on' : ''}">${ic('heart', 'in')} Relations</button></div>` : '';
@@ -1294,6 +1297,16 @@ function condInfo(S, i, back, disc) {
     b.querySelector('#cNo').onclick = () => { closeModal(); if (back) back(); };
     const d = b.querySelector('#fDisc'); if (d) d.onchange = () => condInfo(S, i, back, d.checked);
     b.querySelectorAll('[data-fx]').forEach(x => x.onclick = () => { const k = x.dataset.fx; const e = L.startFix(S, i, k, { disc: k === 'full' && disc }); if (e) return toast(e); snd('coin'); toast(k === 'quick' ? `Apartment ${i + 1} fixed up` : 'Builders booked'); closeModal(); if (back) back(); });
+  });
+}
+function renameBuilding(S, done) {
+  const B = S.building;
+  modal(`<div class="evh" style="--c:var(--acc)"><span class="evi">${ic('edit')}</span></div><h2>Building name</h2><input id="rnIn" class="tin" maxlength="30" value="${esc(B.name)}" placeholder="${esc(L.BUILDINGS[B.type].name)}">
+    <div class="ch"><button class="pri" id="rnGo">${ic('check')} Save</button><button class="ghost" id="rnNo">Cancel</button></div>`, m => {
+    const inp = m.querySelector('#rnIn'); inp.focus(); inp.select();
+    const go = () => { B.name = inp.value.trim().slice(0, 30) || L.BUILDINGS[B.type].name; closeModal(); toast('Building renamed'); done && done(); };
+    m.querySelector('#rnGo').onclick = go; inp.onkeydown = e => { if (e.key === 'Enter') go(); };
+    m.querySelector('#rnNo').onclick = () => { closeModal(); done && done(); };
   });
 }
 function askFloor(S) {

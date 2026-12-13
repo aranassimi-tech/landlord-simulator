@@ -489,6 +489,8 @@ Design first, then build. Answers from the V2 question rounds on 12 Dec 2026.
   - Condition is one % in four bands: Excellent (80+), Good (60+), Worn (35+) and Run down. Building → Condition lists apartments worst first. Tapping one (or the condition on an apartment card) opens an info screen first: what condition affects (home happiness, breakdowns, move-out clean-up cost, inspection), why it wears (building age, tenant habits, unfixed problems, cleaning), and the two fixes with before → after, cost, days and the tenant's reaction.
     - Quick fix: +15% at once; the tenant is mildly annoyed.
     - Full refurbish: to 95%. It takes 7 days, or 4 days and 30% less when the apartment is empty. With a tenant you can give 20% off the rent during the work so they aren't annoyed.
+  - The building can be renamed again: the pencil next to its name on the Building sheet.
+  - Power cuts show: during a building-wide outage every apartment and window goes dark, and an apartment with a "Power out" problem stays dim until it is fixed.
   - Pest control is a provider contract (none, cheap, standard or premium). With a contract, pests are rarer and treated for free, and better tiers make them less likely to come back. Without one you pay for every treatment.
   - Permanent fixes stay fixed: soundproofing ends noise complaints between those apartments (unless the job is botched), and a parcel box, door camera, new intercom panel or sound mat stops their events coming back.
   - With a cleaning company, trash in the stairwell is rarer and an extra visit is cheaper.

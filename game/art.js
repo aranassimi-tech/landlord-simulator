@@ -440,10 +440,10 @@
     const traits = p ? p.traits : mine ? S.landlord.traits.map(x => L.LANDLORD_TRAITS[x].asTrait).filter(Boolean) : [];
     const wh = p ? A.whereabouts(p, hour, S.day) : 'home'; const out = wh !== 'home';
     const sleeping = occ && !out && asleep(traits, hour);
-    const lit = occ && !sleeping && !out;
+    const noPow = L.noPower && L.noPower(S, i); const lit = occ && !sleeping && !out && !noPow;
     if (p && out && wh !== 'away' && lay.stair) stairWalker(ctx, lay, i, p, wh, t);
     const cond = u.cond / 100; const rooms = ROOMS[u.size]; const rw = r.w / rooms;
-    const dim = night ? (lit ? .85 : .36) : 1;
+    const dim = night ? (lit ? .85 : noPow ? .26 : .36) : noPow ? .72 : 1;
     const fl = r.y + r.h - 4;
     const paper = [['#fbe8c8', '#f4d8b0'], ['#d8e6fb', '#c6d6f0'], ['#dcf2df', '#c8e6cc']];
     const sky = night ? '#141a3a' : skyColor(hour);
