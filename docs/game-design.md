@@ -596,6 +596,8 @@ Built:
 - The yearly building meeting (mid-March): tenants vote for improvements based on who they are (kids want a playground, seniors an elevator); you fund one of the top three or say not this year
 - City inspections: announced three weeks ahead (or two after a tenant complains about ignored problems), with a checklist under Building; a warning and follow-up for small issues, fines (appeal possible) for more, and a golden Model Building plaque for a spotless building
 
+- *Polish after V4 (13 Dec 2026):* two new jobs (Media manager: social butterfly, steady pay; Film worker: night owl, uneven pay), tap a dream to see its reward and your past choices, tours for dreams, kids, the meeting, inspections, skills, moving and trophies (each shown the first time it comes up), no more page zoom on iPhone, holding an apartment works on iPhone, kids now follow a single parent who moves in with a partner
+
 **V5 – businesses and weather** · *next up*
 
 - Weather and disasters: rare floods, storms or fires, where your insurance choice really matters (moved here from V4 on 13 Dec 2026)

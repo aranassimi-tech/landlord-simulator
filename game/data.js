@@ -62,6 +62,8 @@ LL.JOBS = {
   it:         { name: 'Remote IT worker', groups: { adult: 11 }, wage: [7000, 7000], fixed: 'homebody', mods: { cat: 2.5, quiet: 2, social: .5 }, voice: 'formal' },
   lawyer:     { name: 'Lawyer', groups: { adult: 6 }, wage: [9000, 9000], fixed: 'rights', mods: { neat: 2, complainer: 2, forgetful: .5 }, voice: 'formal' },
   influencer: { name: 'Influencer', groups: { young: 6, adult: 3 }, wage: [500, 12000], unstable: true, fixed: 'online', mods: { social: 2.5, party: 2, quiet: .3 }, voice: 'casual' },
+  media:      { name: 'Media manager', groups: { young: 3, adult: 6 }, wage: [6500, 6500], fixed: 'social', mods: { online: 2, party: 1.5, quiet: .5 }, voice: 'formal' },
+  film:       { name: 'Film worker', groups: { young: 5, adult: 4 }, wage: [2500, 8000], unstable: true, fixed: 'night_owl', mods: { party: 2, smoker: 1.5, messy: 1.5, early_bird: .3 }, voice: 'casual' },
   unemployed: { name: 'Unemployed', groups: { young: 8, adult: 9 }, wage: [1500, 1500], fixed: 'homebody', mods: { gossip: 2, forgetful: 2, pinch: .5 }, voice: 'plain' },
   retiree:    { name: 'Retiree', groups: { senior: 80 }, wage: [2400, 2400], fixed: 'quiet', mods: { gossip: 2.5, cat: 2, pinch: 2 }, voice: 'warm' },
   rhandyman:  { name: 'Retired handyman', groups: { senior: 20 }, wage: [2600, 2600], fixed: 'handy', mods: { complainer: 2, early_bird: 2 }, voice: 'warm', repair: 'wood' }

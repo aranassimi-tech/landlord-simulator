@@ -69,6 +69,8 @@
     else if (job === 'chef') { top = '#f8f6f0'; pants = '#5a5a6a'; }
     else if (job === 'police') { top = '#23315e'; pants = '#23315e'; }
     else if (job === 'lawyer') { top = '#2d2346'; pants = '#2d2346'; }
+    else if (job === 'media') { top = '#e8455a'; pants = '#2d2346'; }
+    else if (job === 'film') { top = '#1a1a24'; pants = '#3a3a48'; }
     else if (TRADE[job]) pants = TRADE[job];
     const old = age >= 65;
     if (pose === 'sleep') {
@@ -104,6 +106,8 @@
     if (TRADE[job]) { p(3, 8, pants, 1, 5); p(7, 8, pants, 1, 5); p(3, 11, pants, 5, 2); }
     if (job === 'student') { p(0, 8, '#e85a7a', 2, 5); }
     if (job === 'influencer') { p(10, 11, '#29adff', 1, 2); }
+    if (job === 'media') { p(10, 11, '#f0f0f0', 1, 2); }
+    if (job === 'film') { p(2, 1, '#1a1a24', 1, 3); p(1, 3, '#ffd040'); }
     if (a.acc === 'scarf') p(3, 8, '#ff5a6e', 5, 1);
     // legs + shoes (walk frames)
     p(3, 13, pants, 5, 1);
@@ -151,7 +155,7 @@
     return h >= 23 || h < 7;
   }
   A.asleep = asleep;
-  const WORK = { student: [8.5, 15.5], cafe: [6.5, 15], apprentice: [6.5, 16], carpenter: [6.5, 16], plumber: [7, 16.5], electrician: [7, 16.5], nurse: [19.5, 7.5], police: [7.5, 17.5], chef: [13.5, 23], dj: [21.5, 3], lawyer: [7.5, 18.5], influencer: [13, 17] };
+  const WORK = { student: [8.5, 15.5], cafe: [6.5, 15], apprentice: [6.5, 16], carpenter: [6.5, 16], plumber: [7, 16.5], electrician: [7, 16.5], nurse: [19.5, 7.5], police: [7.5, 17.5], chef: [13.5, 23], dj: [21.5, 3], lawyer: [7.5, 18.5], influencer: [13, 17], media: [8.5, 17.5], film: [14, 2] };
   const WEEKEND_OFF = ['student', 'cafe', 'apprentice', 'carpenter', 'plumber', 'electrician', 'lawyer'];
   A.whereabouts = function (p, hour, day) {
     const w = WORK[p.job]; if (!w) return 'home';

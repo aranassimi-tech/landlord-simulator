@@ -467,6 +467,10 @@ window.addEventListener('resize', () => { if (app.S) { app.z.fit = true; sizeCan
     if (pts.size === 1) { const p = [...pts.values()][0]; start = { x: p.x, y: p.y, zx: app.z.x, zy: app.z.y }; }
   };
   v.addEventListener('pointerup', end); v.addEventListener('pointercancel', end);
+  // keep the browser's own gestures (page zoom, long-press menus) out of the building view
+  v.addEventListener('touchstart', e => { if (!e.target.closest('.mark,.relm,button')) e.preventDefault(); }, { passive: false });
+  document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+  ['gesturestart', 'gesturechange'].forEach(t => document.addEventListener(t, e => e.preventDefault()));
   // a touch whose release never arrives (app switch, system gesture) must not block later taps
   const reset = () => { pts.clear(); pinch = null; moved = false; clearTimeout(holdT); };
   window.addEventListener('blur', reset); document.addEventListener('visibilitychange', reset);
@@ -1105,6 +1109,7 @@ function aptSheet(i) {
   mount(el, h);
   el.querySelector('#shX').onclick = shClose;
   const again = () => aptSheet(i);
+  { const dc = el.querySelector('.dreamc'); if (dc && p) dc.onclick = () => dreamPop(S, p); }
   const q = s => el.querySelector(s);
   el.querySelectorAll('[data-act]').forEach(b => b.onclick = () => runAction(S, p, b.dataset.act, again));
   el.querySelectorAll('[data-uup]').forEach(b => b.onclick = () => askUpgrade(S, b.dataset.uup, i, again));
@@ -1310,7 +1315,7 @@ const TOURS = {
   apt_empty: [['.stepper', 'Set the rent', 'Market rent is a good start. Lower rent brings more applicants; higher rent fewer.'], ['#sheet .seg', 'Advertise', 'Bigger adverts cost more but bring more letters. Letters arrive over a few days.'], ['.ups', 'Upgrades', 'An empty apartment is the perfect time for a new kitchen, bathroom or floors.']],
   apt_tenant: [['#sheet .who', 'Tenant card', 'Who lives here, their rent and lease.'], ['.moodbars', 'Why they feel this way', 'Neighbours, the home itself, rent and how you treat them all add up to their happiness.'], ['.acts', 'Interact', 'Chat, give a gift, remind about rent or offer a discount. Each has a cool-down.'], ['.contract', 'The lease', 'Length, notice period and the house rules you agreed on.']],
   sign: [['#sLease', 'Lease length', 'The ♥ marks what they wished for. Matching their wish makes them happier.'], ['#sNotice', 'Notice period', 'Three months makes tenants feel secure — but your own notice also takes three months.'], ['.rule', 'House rules', 'Pick rules for this lease. Strict rules prevent trouble, but tenants who clash with them may break them.']],
-  dream: [['.dreamc', 'Dreams', 'Every tenant has a life goal. It unfolds as three stories months apart, and your answers move the bar up or down.'], ['.dreamc', 'A dream come true', 'Help it all the way and they celebrate, leave a 5-star review and stay at least a year.']],
+  dream: [['.dreamc', 'Dreams', 'Every tenant has a life goal. It unfolds as three stories months apart, and your answers move the bar up or down. Tap it to see your choices so far.'], ['.dreamc', 'A dream come true', 'Help it all the way and they celebrate, leave a 5-star review and stay at least a year.']],
   dream_ev: [['#mbox .ch', 'A dream story', 'This is part of a tenant\'s dream. Your choice moves it forward or back — follow it on their tenant card.']],
   kids: [['.kidrow', 'Kids', 'Kids grow a year every 120 days, from baby to teen, and move out at 18.'], ['.kidrow', 'Room to grow', 'A growing family needs space. In a cramped home they get unhappy — offer them a bigger apartment.']],
   meeting: [['#mbox .ch', 'The building meeting', 'Once a year the tenants vote. The faces show who wants what. Fund one of the top three, or say not this year.']],
@@ -1340,6 +1345,16 @@ function tour(key, fromQueue) {
     box.querySelector('#cSkip').onclick = () => { Object.keys(TOURS).forEach(t => S.hints['t_' + t] = 1); end(); };
   };
   setTimeout(show, 250);
+}
+// tap a dream: what it is, the reward and your choices so far
+function dreamPop(S, p) {
+  const dr = p.dream, def = L.DREAMS[dr ? dr.k : p.mem.dreamDone]; if (!def) return;
+  const hist = (dr ? dr.hist : p.mem.dreamHist) || []; const prog = dr ? dr.prog : 100;
+  modal(`<div class="evh" style="--c:#ff7ab8"><span class="evi">${ic(def.icon)}</span></div><p class="small acc" style="margin:0">${esc(p.first)}</p><h2>${esc(def.name)}</h2>
+  <div class="dreamc ${dr ? '' : 'done'}"><span class="grow"><span class="dbar"><i style="width:${prog}%"></i></span></span><b class="dp">${prog}%</b></div>
+  <div class="lbl">${ic('star', 'in')} Reward</div><p class="good small" style="margin:0">5-star review · +150 XP · they stay at least a year</p>
+  ${hist.length ? `<div class="lbl">${ic('book', 'in')} Your choices</div><div class="list">${hist.map(h => `<div class="li"><span class="grow"><b>${esc(h.t)}</b><br><span class="small mute">${esc(h.c)}</span></span><b class="small ${h.g >= 30 ? 'good' : h.g >= 15 ? '' : 'mute'}">+${h.g}%</b></div>`).join('')}</div>` : ''}
+  <div class="ch"><button class="pri" id="mx">OK</button></div>`, b => b.querySelector('#mx').onclick = closeModal);
 }
 // hold an apartment: quick actions
 function showRadial(i, cx, cy) {

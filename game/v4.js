@@ -192,14 +192,14 @@
   }
   EX.dream = (S, d) => { const p = L.person(S, d.p); if (!p || !p.dream) return null; const dr = p.dream, def = L.DREAMS[dr.k]; const s = def.steps[Math.min(dr.step, def.steps.length - 1)];
     const nb = L.neighbours(S, p.unit).map(n => L.tenantOf(S, S.building.units[n])).filter(Boolean); const quietAsk = /quiet|neighbours/i.test(s[2][0]);
-    const adv = (gain, mood) => () => { dr.prog = Math.min(100, dr.prog + gain); dr.step++; dr.next = S.day + ri(100, 170);
+    const adv = (gain, mood, lab) => () => { (dr.hist = dr.hist || []).push({ t: s[0], c: lab, g: Math.min(gain, 100 - dr.prog) }); dr.prog = Math.min(100, dr.prog + gain); dr.step++; dr.next = S.day + ri(100, 170);
       if (dr.step >= def.steps.length) { if (dr.prog >= 70) { dreamDone(S, p); return `${def.name}: done!`; } if (dr.step >= def.steps.length + 1) { p.dream = null; p.mem.dreamFail = S.day; return `It didn't work out this time. ${p.first} will find a new dream.`; } return `Not quite there yet — ${p.first} will try once more.`; }
       return gain >= 30 ? `${p.first} is so grateful. Dream ${dr.prog}% there.` : gain >= 15 ? `It helps a little. Dream ${dr.prog}% there.` : `${p.first} carries on alone. Dream ${dr.prog}% there.`; };
-    return [C(s[2][0], [[p, 5]].concat(quietAsk ? nb.map(q => [q, -1]) : []), adv(40, 5), s[2][1] ? { cost: s[2][1] } : {}),
-      C(s[3][0], [[p, 2]], adv(22, 2), s[3][1] ? { cost: s[3][1] } : {}),
-      C(s[4][0], [[p, -2]], adv(6, -2))]; };
+    return [C(s[2][0], [[p, 5]].concat(quietAsk ? nb.map(q => [q, -1]) : []), adv(40, 5, s[2][0]), s[2][1] ? { cost: s[2][1] } : {}),
+      C(s[3][0], [[p, 2]], adv(22, 2, s[3][0]), s[3][1] ? { cost: s[3][1] } : {}),
+      C(s[4][0], [[p, -2]], adv(6, -2, s[4][0]))]; };
   function dreamDone(S, p) {
-    const def = L.DREAMS[p.dream.k]; p.mem.dreamDone = p.dream.k; p.dream = null; p.landMood = (p.landMood || 0) + 10; p.leaseEnd = Math.max(p.leaseEnd || 0, S.day + 360);
+    const def = L.DREAMS[p.dream.k]; p.mem.dreamDone = p.dream.k; p.mem.dreamHist = p.dream.hist || []; p.dream = null; p.landMood = (p.landMood || 0) + 10; p.leaseEnd = Math.max(p.leaseEnd || 0, S.day + 360);
     L.addReview(S, p, 5, `My landlord helped me ${def.name.toLowerCase()}. Can't recommend this place enough!`); S.rep = Math.min(5, Math.round((S.rep + .05) * 100) / 100); xp(S, 150, 'dream');
     st(S).dreams = (st(S).dreams || 0) + 1; L.react(S, p.id, 3, true);
     (S.achPop = S.achPop || []).push({ type: 'dream', name: def.name, icon: def.icon, text: def.done(p), who: p.id });
