@@ -216,10 +216,10 @@
 (function () {
   const L = LL; const { C, all, has } = L.storyKit;
   L.addStories({
-    straycat: { cd: 500, when: (S) => !S.buildingCat, t: 'A cat on the roof', x: (S) => `A scruffy cat has moved onto the roof. It sunbathes by the chimney and the tenants have named it ${S.country === 'sweden' ? 'Misse' : 'Mittens'}.`,
-      c: (S) => [C('Adopt it as the building cat', all(S, q => has(q, 'allergic') ? -4 : has(q, 'cat') ? 5 : 2), () => { S.buildingCat = true; return `${S.country === 'sweden' ? 'Misse' : 'Mittens'} now rules the roof.`; }),
-        C('Call the animal shelter', all(S, q => has(q, 'cat') ? -3 : 0), () => 'The shelter finds it a home.'),
-        C('Leave it be', all(S, 0), () => 'The cat wanders off one day.')] }
+    straycat: { cd: 500, when: (S) => !S.buildingCat, t: 'A cat on the roof', x: (S) => (S.catVisit = S.day + 60) && `A scruffy cat has moved onto the roof. It sunbathes by the chimney and the tenants have named it ${S.country === 'sweden' ? 'Misse' : 'Mittens'}.`,
+      c: (S) => [C('Adopt it as the building cat', all(S, q => has(q, 'allergic') ? -4 : has(q, 'cat') ? 5 : 2), () => { S.buildingCat = true; S.catVisit = 0; return `${S.country === 'sweden' ? 'Misse' : 'Mittens'} now rules the roof — and the yard.`; }),
+        C('Call the animal shelter', all(S, q => has(q, 'cat') ? -3 : 0), () => { S.catVisit = 0; return 'The shelter finds it a home.'; }),
+        C('Leave it be', all(S, 0), () => { S.catVisit = S.day + 4; return 'The cat wanders off one day.'; })] }
   });
   // a building pet makes pet lovers happy and allergic people a little less so
   const old = L.happyParts;
