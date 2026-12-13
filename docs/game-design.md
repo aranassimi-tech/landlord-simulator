@@ -600,6 +600,8 @@ Built:
 
 - *Optional services (13 Dec 2026):* electricity and water are required; stairwell cleaning, insurance and the repair company can be set to None at setup or when a contract ends (sign up again any time). No cleaning: the stairwell gets dirtier day by day (mood drops, neat tenants mind most, faster wear, mice), or clean it yourself for free but tired. No insurance: every repair bill in full (the cheap insurer now pays 10%). No repair company: a handyman per job, pricier, slower and more often botched
 
+- *Pets and sound (13 Dec 2026):* the stray cat sits on the roof while its event is open, and the adopted cat roams the yard by day like the dog and sleeps on the roof at night. Louder sound through one mixer with a limiter, a Sound section in Settings (volume, effects volume, music volume, on/off switches), music on by default, and sound plays on iPhone even with the silent switch on
+
 **V5 – businesses and weather** · *next up*
 
 - Weather and disasters: rare floods, storms or fires, where your insurance choice really matters (moved here from V4 on 13 Dec 2026)

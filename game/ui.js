@@ -7,14 +7,26 @@ const app = { S: null, sel: -1, speed: 1, acc: 0, last: 0, walkers: {}, queue: [
 window.__app = app;
 setTimeout(() => { window.__dbg = { settings, SND, MUS }; }, 0);
 const DAY_MS = 10000;
-const SET_DEF = { bgRun: false, dayLen: 10, pauseOn: 'all', textSize: 'normal', calm: false, faces: true, tips: true, autosave: 'month', sound: true, music: false };
+const SET_DEF = { bgRun: false, dayLen: 10, pauseOn: 'all', textSize: 'normal', calm: false, faces: true, tips: true, autosave: 'month', sound: true, music: true, vol: 90, sfxVol: 80, musVol: 70 };
 // ---------------- soft UI sounds (synthesised, no files) ----------------
 const SND = { ctx: null, last: {} };
+function audio() {
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+  if (!SND.ctx) {
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { } // iPhone: play even with the silent switch on
+    const c = SND.ctx = new AC(); const lim = c.createDynamicsCompressor(); lim.threshold.value = -12; lim.knee.value = 6; lim.ratio.value = 8; lim.attack.value = .003; lim.release.value = .2; lim.connect(c.destination);
+    SND.master = c.createGain(); SND.master.connect(lim); SND.sfx = c.createGain(); SND.sfx.connect(SND.master); SND.mus = c.createGain(); SND.mus.connect(SND.master); setVolumes();
+  }
+  if (SND.ctx.state === 'suspended') SND.ctx.resume(); return SND.ctx;
+}
+function setVolumes() { if (!SND.ctx) return; const o = settings(); const v = x => Math.pow(Math.max(0, Math.min(100, x)) / 100, 1.6); SND.master.gain.value = v(o.vol) * 2; SND.sfx.gain.value = v(o.sfxVol) * 2.6; SND.mus.gain.value = v(o.musVol) * 3.2; }
+// browsers only start sound after a tap: wake the audio on the first one
+['pointerdown', 'touchend', 'keydown'].forEach(t => document.addEventListener(t, () => { if (settings().sound || settings().music) audio(); }, { capture: true, passive: true }));
 function snd(kind) {
   try {
     if (!settings().sound) return; const now = performance.now(); if (now - (SND.last[kind] || 0) < (kind === 'tap' ? 40 : 120)) return; SND.last[kind] = now;
-    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; if (!SND.ctx) SND.ctx = new AC(); const c = SND.ctx; if (c.state === 'suspended') c.resume();
-    const tone = (f, t0, dur, type, vol, f2) => { const o = c.createOscillator(), g = c.createGain(); o.type = type || 'sine'; o.frequency.setValueAtTime(f, c.currentTime + t0); if (f2) o.frequency.exponentialRampToValueAtTime(f2, c.currentTime + t0 + dur); g.gain.setValueAtTime(0.0001, c.currentTime + t0); g.gain.exponentialRampToValueAtTime(vol, c.currentTime + t0 + .01); g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + t0 + dur); o.connect(g); g.connect(c.destination); o.start(c.currentTime + t0); o.stop(c.currentTime + t0 + dur + .02); };
+    const c = audio(); if (!c) return;
+    const tone = (f, t0, dur, type, vol, f2) => { const o = c.createOscillator(), g = c.createGain(); o.type = type || 'sine'; o.frequency.setValueAtTime(f, c.currentTime + t0); if (f2) o.frequency.exponentialRampToValueAtTime(f2, c.currentTime + t0 + dur); g.gain.setValueAtTime(0.0001, c.currentTime + t0); g.gain.exponentialRampToValueAtTime(vol, c.currentTime + t0 + .01); g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + t0 + dur); o.connect(g); g.connect(SND.sfx); o.start(c.currentTime + t0); o.stop(c.currentTime + t0 + dur + .02); };
     ({
       tap: () => tone(660, 0, .05, 'sine', .05),
       rival: () => tone(370, 0, .08, 'square', .03, 440),
@@ -37,8 +49,8 @@ function musicUpdate() {
   const on = settings().music && app.S && !$('#menu').classList.contains('on') && !document.hidden;
   if (!on) { if (MUS.gain) { try { MUS.gain.gain.setTargetAtTime(0, SND.ctx.currentTime, .4); } catch (e) { } MUS.gain = null; } return; }
   try {
-    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; if (!SND.ctx) SND.ctx = new AC(); const c = SND.ctx; if (c.state === 'suspended') return;
-    if (!MUS.gain) { MUS.gain = c.createGain(); MUS.gain.gain.value = 0; MUS.gain.gain.setTargetAtTime(1, c.currentTime, 1); const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1400; MUS.gain.connect(lp); lp.connect(c.destination); MUS.next = c.currentTime + .1; }
+    if (!SND.ctx) return; const c = audio(); if (!c || c.state === 'suspended') return;
+    if (!MUS.gain) { MUS.gain = c.createGain(); MUS.gain.gain.value = 0; MUS.gain.gain.setTargetAtTime(1, c.currentTime, 1); const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1400; MUS.gain.connect(lp); lp.connect(SND.mus); MUS.next = c.currentTime + .1; }
     const sea = L.season ? L.season(app.S) : 'spring'; const barLen = sea === 'winter' ? 3.2 : 2.6;
     while (MUS.next < c.currentTime + .6) {
       const ch = PROG[sea][MUS.bar % 4]; const t0 = MUS.next; const f = m => 440 * Math.pow(2, (m - 69) / 12);
@@ -50,10 +62,12 @@ function musicUpdate() {
   } catch (e) { }
 }
 const settings = () => Object.assign({}, SET_DEF, (() => { try { return JSON.parse(localStorage.getItem('ll_settings')) || {}; } catch (e) { return {}; } })());
+(() => { try { const o = JSON.parse(localStorage.getItem('ll_settings')); if (o && !o.sv) { o.sound = true; o.music = true; o.sv = 2; localStorage.setItem('ll_settings', JSON.stringify(o)); } } catch (e) { } })();
 function setSetting(k, v) { const o = settings(); o[k] = v; try { localStorage.setItem('ll_settings', JSON.stringify(o)); } catch (e) { } applySettings(); }
-function applySettings() { const o = settings(); document.body.classList.toggle('large', o.textSize === 'large'); document.body.classList.toggle('calm', !!o.calm); document.body.classList.toggle('bgrun', !!o.bgRun); A.showFaces = o.faces; }
+function applySettings() { const o = settings(); setVolumes(); document.body.classList.toggle('large', o.textSize === 'large'); document.body.classList.toggle('calm', !!o.calm); document.body.classList.toggle('bgrun', !!o.bgRun); A.showFaces = o.faces; }
 function seg(key, opts) { const v = settings()[key]; return `<div class="segc" data-set="${key}">${opts.map(([val, lab]) => `<button data-v="${val}" class="${String(v) === String(val) ? 'on' : ''}">${lab}</button>`).join('')}</div>`; }
 function tog(key, lab, sub) { return `<label class="setrow"><span class="grow"><b>${lab}</b>${sub ? `<br><span class="mute small">${sub}</span>` : ''}</span><input type="checkbox" class="sw" data-tog="${key}" ${settings()[key] ? 'checked' : ''}></label>`; }
+function vol(key, icon, lab) { return `<label class="setrow vol" aria-label="${lab}">${ic(icon, 'in')}<input type="range" min="0" max="100" step="5" data-vol="${key}" value="${settings()[key]}"><b class="small">${settings()[key]}</b></label>`; }
 function settingsHtml(inGame) {
   return `<div class="setg"><div class="lbl">${ic('play', 'in')} Gameplay</div>
     <div class="setrow col"><b>Length of a day</b>${seg('dayLen', [[5, '5 s'], [10, '10 s'], [20, '20 s']])}</div>
@@ -61,7 +75,11 @@ function settingsHtml(inGame) {
     ${tog('bgRun', 'Keep time running in menus', '')}</div>
   <div class="setg"><div class="lbl">${ic('sparkle', 'in')} Display</div>
     <div class="setrow col"><b>Text size</b>${seg('textSize', [['normal', 'Normal'], ['large', 'Large']])}</div>
-    ${tog('faces', 'Mood faces over heads')}${tog('calm', 'Reduce animations')}${tog('sound', 'Sound effects')}${tog('music', 'Calm background music')}</div>
+    ${tog('faces', 'Mood faces over heads')}${tog('calm', 'Reduce animations')}</div>
+  <div class="setg"><div class="lbl">${ic('music', 'in')} Sound</div>
+    ${vol('vol', 'vol', 'Volume')}
+    ${tog('sound', 'Sound effects')}${vol('sfxVol', 'sparkle', 'Effects volume')}
+    ${tog('music', 'Background music')}${vol('musVol', 'music', 'Music volume')}</div>
   <div class="setg"><div class="lbl">${ic('book', 'in')} Help</div>
     ${tog('tips', 'Show tips')}
     ${inGame ? `<button class="ghost" id="setTut">${ic('play')} Replay the guided first month</button>` : `<button class="ghost" id="setHelp">${ic('book')} How to play</button>`}</div>
@@ -73,6 +91,7 @@ function settingsHtml(inGame) {
 function wireSettings(el, inGame) {
   el.querySelectorAll('[data-set]').forEach(g => g.querySelectorAll('button').forEach(b => b.onclick = () => { const v = b.dataset.v; setSetting(g.dataset.set, isNaN(+v) ? v : +v); g.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); }));
   el.querySelectorAll('[data-tog]').forEach(c => c.onchange = () => setSetting(c.dataset.tog, c.checked));
+  el.querySelectorAll('[data-vol]').forEach(r => { r.oninput = () => { r.nextElementSibling.textContent = r.value; setSetting(r.dataset.vol, +r.value); }; r.onchange = () => snd(r.dataset.vol === 'musVol' ? 'mail' : 'coin'); });
   const q = s2 => el.querySelector(s2);
   if (q('#setHelp')) q('#setHelp').onclick = helpModal;
   if (q('#setTut')) q('#setTut').onclick = () => { const S = app.S; S.hints = {}; S.guide = 1; shClose(); app.queue.push({ coach: 'hud' }); app.queue.push({ hint: true, title: 'Guide restarted', text: 'Tips will show again as things happen. Tap an empty apartment to advertise it.' }); pump(); };
@@ -677,6 +696,7 @@ const ICONS = {
   snow: '<path d="M12 3v18M4.5 7.5l15 9M19.5 7.5l-15 9"/>',
   sun: '<circle cx="12" cy="12" r="4.2" fill="currentColor"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/>',
   moon: '<path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z" fill="currentColor"/>',
+  vol: '<path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 9a4 4 0 0 1 0 6"/><path d="M19.5 6a8 8 0 0 1 0 12"/>',
   music: '<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
   leaf: '<path d="M5 19c0-8 5-13 14-14 0 9-5 14-13 14z"/><path d="M5 19l8-8"/>',
   paw: '<circle cx="11" cy="4" r="2"/><circle cx="18" cy="8" r="2"/><circle cx="20" cy="16" r="2"/><path d="M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045Q6.52 17.48 4.46 16.84A3.5 3.5 0 0 1 5.5 10Z"/>',
