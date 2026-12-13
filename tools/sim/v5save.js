@@ -1,7 +1,7 @@
 // Writes game/v5test.json: a level-8 city-centre block, full of tenants, with a bakery already open and an empty
 // ground-floor apartment ready to become a business. The title screen shows a "Test save" button when this file exists.
 // Don't ship it to main.
-['data','logic','events','social','rules','upgrades','households','seasons','loans','stories','achievements','progression','lots','v3x','v4','biz'].forEach(f=>require(require('path').join(__dirname,'../../game/',f+'.js'))); const L=LL; const R=Math.random;
+['data','logic','events','social','rules','upgrades','households','seasons','loans','stories','achievements','progression','lots','v3x','v4','biz','bizown'].forEach(f=>require(require('path').join(__dirname,'../../game/',f+'.js'))); const L=LL; const R=Math.random;
 const fs=require('fs'); const path=require('path');
 const S=L.newGame({slot:3,country:'usa',name:'Alex',avatar:L.randomAvatar(34),traits:['handy','charming'],customs:[]});
 L.takeLoan(S,2); const price=Math.round(L.BUILDINGS.block.price*L.AREAS.centre.mult*1.02/1000)*1000; L.buy(S,{type:'block',area:'centre',cond:82,price});

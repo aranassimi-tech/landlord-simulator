@@ -47,9 +47,13 @@
   L.bizBusy = u => !!(u && u.bizConv);
   L.bizList = S => S.building ? S.building.units.map((u, i) => i).filter(i => S.building.units[i].biz) : [];
   L.bizOwner = (S, u) => u && u.biz && u.biz.owner ? L.person(S, u.biz.owner) : null;
+  // a business is running when a renter has it (owner) or you run it yourself (mine)
+  L.bizRun = b => !!(b && b.t && (b.owner || b.mine));
+  // who stands behind the counter: the renter, your hired staff, or nobody (you)
+  L.bizFace = (S, u) => { const b = u && u.biz; if (!b) return null; if (b.owner) return L.person(S, b.owner); if (b.mine && b.mine.staff) return L.person(S, b.mine.staff); return null; };
   L.bizName = b => b.name || (b.t ? L.BIZ[b.t].vars[b.v] : 'Business space');
   L.bizKind = b => b.t ? L.BIZ[b.t].vars[b.v] || L.BIZ[b.t].name : 'Business space';
-  L.bizOpen = (b, hour) => { const o = L.BIZ[b.t].open; const h = hour < 5 && o[1] > 24 ? hour + 24 : hour; return h >= o[0] && h < o[1]; };
+  L.bizOpen = (b, hour) => { const o = L.bizHours ? L.bizHours(b) : L.BIZ[b.t].open; const h = hour < 5 && o[1] > 24 ? hour + 24 : hour; return h >= o[0] && h < o[1]; };
   L.bizUnlocked = (S, t) => (S.prog ? S.prog.lvl : 1) >= L.BIZ[t].unlock;
   L.bizLevel = () => Math.min(...Object.values(L.BIZ).map(b => b.unlock));
   L.isGround = (S, i) => { const c = L.geom(S).cells[i]; return !!c && c.f === 0; };
@@ -120,9 +124,10 @@
     const lines = [pick(V.hi), `I'm ${p.first} ${p.last} and I'd love to open ${pick(IDEA[v])} in your building. I'll call it ${pick(NAMES[v])}.`];
     const sk = skill >= 4 ? 'hi' : skill >= -2 ? 'mid' : 'lo'; lines.push(pick(SKILL_LINE[sk]).replace('{k}', k));
     p.traits.slice(1).forEach(tr => { if (R() < .55 && L.HINTS[tr]) lines.push(pick(L.HINTS[tr])); });
-    lines.push(`I can offer ${L.fmt(S, rent)} a month plus ${Math.round(share * 100)}% of sales.`); lines.push(pick(V.bye) + '\n' + p.first);
+    const lease = pick([12, 24, 24, 36]);
+    lines.push(`I can offer ${L.fmt(S, rent)} a month plus ${Math.round(share * 100)}% of sales, on a ${lease / 12}-year lease.`); lines.push(pick(V.bye) + '\n' + p.first);
     const name = lines[1].match(/call it (.*)\.$/)[1];
-    return { id: p.id, t, v, name, rent, share, skill, letter: lines.join('\n'), day: S.day };
+    return { id: p.id, t, v, name, rent, share, skill, lease, letter: lines.join('\n'), day: S.day };
   };
   L.advertiseSpace = function (S, i) {
     const b = S.building.units[i].biz; if (!b || b.owner || b.ad) return 'Not possible'; const c = Math.round(L.BIZ_AD_COST * (L.sk ? 1 - .15 * L.sk(S, 'adsavvy') : 1)); if (S.cash < c) return 'Not enough savings';
@@ -150,7 +155,7 @@
   L.acceptPitch = function (S, i, id) {
     const u = S.building.units[i]; const b = u.biz; const x = L.pitchOf(S, i, id); if (!x) return 'Not possible'; const p = L.person(S, id);
     b.ad.pitches.filter(z => z !== x).forEach(z => dropPitch(S, i, z)); L.removeMail(S, m => m.cat === 'applications' && m.ref === x.id); b.ad = null;
-    Object.assign(b, { t: x.t, v: x.v, name: x.name, owner: p.id, rent: x.rent, share: x.share, skill: x.skill, since: S.day, low: 0, help: null, patch: null, leaving: null, up: {} });
+    Object.assign(b, { t: x.t, v: x.v, name: x.name, owner: p.id, rent: x.rent, share: x.share, skill: x.skill, lease: x.lease || 24, leaseEnd: S.day + (x.lease || 24) * 30, owed: 0, since: S.day, low: 0, help: null, patch: null, leaving: null, mine: null, up: b.up || {} });
     b.h = clamp(55 + (L.BIZ[x.t].area[S.building.area] || 0) * .5 + x.skill + ri(-4, 4), 25, 85);
     p.status = 'owner'; p.biz = i; p.moveIn = S.day; p.landMood = 4; p.happy = 65; p.hist.push({ d: S.day, t: `Opened ${x.name}` });
     L.note(S, `${p.first} opened ${x.name} in unit ${i + 1}.`, 'good'); (S.toasts = S.toasts || []).push(`${x.name} is open!`);
@@ -169,7 +174,7 @@
     const u = S.building.units[i]; const b = u.biz; const p = L.bizOwner(S, u); if (!b) return;
     if (p) { p.status = 'free'; p.unit = -1; p.biz = null; p.hist.push({ d: S.day, t: 'Closed their business' }); p.mem.bizGone = 1; }
     (b.hist = b.hist || []).push({ d: S.day, n: L.bizName(b), who: p ? p.first : '' });
-    b.owner = null; b.help = null; b.patch = null; b.mk = null; b.low = 0; b.h = 50; b.leaving = null; b.t = null; b.v = null; b.name = null; b.up = {}; b.upW = null; b.ad = null;
+    b.owner = null; b.help = null; b.patch = null; b.mk = null; b.low = 0; b.h = 50; b.leaving = null; b.t = null; b.v = null; b.name = null; b.upW = null; b.ad = null; b.mine = null; b.lease = null; b.leaseEnd = null; b.owed = 0; b.renewAsked = null;
     L.removeMail(S, m => m.act && m.bu === i);
     if (why !== 'quiet') { L.mail(S, { cat: 'building', from: p ? p.first + ' ' + p.last : 'Building', subject: `${L.bizName(b)} has closed`, body: why || `${L.bizName(b)} has closed its doors. The space in unit ${i + 1} is empty. Open it to advertise for a new business, or turn it back into an apartment.` }); (S.toasts = S.toasts || []).push(`${L.bizName(b)} has closed`); }
   };
@@ -177,24 +182,25 @@
   L.bizEvict = function (S, i) { const u = S.building.units[i]; const b = u.biz; const p = L.bizOwner(S, u); if (!b || !p || b.leaving) return; b.leaving = S.day + 30; p.landMood = (p.landMood || 0) - 15; S.rep = clamp(Math.round((S.rep - .1) * 10) / 10, 1, 5); };
 
   // upgrades for the business space: paid by you, a few days of work, the business stays open
-  L.bizUpState = function (S, i, k) { const b = S.building.units[i].biz; if (!b || !(L.BIZ_UPS[b.t] || []).includes(k)) return { na: true }; if ((b.up || {})[k]) return { done: true }; if (b.upW) return { busy: true, why: 'Work going on' }; const c = L.bizUpCost(S, k, i); if (S.cash < c) return { locked: true, why: 'Not enough savings', cost: c }; return { ok: true, cost: c }; };
+  L.bizUpState = function (S, i, k) { const b = S.building.units[i].biz; if (!b || !(L.BIZ_UPS[b.t] || []).includes(k)) return { na: true }; if (b.owner) return { na: true }; if ((b.up || {})[k]) return { done: true }; if (b.upW) return { busy: true, why: 'Work going on' }; const c = L.bizUpCost(S, k, i); if (S.cash < c) return { locked: true, why: 'Not enough savings', cost: c }; return { ok: true, cost: c }; };
   L.startBizUp = function (S, i, k) { const st = L.bizUpState(S, i, k); if (!st.ok) return st.why || 'Not possible'; const b = S.building.units[i].biz; S.cash -= st.cost; S.ledger.other += st.cost; b.upW = { k, until: S.day + L.BIZ_UP[k].days }; (S.stats.upgrades = (S.stats.upgrades || 0) + 1); return null; };
   function finishBizUp(S, i) { const b = S.building.units[i].biz; const k = b.upW.k; b.upW = null; (b.up = b.up || {})[k] = 1; const p = L.bizOwner(S, S.building.units[i]); if (p) { p.landMood = (p.landMood || 0) + 4; L.react(S, p.id, 1); } L.mail(S, { cat: 'building', from: 'Builders', subject: `${L.BIZ_UP[k].name} done`, body: `${L.BIZ_UP[k].name} at ${L.bizName(b)} is finished.` }); (S.toasts = S.toasts || []).push(`${L.BIZ_UP[k].name} finished`); }
 
   // ---------- money ----------
   L.bizSales = function (S, i) {
-    const u = S.building.units[i]; const b = u.biz; if (!b || !b.owner) return 0; const T = L.BIZ[b.t];
+    const u = S.building.units[i]; const b = u.biz; if (!L.bizRun(b)) return 0; const T = L.BIZ[b.t];
     let mult = .35 + b.h / 100 * 1.1; const sea = L.season ? L.season(S) : null;
-    Object.keys(b.up || {}).forEach(k => { const d = L.BIZ_UP[k]; if (d && d.sales) mult *= 1 + d.sales * (d.summer ? (sea === 'summer' ? 2 : sea === 'winter' ? .3 : 1) : 1) / 100; });
+    Object.keys(b.up || {}).filter(k => L.BIZ_UPS[b.t].includes(k)).forEach(k => { const d = L.BIZ_UP[k]; if (d && d.sales) mult *= 1 + d.sales * (d.summer ? (sea === 'summer' ? 2 : sea === 'winter' ? .3 : 1) : 1) / 100; });
     return Math.round(base(S, u) * T.sales * mult / 10) * 10;
   };
   L.bizIncome = function (S, i) { const b = S.building.units[i].biz; if (!b || !b.owner) return 0; const cut = b.help && b.help.until > S.day && b.help.k === 'cut' ? .7 : 1; return Math.round(b.rent * cut + L.bizSales(S, i) * (b.share || L.BIZ_SHARE)); };
 
   // health drifts toward a target set by the area, season, owner mood, upgrades, your help and bad patches
   L.bizTarget = function (S, i) {
-    const u = S.building.units[i]; const b = u.biz; const T = L.BIZ[b.t]; const p = L.bizOwner(S, u); const sea = L.season ? L.season(S) : null;
+    const u = S.building.units[i]; const b = u.biz; const T = L.BIZ[b.t]; const p = L.bizFace(S, u); const sea = L.season ? L.season(S) : null;
     let t = 47 + (T.area[S.building.area] || 0) + (sea && T.season[sea] || 0) + (p ? (p.happy - 55) / 4 : 0) + ((S.rep || 3) - 3) * 4;
-    Object.keys(b.up || {}).forEach(k => { const d = L.BIZ_UP[k]; if (d && d.health) t += d.health; });
+    Object.keys(b.up || {}).filter(k => L.BIZ_UPS[b.t].includes(k)).forEach(k => { const d = L.BIZ_UP[k]; if (d && d.health) t += d.health; });
+    if (b.mine && L.ownTarget) t += L.ownTarget(S, i, b);
     if (p) { if (has(p, 'neat')) t += 3; if (has(p, 'messy')) t -= 3; if (has(p, 'social')) t += 3; if (has(p, 'forgetful')) t -= 2; }
     t += (b.skill || 0) * .6;
     if (b.help && b.help.until > S.day) t += 12;
@@ -211,7 +217,9 @@
       if (u.bizConv && u.bizConv.until <= S.day) finishConvert(S, i);
       const b = u.biz; if (!b) return;
       if (b.upW && b.upW.until <= S.day) finishBizUp(S, i);
+      if (b.mine) { L.ownDay(S, i); return; }
       if (!b.owner) { pitchDay(S, i); return; }
+      if (L.leaseDay && L.leaseDay(S, i) === 'gone') return;
       const p = L.bizOwner(S, u); if (!p) { b.owner = null; return; }
       if (b.leaving && b.leaving <= S.day) { L.bizClose(S, i, `${p.first} has packed up ${L.bizName(b)} and moved out, as you asked. The space in unit ${i + 1} is empty.`); return; }
       const T = L.BIZ[b.t];
@@ -238,11 +246,13 @@
   const oldEnd = L.endMonth;
   L.endMonth = function (S) {
     let tot = 0; const lines = [];
-    L.bizList(S).forEach(i => { const u = S.building.units[i]; const b = u.biz; if (!b.owner) return; const frac = Math.min(1, (S.day - b.since) / 30); const sales = L.bizSales(S, i); let amt = Math.round(L.bizIncome(S, i) * frac); if (b.h < 20) amt = Math.round(amt * .6); b.sales = Math.round(sales * frac); b.paid = amt; tot += amt; lines.push(b); });
+    L.bizList(S).forEach(i => { const u = S.building.units[i]; const b = u.biz; if (!b.owner) return; const frac = Math.min(1, (S.day - b.since) / 30); const sales = L.bizSales(S, i); let amt = Math.round(L.bizIncome(S, i) * frac); if (b.h < 20) amt = Math.round(amt * .6); if (L.leaseRent) amt = L.leaseRent(S, i, amt); b.sales = Math.round(sales * frac); b.paid = amt; tot += amt; lines.push(b); });
+    const own = L.ownMonth ? L.ownMonth(S) : null;
     S.cash += tot; S.stats.bizRent = (S.stats.bizRent || 0) + tot;
     const sum = oldEnd.apply(this, arguments);
-    if (sum && tot) {
-      sum.rows.splice(1, 0, ['Business rent', tot]); sum.income += tot; sum.profit += tot; if (sum.profit > S.stats.profitBest) S.stats.profitBest = sum.profit;
+    if (sum && own) { own.rows.forEach((r, k) => sum.rows.splice(1 + k, 0, r)); sum.income += own.income; sum.profit += own.profit; }
+    if (sum && (tot || own)) {
+      if (tot) { sum.rows.splice(1, 0, ['Business rent', tot]); sum.income += tot; sum.profit += tot; } if (sum.profit > S.stats.profitBest) S.stats.profitBest = sum.profit;
       const m = (S.inbox || []).find(x => x.subject && x.subject.startsWith('Statement for') && x.d === S.day); if (m) m.body = sum.rows.map(r => r[0] + ': ' + L.fmt(S, r[1])).join('\n') + `\nProfit: ${L.fmt(S, sum.profit)}\nCash: ${L.fmt(S, sum.cash)}`;
     }
     return sum;
@@ -253,7 +263,7 @@
   L.bizMood = function (S, ui, p, only) {
     let x = 0; const g = L.geom(S); const me = g.cells[ui]; if (!me) return 0;
     L.bizList(S).forEach(i => {
-      if (only != null && i !== only) return; const u = S.building.units[i]; const b = u.biz; if (!b.owner) return; const T = L.BIZ[b.t]; const c = g.cells[i];
+      if (only != null && i !== only) return; const u = S.building.units[i]; const b = u.biz; if (!L.bizRun(b)) return; const T = L.BIZ[b.t]; const c = g.cells[i];
       const above = me.f === 1 && Math.min(c.x + c.w, me.x + me.w) - Math.max(c.x, me.x) >= 16;
       const q = b.up || {};
       if (b.t === 'cafe') { x += 1 + (T.likes.some(t => has(p, t)) ? 2 : 0) + (q.oven ? 1 : 0); if (above && (has(p, 'night_shift') || has(p, 'night_owl')) && !(q.bay)) x -= 3; }
@@ -264,7 +274,7 @@
     return clamp(x, -10, 8);
   };
   const oldParts = L.happyParts;
-  L.happyParts = function (S, ui) { const pr = oldParts(S, ui); if (!pr) return pr; const p = L._hp || L.tenantOf(S, S.building.units[ui]); if (p && S.building.units.some(u => u.biz && u.biz.owner)) { const v = L.bizMood(S, ui, p); if (v) { pr.extra = (pr.extra || 0) + v; pr.biz = v; } } return pr; };
+  L.happyParts = function (S, ui) { const pr = oldParts(S, ui); if (!pr) return pr; const p = L._hp || L.tenantOf(S, S.building.units[ui]); if (p && S.building.units.some(u => L.bizRun(u.biz))) { const v = L.bizMood(S, ui, p); if (v) { pr.extra = (pr.extra || 0) + v; pr.biz = v; } } return pr; };
 
   // ---------- guards: a business space is not an empty apartment ----------
   const oldEmpty = L.emptyUnits;
@@ -333,8 +343,9 @@
   function bizEvents(S) {
     if (S.bizQ && S.bizQ.length) S.bizQ = S.bizQ.filter(x => { if (x.day > S.day) return true; const u = S.building.units[x.data.bu]; if (u && u.biz && u.biz.owner === x.data.o) raise(S, x.k, x.data.bu, x.data); return false; });
     if (S.events.length || (S.lastBizEv || 0) > S.day - 18) return;
-    const open = L.bizList(S).filter(i => S.building.units[i].biz.owner && S.day - S.building.units[i].biz.since > 5); if (!open.length || R() > .025 * open.length) return;
+    const open = L.bizList(S).filter(i => L.bizRun(S.building.units[i].biz) && S.day - S.building.units[i].biz.since > 5); if (!open.length || R() > .025 * open.length) return;
     const i = pick(open); const b = S.building.units[i].biz;
+    if (b.mine) { if (L.ownEvent) L.ownEvent(S, i); return; }
     const opts = Object.keys(DEFS).filter(k => DEFS[k].when && cdOk(S, k + i) && (() => { try { return DEFS[k].when(S, b); } catch (e) { return false; } })()); if (!opts.length) return;
     const k = pick(opts); const extra = DEFS[k].data ? DEFS[k].data(S, b) : {}; if (!extra) return;
     setCd(S, k + i, DEFS[k].cd || 150); S.lastBizEv = S.day; raise(S, k, i, extra);

@@ -49,6 +49,7 @@ LL.OPPOSITES = [['night_owl', 'early_bird'], ['neat', 'messy'], ['party', 'quiet
 
 // Jobs. group: young 18-25, adult 26-64, senior 65+
 LL.JOBS = {
+  bizstaff:   { name: 'Shop worker', groups: {}, wage: [2800, 2800], fixed: 'social', mods: {}, voice: 'casual' },
   student:    { name: 'Student', groups: { young: 40 }, wage: [1500, 1500], fixed: 'night_owl', mods: { forgetful: 2, party: 2, pinch: .5 }, voice: 'casual' },
   cafe:       { name: 'Café worker', groups: { young: 22, adult: 3 }, wage: [2600, 2600], fixed: 'social', mods: {}, voice: 'casual' },
   apprentice: { name: 'Apprentice carpenter', groups: { young: 12 }, wage: [2500, 2500], fixed: 'handy', mods: { early_bird: 2, messy: 2 }, voice: 'plain' },
