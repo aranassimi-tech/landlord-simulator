@@ -168,6 +168,28 @@
     if (S.building.units.some(u => u.baseRent == null)) refreshRents(S);
     return r;
   };
+  // ---------- condition: a quick fix (+15% at once) or a full refurbish (to 95% in a week) ----------
+  L.FIX = { quick: { name: 'Quick fix', add: 15, days: 0, per: 14, mood: -1 }, full: { name: 'Full refurbish', to: 95, days: 7, per: 22, mood: -4 } };
+  L.fixState = function (S, i, k) {
+    const u = S.building.units[i]; const F = L.FIX[k]; if (!u || u.biz || u.bizConv) return { na: true };
+    if (u.refurb) return { busy: true, why: 'Being refurbished' };
+    const gain = k === 'quick' ? Math.min(F.add, 100 - u.cond) : F.to - u.cond; if (gain < 3) return { done: true, why: 'In good shape' };
+    const cost = Math.max(100, Math.round(gain * F.per * (SIZE[u.size] || 1) * (L.hasLT && L.hasLT(S, 'handy') ? .85 : 1) / 10) * 10);
+    if (S.cash < cost) return { locked: true, why: 'Not enough savings', cost };
+    return { ok: true, cost, gain: Math.round(gain) };
+  };
+  L.startFix = function (S, i, k) {
+    const st = L.fixState(S, i, k); if (!st.ok) return st.why || 'Not possible'; const u = S.building.units[i]; const F = L.FIX[k];
+    S.cash -= st.cost; S.ledger.repairs += st.cost; const p = L.tenantOf(S, u); if (p) p.landMood = (p.landMood || 0) + F.mood;
+    if (k === 'quick') u.cond = Math.min(100, u.cond + F.add); else u.refurb = { until: S.day + F.days };
+    return null;
+  };
+  const oldTick2 = L.tick;
+  L.tick = function (S) {
+    const r = oldTick2(S); if (S.over) return r;
+    S.building.units.forEach((u, i) => { if (u.refurb && S.day >= u.refurb.until) { u.refurb = null; u.cond = Math.max(u.cond, L.FIX.full.to); const p = L.tenantOf(S, u); if (p) { p.landMood = (p.landMood || 0) + 5; L.react(S, p.id, 1); } (S.toasts = S.toasts || []).push(`Apartment ${i + 1} refurbished`); } });
+    return r;
+  };
   // new floors wear slower (bathrooms halve plumbing breakdowns in logic.js)
   L.wearMult = u => (u.up && u.up.floors ? .75 : 1);
 })();

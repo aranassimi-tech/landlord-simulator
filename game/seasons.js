@@ -110,7 +110,7 @@
       return Object.keys(L.HEAT).map(k => ({ label: `${L.HEAT[k].name} · ${L.fmt(S, L.HEAT[k].cost * S.building.units.length)}/month`, eff: ts.map(p => [p, L.HEAT[k].mood + (L.HEAT[k].mood < 0 && old.includes(p) ? -3 : 0)]), go(S) { this.apply(S); S.heat = k; return k === 'cool' ? 'Jumpers on! Cheap, but people grumble — especially older tenants.' : k === 'warm' ? 'Toasty warm all winter. Tenants love it; the bill will show it.' : 'A comfortable 20 degrees all winter.'; } }));
     }
   });
-  const quiet = (S, from, subject, body) => { L.mail(S, { cat: 'tenants', from, subject, body }); (S.toasts = S.toasts || []).push(subject); };
+  const quiet = (S, from, subject, body) => { L.mail(S, { cat: 'tenants', from, subject, body }); };
   function seasonal(S) {
     const dt = L.dateOf(S.day); const s = L.season(S); const ts = L.tenantsList(S);
     const wk = dt.month >= 10 ? dt.year : dt.year - 1;
