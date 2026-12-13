@@ -26,8 +26,28 @@
     neon: { name: 'Neon sign', icon: 'sparkle', cost: 1500, days: 2, sales: 8 },
     bay: { name: 'Loading zone', icon: 'truck', cost: 2500, days: 4, health: 2, noTruck: true },
     fridge: { name: 'Fridges and freezers', icon: 'snow', cost: 3000, days: 3, sales: 6 },
-    aircon: { name: 'Air conditioning', icon: 'snow', cost: 3000, days: 4, health: 5 }
+    aircon: { name: 'Air con', icon: 'snow', cost: 3000, days: 4, health: 5 },
+    espresso: { name: 'Espresso machine', icon: 'cup', cost: 2500, days: 2, sales: 7 },
+    woodoven: { name: 'Wood-fired oven', icon: 'pizza', cost: 6000, days: 7, health: 7 },
+    scooter: { name: 'Delivery scooter', icon: 'truck', cost: 3000, days: 2, sales: 10 },
+    tank: { name: 'Fish tank', icon: 'fish', cost: 2500, days: 3, health: 5 },
+    freezer: { name: 'Big freezer', icon: 'snow', cost: 3000, days: 3, sales: 8 },
+    cone: { name: 'Giant cone sign', icon: 'icecream', cost: 2000, days: 2, sales: 8 },
+    garden: { name: 'Beer garden', icon: 'sun', cost: 4000, days: 6, sales: 10, summer: true },
+    tv: { name: 'Big-screen TV', icon: 'game', cost: 2500, days: 1, sales: 8 },
+    winewall: { name: 'Wine wall', icon: 'glass', cost: 4000, days: 4, sales: 7 },
+    display: { name: 'Window display', icon: 'flower', cost: 1500, days: 2, sales: 8 },
+    coolroom: { name: 'Cool room', icon: 'snow', cost: 4000, days: 5, health: 6 },
+    reading: { name: 'Reading corner', icon: 'book', cost: 2000, days: 3, health: 6 },
+    coffee: { name: 'Coffee corner', icon: 'cup', cost: 2000, days: 2, sales: 6 },
+    grooming: { name: 'Grooming table', icon: 'scissors', cost: 2500, days: 3, sales: 9 },
+    chair2: { name: 'Second chair', icon: 'people', cost: 3000, days: 3, sales: 12 },
+    pole: { name: 'Barber pole', icon: 'star', cost: 1200, days: 1, sales: 6 },
+    machines: { name: 'More machines', icon: 'plus', cost: 5000, days: 5, sales: 12 }
   };
+  // one effect, for cards: +8% sales, +6 health, half the noise, no early trucks
+  L.bizUpFx = d => d.sales ? `+${d.sales}% sales${d.summer ? ' ' + '☀' : ''}` : d.health ? `+${d.health} health` : d.quiet ? '−50% noise' : d.noTruck ? 'No truck noise' : '';
+  L.bizUps = b => { const D = b && L.bizDef(b); return (D && D.ups) || L.BIZ_UPS[b && b.t] || []; };
   L.BIZ_UPS = { cafe: ['terrace', 'oven', 'sign'], bar: ['soundproof', 'neon', 'terrace'], shop: ['bay', 'sign', 'fridge'], studio: ['sign', 'aircon'] };
   // ---------- the businesses you can choose: each belongs to a family (food, drinks, shop, service) and has 2-3 traits ----------
   L.BIZ_TRAITS = {
@@ -51,22 +71,22 @@
     summer: { n: 'Summer business', icon: 'sun', d: 'Booms in summer, slow in winter', season: { summer: 12, spring: 4, winter: -12 } }
   };
   L.BIZD = {
-    cafe: { f: 'cafe', n: 'Café', icon: 'cup', col: '#e8893a', lv: 5, open: [7, 17], tr: ['crowds', 'early', 'steady'] },
-    corner: { f: 'shop', n: 'Corner shop', icon: 'bag', col: '#2bb673', lv: 5, open: [8, 22], area: { centre: 4, suburbs: 8, outskirts: 6 }, tr: ['handy', 'steady'] },
-    barber: { f: 'studio', n: 'Barber', icon: 'scissors', col: '#4c8cff', lv: 5, open: [9, 18], fixed: 1, sales: 2.5, tr: ['margin', 'steady'] },
-    laundromat: { f: 'studio', n: 'Laundromat', icon: 'washer', col: '#29adff', lv: 5, open: [7, 22], fixed: .9, sales: 2.6, area: { centre: 4, suburbs: 8, outskirts: 6 }, tr: ['handy', 'steady', 'gear'] },
-    bakery: { f: 'cafe', n: 'Bakery', icon: 'bread', col: '#d0903a', lv: 6, open: [6, 15], area: { centre: 8, suburbs: 8, outskirts: 0 }, tr: ['aroma', 'early', 'steady'] },
-    pizzeria: { f: 'cafe', n: 'Pizzeria', icon: 'pizza', col: '#e5484d', lv: 6, open: [11, 23], fixed: .9, sales: 8, area: { centre: 10, suburbs: 8, outskirts: 0 }, tr: ['smell', 'late', 'crowds'] },
-    florist: { f: 'shop', n: 'Florist', icon: 'flower', col: '#ff5aa8', lv: 6, open: [9, 18], fixed: .85, sales: 5, area: { centre: 8, suburbs: 6, outskirts: 0 }, tr: ['green', 'stock'] },
-    bookshop: { f: 'shop', n: 'Bookshop', icon: 'book', col: '#8a5a3a', lv: 6, open: [10, 19], fixed: .85, sales: 4, area: { centre: 8, suburbs: 4, outskirts: -2 }, tr: ['quiet', 'steady'] },
-    pub: { f: 'bar', n: 'Pub', icon: 'beer', col: '#b8742a', lv: 7, open: [16, 25], area: { centre: 12, suburbs: 4, outskirts: -4 }, tr: ['loud', 'late', 'crowds'] },
-    icecream: { f: 'cafe', n: 'Ice-cream parlour', icon: 'icecream', col: '#ff9ab8', lv: 7, open: [11, 21], fixed: .75, sales: 6.5, area: { centre: 10, suburbs: 6, outskirts: 0 }, tr: ['summer', 'kids', 'swingy'] },
-    petshop: { f: 'shop', n: 'Pet shop', icon: 'paw', col: '#2fcf8f', lv: 7, open: [10, 19], fixed: .9, sales: 5.4, area: { centre: 2, suburbs: 10, outskirts: 4 }, tr: ['pets', 'stock'] },
-    gym: { f: 'studio', n: 'Gym', icon: 'dumbbell', col: '#3a4a7a', lv: 8, open: [6, 22], fixed: 1.05, sales: 3, tr: ['young', 'loud', 'gear'] },
-    sushi: { f: 'cafe', n: 'Sushi bar', icon: 'fish', col: '#2a2040', lv: 8, open: [11, 22], fixed: .95, sales: 9, area: { centre: 14, suburbs: 2, outskirts: -8 }, tr: ['stock', 'crowds', 'swingy'] },
-    tattoo: { f: 'studio', n: 'Tattoo parlour', icon: 'pen', col: '#5a2a4a', lv: 9, open: [12, 21], fixed: 1.05, sales: 3.2, area: { centre: 12, suburbs: 0, outskirts: -6 }, tr: ['young', 'margin', 'swingy'] },
-    winebar: { f: 'bar', n: 'Wine bar', icon: 'glass', col: '#8a1c3a', lv: 9, open: [17, 24], fixed: 1.05, area: { centre: 16, suburbs: -2, outskirts: -12 }, tr: ['late', 'margin', 'quiet'] },
-    arcade: { f: 'studio', n: 'Arcade', icon: 'game', col: '#7a5af0', lv: 10, open: [12, 23], fixed: .95, sales: 3.6, area: { centre: 10, suburbs: 4, outskirts: -4 }, tr: ['kids', 'loud', 'late'] }
+    cafe: { f: 'cafe', n: 'Café', icon: 'cup', col: '#e8893a', lv: 5, open: [7, 17], tr: ['crowds', 'early', 'steady'], ups: ['terrace', 'espresso', 'sign'] },
+    corner: { f: 'shop', n: 'Corner shop', icon: 'bag', col: '#2bb673', lv: 5, open: [8, 22], area: { centre: 4, suburbs: 8, outskirts: 6 }, tr: ['handy', 'steady'], ups: ['fridge', 'bay', 'sign'] },
+    barber: { f: 'studio', n: 'Barber', icon: 'scissors', col: '#4c8cff', lv: 5, open: [9, 18], fixed: 1, sales: 2.5, tr: ['margin', 'steady'], ups: ['chair2', 'pole', 'aircon'] },
+    laundromat: { f: 'studio', n: 'Laundromat', icon: 'washer', col: '#29adff', lv: 5, open: [7, 22], fixed: .9, sales: 2.6, area: { centre: 4, suburbs: 8, outskirts: 6 }, tr: ['handy', 'steady', 'gear'], ups: ['machines', 'coffee', 'sign'] },
+    bakery: { f: 'cafe', n: 'Bakery', icon: 'bread', col: '#d0903a', lv: 6, open: [6, 15], area: { centre: 8, suburbs: 8, outskirts: 0 }, tr: ['aroma', 'early', 'steady'], ups: ['oven', 'terrace', 'sign'] },
+    pizzeria: { f: 'cafe', n: 'Pizzeria', icon: 'pizza', col: '#e5484d', lv: 6, open: [11, 23], fixed: .9, sales: 8, area: { centre: 10, suburbs: 8, outskirts: 0 }, tr: ['smell', 'late', 'crowds'], ups: ['woodoven', 'terrace', 'scooter'] },
+    florist: { f: 'shop', n: 'Florist', icon: 'flower', col: '#ff5aa8', lv: 6, open: [9, 18], fixed: .85, sales: 5, area: { centre: 8, suburbs: 6, outskirts: 0 }, tr: ['green', 'stock'], ups: ['display', 'coolroom', 'sign'] },
+    bookshop: { f: 'shop', n: 'Bookshop', icon: 'book', col: '#8a5a3a', lv: 6, open: [10, 19], fixed: .85, sales: 4, area: { centre: 8, suburbs: 4, outskirts: -2 }, tr: ['quiet', 'steady'], ups: ['reading', 'coffee', 'sign'] },
+    pub: { f: 'bar', n: 'Pub', icon: 'beer', col: '#b8742a', lv: 7, open: [16, 25], area: { centre: 12, suburbs: 4, outskirts: -4 }, tr: ['loud', 'late', 'crowds'], ups: ['garden', 'tv', 'soundproof'] },
+    icecream: { f: 'cafe', n: 'Ice-cream parlour', icon: 'icecream', col: '#ff9ab8', lv: 7, open: [11, 21], fixed: .75, sales: 6.5, area: { centre: 10, suburbs: 6, outskirts: 0 }, tr: ['summer', 'kids', 'swingy'], ups: ['freezer', 'terrace', 'cone'] },
+    petshop: { f: 'shop', n: 'Pet shop', icon: 'paw', col: '#2fcf8f', lv: 7, open: [10, 19], fixed: .9, sales: 5.4, area: { centre: 2, suburbs: 10, outskirts: 4 }, tr: ['pets', 'stock'], ups: ['tank', 'grooming', 'bay'] },
+    gym: { f: 'studio', n: 'Gym', icon: 'dumbbell', col: '#3a4a7a', lv: 8, open: [6, 22], fixed: 1.05, sales: 3, tr: ['young', 'loud', 'gear'], ups: ['machines', 'soundproof', 'aircon'] },
+    sushi: { f: 'cafe', n: 'Sushi bar', icon: 'fish', col: '#2a2040', lv: 8, open: [11, 22], fixed: .95, sales: 9, area: { centre: 14, suburbs: 2, outskirts: -8 }, tr: ['stock', 'crowds', 'swingy'], ups: ['tank', 'neon', 'aircon'] },
+    tattoo: { f: 'studio', n: 'Tattoo parlour', icon: 'pen', col: '#5a2a4a', lv: 9, open: [12, 21], fixed: 1.05, sales: 3.2, area: { centre: 12, suburbs: 0, outskirts: -6 }, tr: ['young', 'margin', 'swingy'], ups: ['chair2', 'neon', 'aircon'] },
+    winebar: { f: 'bar', n: 'Wine bar', icon: 'glass', col: '#8a1c3a', lv: 9, open: [17, 24], fixed: 1.05, area: { centre: 16, suburbs: -2, outskirts: -12 }, tr: ['late', 'margin', 'quiet'], ups: ['winewall', 'terrace', 'soundproof'] },
+    arcade: { f: 'studio', n: 'Arcade', icon: 'game', col: '#7a5af0', lv: 10, open: [12, 23], fixed: .95, sales: 3.6, area: { centre: 10, suburbs: 4, outskirts: -4 }, tr: ['kids', 'loud', 'late'], ups: ['machines', 'neon', 'soundproof'] }
   };
   // older saves used other names
   L.BIZ_OLD = { bar: 'winebar', shop: 'corner', kiosk: 'corner', salon: 'barber', office: 'tattoo' };
@@ -257,7 +277,7 @@
   L.bizEvict = function (S, i) { const u = S.building.units[i]; const b = u.biz; const p = L.bizOwner(S, u); if (!b || !p || b.leaving) return; b.leaving = S.day + 30; p.landMood = (p.landMood || 0) - 15; S.rep = clamp(Math.round((S.rep - .1) * 10) / 10, 1, 5); };
 
   // upgrades for the business space: paid by you, a few days of work, the business stays open
-  L.bizUpState = function (S, i, k) { const b = S.building.units[i].biz; if (!b || !(L.BIZ_UPS[b.t] || []).includes(k)) return { na: true }; if (b.owner) return { na: true }; if ((b.up || {})[k]) return { done: true }; if (b.upW) return { busy: true, why: 'Work going on' }; const c = L.bizUpCost(S, k, i); if (S.cash < c) return { locked: true, why: 'Not enough savings', cost: c }; return { ok: true, cost: c }; };
+  L.bizUpState = function (S, i, k) { const b = S.building.units[i].biz; if (!b || !L.bizUps(b).includes(k)) return { na: true }; if (b.owner) return { na: true }; if ((b.up || {})[k]) return { done: true }; if (b.upW) return { busy: true, why: 'Work going on' }; const c = L.bizUpCost(S, k, i); if (S.cash < c) return { locked: true, why: 'Not enough savings', cost: c }; return { ok: true, cost: c }; };
   L.startBizUp = function (S, i, k) { const st = L.bizUpState(S, i, k); if (!st.ok) return st.why || 'Not possible'; const b = S.building.units[i].biz; S.cash -= st.cost; S.ledger.other += st.cost; b.upW = { k, until: S.day + L.BIZ_UP[k].days }; (S.stats.upgrades = (S.stats.upgrades || 0) + 1); return null; };
   function finishBizUp(S, i) { const b = S.building.units[i].biz; const k = b.upW.k; b.upW = null; (b.up = b.up || {})[k] = 1; const p = L.bizOwner(S, S.building.units[i]); if (p) { p.landMood = (p.landMood || 0) + 4; L.react(S, p.id, 1); } L.mail(S, { cat: 'building', from: 'Builders', subject: `${L.BIZ_UP[k].name} done`, body: `${L.BIZ_UP[k].name} at ${L.bizName(b)} is finished.` }); (S.toasts = S.toasts || []).push(`${L.BIZ_UP[k].name} finished`); }
 
@@ -265,7 +285,7 @@
   L.bizSales = function (S, i) {
     const u = S.building.units[i]; const b = u.biz; if (!L.bizRun(b)) return 0; const T = L.bizDef(b);
     let mult = .35 + b.h / 100 * 1.1; const sea = L.season ? L.season(S) : null;
-    Object.keys(b.up || {}).filter(k => L.BIZ_UPS[b.t].includes(k)).forEach(k => { const d = L.BIZ_UP[k]; if (d && d.sales) mult *= 1 + d.sales * (d.summer ? (sea === 'summer' ? 2 : sea === 'winter' ? .3 : 1) : 1) / 100; });
+    Object.keys(b.up || {}).filter(k => L.bizUps(b).includes(k)).forEach(k => { const d = L.BIZ_UP[k]; if (d && d.sales) mult *= 1 + d.sales * (d.summer ? (sea === 'summer' ? 2 : sea === 'winter' ? .3 : 1) : 1) / 100; });
     return Math.round(base(S, u) * T.sales * mult / 10) * 10;
   };
   L.bizIncome = function (S, i) { const b = S.building.units[i].biz; if (!b || !b.owner) return 0; const cut = b.help && b.help.until > S.day && b.help.k === 'cut' ? .7 : 1; return Math.round(b.rent * cut + L.bizSales(S, i) * (b.share || L.BIZ_SHARE)); };
@@ -274,7 +294,7 @@
   L.bizTarget = function (S, i) {
     const u = S.building.units[i]; const b = u.biz; const T = L.bizDef(b); const p = L.bizFace(S, u); const sea = L.season ? L.season(S) : null;
     let t = 47 + T.health + (T.area[S.building.area] || 0) + (sea && T.season[sea] || 0) + (p ? (p.happy - 55) / 4 : 0) + ((S.rep || 3) - 3) * 4;
-    Object.keys(b.up || {}).filter(k => L.BIZ_UPS[b.t].includes(k)).forEach(k => { const d = L.BIZ_UP[k]; if (d && d.health) t += d.health; });
+    Object.keys(b.up || {}).filter(k => L.bizUps(b).includes(k)).forEach(k => { const d = L.BIZ_UP[k]; if (d && d.health) t += d.health; });
     if (b.mine && L.ownTarget) t += L.ownTarget(S, i, b);
     if (p) { if (has(p, 'neat')) t += 3; if (has(p, 'messy')) t -= 3; if (has(p, 'social')) t += 3; if (has(p, 'forgetful')) t -= 2; }
     t += (b.skill || 0) * .6;

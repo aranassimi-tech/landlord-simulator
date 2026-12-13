@@ -28,9 +28,9 @@
     if (!b.leaving && S.day >= b.leaseEnd) b.leaseEnd = S.day + 30;
     // asking to upgrade: they pay, but you decide
     if (!b.upW && !b.leaving && p.happy > 40 && b.h > 35 && S.day - b.since > 30 && !(b.upAskCd > S.day) && R() < .006 && !pend('biz_upask')) {
-      const left = L.BIZ_UPS[b.t].filter(k => !(b.up || {})[k]); if (left.length) {
+      const left = L.bizUps(b).filter(k => !(b.up || {})[k]); if (left.length) {
         const k = pick(left); b.upAskCd = S.day + 120;
-        const why = { terrace: 'put tables and chairs outside', oven: 'put in a proper bakery oven', sign: 'put up a big sign', soundproof: 'soundproof the place', neon: 'hang a neon sign in the window', bay: 'paint a loading zone outside', fridge: 'install bigger fridges and freezers', aircon: 'install air conditioning' }[k];
+        const why = { terrace: 'put tables and chairs outside', oven: 'put in a proper bakery oven', sign: 'put up a big sign', soundproof: 'soundproof the place', neon: 'hang a neon sign in the window', bay: 'paint a loading zone outside', fridge: 'install bigger fridges and freezers', aircon: 'install air conditioning', espresso: 'buy a big espresso machine', woodoven: 'build a wood-fired oven', scooter: 'get a delivery scooter', tank: 'put in a big fish tank', freezer: 'add a long freezer counter', cone: 'put a giant ice-cream cone outside', garden: 'set up a beer garden outside', tv: 'hang a big TV for the matches', winewall: 'build a wine wall', display: 'put flower displays on the pavement', coolroom: 'add a cool room for flowers', reading: 'make a reading corner', coffee: 'add a coffee corner', grooming: 'add a grooming table', chair2: 'add a second chair', pole: 'put up a barber pole', machines: 'add more machines' }[k] || 'upgrade the place';
         L._ev(S, 'biz_upask', `${L.bizName(b)} wants to upgrade`, `${p.first} would like to ${why}. They'll pay for it themselves, but it's your building, so they ask first.`, ['a', 'b', 'c'], { o: p.id, bu: i, k });
       }
     }
@@ -156,7 +156,7 @@
     const u = unit(S, i); const b = u.biz; const m = b.mine; if (!m) return 0;
     if (m.offer && m.offer.until > S.day) return m.offer.amt;
     const hs = m.hist.slice(-6); const avg = hs.length ? hs.reduce((a, x) => a + x.p, 0) / hs.length : L.ownForecast(S, i).p * .6;
-    const ups = Object.keys(b.up || {}).filter(k => L.BIZ_UPS[b.t].includes(k)).reduce((a, k) => a + L.bizUpCost(S, k, i) * .5, 0);
+    const ups = Object.keys(b.up || {}).filter(k => L.bizUps(b).includes(k)).reduce((a, k) => a + L.bizUpCost(S, k, i) * .5, 0);
     const amt = Math.max(Math.round(base(S, u) * 1.5), Math.round((Math.max(0, avg) * 10 * (.85 + R() * .3) + base(S, u) * 2 + ups) / 500) * 500);
     m.offer = { amt, until: S.day + 30 }; return amt;
   };

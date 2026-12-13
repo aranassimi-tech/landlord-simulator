@@ -1231,7 +1231,7 @@ function bizSheet(i) {
       ${fx.length ? `<div class="lbl">${ic('people', 'in')} Tenants</div><div class="nbs">${fx.map(x => `<button class="nbb" data-nb="${x.q.unit}" aria-label="${esc(x.q.first)}">${pt(x.q.avatar, 3)}<span class="nbic ${x.v > 0 ? 'good' : 'bad'}">${x.v > 0 ? ic('heart') : ic('bolt')}</span><b>${esc(x.q.first)}</b></button>`).join('')}</div>` : ''}
       <div class="lbl">${ic('puzzle', 'in')} Personality</div><div>${traitChips(p)}</div>
       <div class="lbl">${ic('people', 'in')} Interact</div><div class="acts">${L.ownerActions.map(k => { const a = L.ACTIONS[k]; const ok = L.actionReady(S, p, k); return `<button data-act="${k}" class="${ok ? '' : 'cool'}">${ic({ chat: 'q', gift: 'heart' }[k])}${a.label}${a.cost && ok ? `<small>${L.fmt(S, a.cost)}</small>` : ''}</button>`; }).join('')}</div>
-      ${b.upW || Object.keys(b.up || {}).length ? `<div class="lbl">${ic('wrench', 'in')} Upgrades${b.upW ? ` <span class="small">· ${esc(L.BIZ_UP[b.upW.k].name)} ready ${L.dateStr(b.upW.until)}</span>` : ''}</div><div class="ups">${(L.BIZ_UPS[b.t] || []).filter(k => b.up && b.up[k]).map(k => upBtn(L.BIZ_UP[k], { done: true }, L.bizUpCost(S, k, i), `data-bup2="${k}"`)).join('')}</div>` : ''}
+      <div class="lbl">${ic('wrench', 'in')} Upgrades</div><div class="ups">${L.bizUps(b).map(k => upBtn(L.BIZ_UP[k], (b.up || {})[k] ? { done: true } : b.upW && b.upW.k === k ? { busy: true, why: `${ic('clock', 'in')} ${L.dateStr(b.upW.until)}` } : {}, L.bizUpCost(S, k, i), `data-bup2="${k}"`)).join('')}</div>
       <details class="fold"><summary>${ic('book', 'in')} History</summary><div class="log">${p.hist.slice(-6).reverse().map(x => `<div><span class="mute">${L.dateStr(x.d)}</span> ${esc(x.t)}</div>`).join('')}${(b.hist || []).slice(-4).reverse().map(x => `<div><span class="mute">${L.dateStr(x.d)}</span> ${esc(x.n)} closed</div>`).join('')}</div>${b.leaving ? '' : `<div class="row" style="margin-top:10px"><button id="bEvict" class="ghost bad">${ic('door')} Ask them to leave</button></div>`}</details>`;
     } else if (b.ad) {
       const ad = b.ad; const open = app.openPitch;
@@ -1344,7 +1344,7 @@ function ownHtml(S, i) {
     <label class="disc">${ic('heart', 'in')} <span class="grow">Tenant discount</span><input type="checkbox" id="oDisc" ${m.disc ? 'checked' : ''}></label>
     <div class="lbl">${ic('sparkle', 'in')} Specials${sp ? ` <span class="small">· ${esc(L.ownSpecialName(b, sp.k))} · ${sp.until - S.day} d</span>` : ''}</div>
     <div class="acts">${Object.keys(L.OWN_SPECIAL).map(k => { const D = L.OWN_SPECIAL[k]; return `<button data-osp="${k}" class="${sp ? 'cool' : ''} ${sp && sp.k === k ? 'on' : ''}">${ic(D.icon)}${esc(L.ownSpecialName(b, k))}<small>${L.fmt(S, L.ownSpecialCost(S, i, k))}</small></button>`; }).join('')}</div>
-    <div class="lbl">${ic('wrench', 'in')} Upgrades${b.upW ? ` <span class="small">· ${esc(L.BIZ_UP[b.upW.k].name)} ready ${L.dateStr(b.upW.until)}</span>` : ''}</div><div class="ups">${(L.BIZ_UPS[b.t] || []).map(k => upBtn(L.BIZ_UP[k], L.bizUpState(S, i, k), L.bizUpCost(S, k, i), `data-bup2="${k}"`)).join('')}</div>
+    <div class="lbl">${ic('wrench', 'in')} Upgrades${b.upW ? ` <span class="small">· ${esc(L.BIZ_UP[b.upW.k].name)} ready ${L.dateStr(b.upW.until)}</span>` : ''}</div><div class="ups">${L.bizUps(b).map(k => upBtn(L.BIZ_UP[k], L.bizUpState(S, i, k), L.bizUpCost(S, k, i), `data-bup2="${k}"`)).join('')}</div>
     <div class="row" style="margin-top:14px"><button class="ghost grow" id="oSell">${ic('coins')} Sell</button><button class="ghost grow bad" id="oClose">${ic('door')} Close</button></div>`;
 }
 function ownBind(S, i, el, again) {
@@ -1413,7 +1413,9 @@ function sg(v) { v = Math.round(v); return `<b class="${v > 0 ? 'good' : v < 0 ?
 document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame(); });
 // ---------- upgrades ----------
 function upBtn(d, st, cost, attr) {
-  const sub = st.done ? `${ic('check', 'in')} Done` : st.busy ? (st.why || 'Busy') : st.locked ? (cost && st.why === 'Not enough savings' ? `${ic('coins', 'in')} ${L.fmt(S0(), cost)} · ${d.days} d` : st.why) : `${L.fmt(S0(), cost)} · ${d.days} d`;
+  const fx = attr && attr.includes('data-bup2') ? L.bizUpFx(d) : '';
+  if (fx && !st.done && !st.busy && !st.locked && !st.ok) return `<button class="upb cool" ${attr}>${ic(d.icon)}<span><b>${d.name}</b><small>${fx}</small></span></button>`;
+  const sub = (fx && !st.done ? fx + ' · ' : '') + (st.done ? `${ic('check', 'in')} Done` : st.busy ? (st.why || 'Busy') : st.locked ? (cost && st.why === 'Not enough savings' ? `${ic('coins', 'in')} ${L.fmt(S0(), cost)} · ${d.days} d` : st.why) : `${L.fmt(S0(), cost)} · ${d.days} d`);
   return `<button class="upb ${st.done ? 'done' : st.ok ? '' : 'cool'}" ${attr}>${ic(d.icon)}<span><b>${d.name}</b><small>${sub}</small></span></button>`;
 }
 const S0 = () => app.S;
