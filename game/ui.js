@@ -149,7 +149,7 @@ function pt(av, s) { const k = 'a' + (ptN++); app.ptMap[k] = av; return `<i data
 function traitChips(p) {
   return p.traits.map(t => p.known.includes(t) ? `<button class="chip tr" data-tr="${t}">${esc(L.TRAITS[t].name)}</button>` : '<button class="chip hid tr" data-tr="?">???</button>').join('');
 }
-function toast(t) { const d = document.createElement('div'); d.textContent = t; $('#toast').prepend(d); setTimeout(() => d.remove(), 4000); while ($('#toast').children.length > 3) $('#toast').lastChild.remove(); }
+function toast(t, tap, icon) { const d = document.createElement('div'); if (icon) d.innerHTML = ic(icon, 'in') + ' ' + esc(t); else d.textContent = t; if (tap) { d.className = 'tap'; d.onclick = () => { d.remove(); tap(); }; } $('#toast').prepend(d); setTimeout(() => d.remove(), 4000); while ($('#toast').children.length > 3) $('#toast').lastChild.remove(); }
 function show(id) { document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); }
 
 // ---------------- modal ----------------
@@ -541,7 +541,7 @@ function frame(t) {
       app.acc -= DAY_MS; const sum = L.tick(S); const as = settings().autosave; if (!sum && (as === 'day' || (as === 'week' && S.day % 7 === 0))) saveGame();
       if (sum) { app.queue.push({ sum }); saveGame(); }
       expireWaiting(S);
-      if (S.toasts && S.toasts.length) { S.toasts.forEach(x => toast('New mail: ' + x)); S.toasts = []; }
+      if (S.toasts && S.toasts.length) { S.toasts.forEach(x => newsToast(S, x)); S.toasts = []; }
       if (S.events.length || app.queue.length || S.over) { pump(); break; }
     }
   }
@@ -559,7 +559,7 @@ function pump() {
   if (q) { if (q.coach) return tour(q.coach, true); if (q.sum) return rentDay(q.sum); if (q.hint) return modal(`<h2>${esc(q.title)}</h2><p>${esc(q.text)}</p><div class="ch"><button class="pri" id="mx">OK</button></div>`, b => b.querySelector('#mx').onclick = closeModal); }
   if (S.achPop && S.achPop.length) return achPopup(S.achPop.shift());
   const e = S.events.shift();
-  if (e && settings().pauseOn === 'important' && MINOR.includes(e.kind)) { e.due = S.day + 5; (S.waiting = S.waiting || []).push(e); toast('New request in your mailbox'); return pump(); }
+  if (e && settings().pauseOn === 'important' && MINOR.includes(e.kind)) { e.due = S.day + 5; (S.waiting = S.waiting || []).push(e); toast('New request', () => { app.inboxMode = 'mail'; openSheet('inbox'); }, 'mail'); return pump(); }
   if (e) { showEvent(e); return; }
   // guide/hints triggered by state
   if (S.guide && S.guide < 9) guideStep();
@@ -1035,6 +1035,12 @@ function openSheet(kind, arg) {
   el.querySelectorAll('[data-go]').forEach(b => b.onclick = () => openSheet(b.dataset.go));
   if (kind === 'cond') el.querySelectorAll('[data-a]').forEach(b => b.onclick = () => openApt(+b.dataset.a));
   el.querySelector('#shX').onclick = shClose;
+}
+// a news toast points to where the news landed: the mailbox (things to answer), the bell, or the log
+function newsToast(S, x) {
+  const m = (S.inbox || []).find(m => m.d >= S.day - 1 && m.subject === x);
+  const mode = m && isAct(m) ? 'mail' : 'notes';
+  toast(x, () => { app.inboxMode = mode; if (!m) app.noteCat = 'activity'; openSheet('inbox', m ? m.id : undefined); }, mode === 'mail' ? 'mail' : 'mega');
 }
 const isAct = m => m.cat === 'applications' || m.act || !!(app.S && (app.S.waiting || []).some(w => w.mailId === m.id));
 function updBadge() {
