@@ -1270,14 +1270,14 @@ function bizSheet(i) {
 // ---------- your own business ----------
 function bizTrs(T, full) { return `<div class="btrs">${T.traits.map(k => { const d = L.BIZ_TRAITS[k]; return `<span class="btr ${d.bad ? 'bad' : ''}" data-btr="${k}">${ic(d.icon, 'in')} ${d.n}${full ? `<small>${esc(d.d)}</small>` : ''}</span>`; }).join('')}</div>`; }
 // a little speech bubble next to a trait icon: its name and what it does
-function trBubble(x, k) {
+function trBubble(x, k, own) {
   const old = document.querySelector('.trbub'); if (old) { const same = old.dataset.k === k && old._at === x; old.remove(); if (same) return; }
-  const d = L.BIZ_TRAITS[k]; const bb = document.createElement('div'); bb.className = 'trbub' + (d.bad ? ' bad' : ''); bb.dataset.k = k; bb._at = x;
+  const d = own || L.BIZ_TRAITS[k]; const bb = document.createElement('div'); bb.className = 'trbub' + (d.bad ? ' bad' : ''); bb.dataset.k = k; bb._at = x;
   bb.innerHTML = `<b>${ic(d.icon, 'in')} ${d.n}</b><span>${esc(d.d)}</span>`; document.body.appendChild(bb);
   const r = x.getBoundingClientRect(); const w = Math.min(260, innerWidth - 16); bb.style.width = w + 'px';
   const left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)); bb.style.left = left + 'px'; bb.style.setProperty('--ax', (r.left + r.width / 2 - left) + 'px');
   const h = bb.offsetHeight; const up = r.top - h - 10 > 8; bb.style.top = (up ? r.top - h - 10 : r.bottom + 10) + 'px'; bb.classList.add(up ? 'up' : 'down');
-  const off = e => { if (e.target.closest && e.target.closest('[data-btr]')) return; bb.remove(); document.removeEventListener('pointerdown', off, true); };
+  const off = e => { if (e.target.closest && e.target.closest('[data-btr],[data-lk]')) return; bb.remove(); document.removeEventListener('pointerdown', off, true); };
   setTimeout(() => document.addEventListener('pointerdown', off, true), 0); setTimeout(() => bb.remove(), 6000);
 }
 function bindTrs(el) { el.querySelectorAll('[data-btr]').forEach(x => x.onclick = e => { e.stopPropagation(); e.preventDefault(); trBubble(x, x.dataset.btr); }); }
@@ -1342,7 +1342,7 @@ function ownHtml(S, i) {
     <div class="lbl">${ic('people', 'in')} Behind the counter</div>
     ${q ? `${staffRow(S, b, q)}
       <div class="row"><button class="ghost grow" id="oHire">${ic('people')} Replace</button><button class="ghost grow bad" id="oFire">${ic('x')} Let go</button></div>
-      ${q2 ? `${staffRow(S, b, q2)}<div class="row"><button class="ghost grow" id="oHire2">${ic('people')} Replace</button><button class="ghost grow bad" id="oFire2">${ic('x')} Let go</button></div>` : lv >= 3 ? `<button class="ghost" id="oHire2" style="width:100%">${ic('plus')} ${ic('people')}</button>` : `<button class="ghost cool" disabled style="width:100%">${ic('lock')} ${ic('people')} ${L.FAME[2].n}</button>`}`
+      ${q2 ? `${staffRow(S, b, q2)}<div class="row"><button class="ghost grow" id="oHire2">${ic('people')} Replace</button><button class="ghost grow bad" id="oFire2">${ic('x')} Let go</button></div>` : lv >= 3 ? `<button class="ghost" id="oHire2" style="width:100%">${ic('plus')} ${ic('people')}</button>` : `<button class="ghost cool" data-lk="staff2" style="width:100%">${ic('lock')} ${ic('people')} ${L.FAME[2].n}</button>`}`
     : `<div class="who">${pt(S.landlord.avatar, 3)}<div class="grow"><b>You</b><br><span class="small mute">${ic('bolt', 'in')} Tired</span><span class="hbar"><i style="width:${Math.min(100, Math.round(m.tired || 0))}%;background:${(m.tired || 0) > 50 ? 'var(--bad)' : '#e8a010'}"></i></span></div></div>
       <button class="pri" id="oHire" style="width:100%">${ic('people')} Hire staff</button>`}
     <div class="lbl">${ic('wrench', 'in')} Run it</div>
@@ -1364,6 +1364,7 @@ function ownBind(S, i, el, again) {
   if (q('#oHire2')) q('#oHire2').onclick = () => hireFlow(S, i, again, 2);
   if (q('#oFire2')) q('#oFire2').onclick = () => { const p = L.ownStaff2(S, b); ask(`Let ${p.first} go?`, '', [`Let ${p.first} go`, 'Cancel'], c => { closeModal(); if (c === 0) L.ownFire(S, i, false, 2); again(); }); };
   q('#oFame').onclick = () => reviewsPop(S, i);
+  el.querySelectorAll('[data-lk="staff2"]').forEach(x => x.onclick = () => trBubble(x, 'lk_staff2', { icon: 'lock', n: L.FAME[2].n, d: `Make ${b.name} ${L.FAME[2].n} to hire a second member of staff.` }));
   el.querySelectorAll('[data-ms]').forEach(x => x.onclick = () => menuPick(S, i, +x.dataset.ms, again));
   if (q('#oFire')) q('#oFire').onclick = () => { const p = L.ownStaff(S, b); ask(`Let ${p.first} go?`, '', [`Let ${p.first} go`, 'Cancel'], c => { closeModal(); if (c === 0) L.ownFire(S, i); again(); }); };
   q('#oSell').onclick = () => { const amt = L.ownOffer(S, i); ask(`Sell ${b.name}?`, `${L.fmt(S, amt)}. The buyer rents the space from you on a 2-year lease.`, [`Sell · ${L.fmt(S, amt)}`, 'Keep it'], c => { closeModal(); if (c === 0) { const e = L.ownSell(S, i); if (e) toast(e); else { snd('coin'); toast(`${b.name} sold`); } } again(); pump(); }, { icon: 'coins', color: '#2fcf8f' }); };
@@ -1388,8 +1389,9 @@ function menuCard(S, b, it, attr, locked) {
 }
 function menuPick(S, i, slot, again) {
   const b = S.building.units[i].biz; const m = b.mine; const lv = L.fameLv(b);
-  modal(`<h2>${ic('book', 'in')} Menu</h2><div class="omenu pick">${L.menuOf(b).map(it => menuCard(S, b, it, `data-mk="${it.k}" ${it.lv > lv ? 'disabled' : ''}`, it.lv > lv).replace('class="mcard', `class="mcard ${m.menu.includes(it.k) ? 'on' : ''}`)).join('')}</div><div class="ch"><button class="ghost" id="mkNo">Cancel</button></div>`, x => {
+  modal(`<h2>${ic('book', 'in')} Menu</h2><div class="omenu pick">${L.menuOf(b).map(it => menuCard(S, b, it, it.lv > lv ? `data-lk="m${it.k}"` : `data-mk="${it.k}"`, it.lv > lv).replace('class="mcard', `class="mcard ${m.menu.includes(it.k) ? 'on' : ''}`)).join('')}</div><div class="ch"><button class="ghost" id="mkNo">Cancel</button></div>`, x => {
     x.querySelector('#mkNo').onclick = () => { closeModal(); again(); };
+    x.querySelectorAll('[data-lk]').forEach(y => y.onclick = () => { const it = L.menuOf(b)[+y.dataset.lk.slice(1)]; trBubble(y, y.dataset.lk, { icon: 'lock', n: it.n, d: `Unlocks when ${b.name} is ${L.FAME[it.lv - 1].n}.` }); });
     x.querySelectorAll('[data-mk]').forEach(y => y.onclick = () => { const e = L.menuSet(S, i, slot, +y.dataset.mk); closeModal(); if (e) toast(e); else snd('tap'); again(); });
   });
 }
