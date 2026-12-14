@@ -1505,8 +1505,10 @@ function signLease(S, ui, q, done) {
   draw(); setTimeout(() => tour('sign'), 300);
 }
 // rent mood chip: how the price feels to a tenant (market rent is neutral; a warning from 115%)
-function rentChip(S, i, rent) { const v = L.rentMood(S, i, rent, null); const hi = rent / Math.max(1, S.building.units[i].rent) >= L.rentWarn; if (!v && !hi) return ''; return `<small class="rmood ${hi ? 'hi' : v > 0 ? 'lo' : 'mid'}" data-rm="${v}" data-rh="${hi ? 1 : 0}">${ic(hi ? 'bolt' : v > 0 ? 'heart' : 'coins', 'in')} ${v > 0 ? '+' : ''}${v}</small>`; }
-function bindRentChip(el, S) { el.querySelectorAll('[data-rm]').forEach(x => x.onclick = e => { e.stopPropagation(); const v = +x.dataset.rm, hi = x.dataset.rh === '1'; trBubble(x, 'rentmood', { icon: hi ? 'bolt' : v > 0 ? 'heart' : 'coins', n: hi ? 'High rent' : v > 0 ? 'Cheap rent' : 'Pricey rent', d: hi ? `Tenant mood ${v}. Above market rent, unhappiness grows fast.` : v > 0 ? `Tenant mood +${v}. Below market rent, the bonus grows the cheaper it gets.` : `Tenant mood ${v}.` }); }); }
+function rentLv(v) { return v >= 10 ? 3 : v >= 4 ? 2 : v > 0 ? 1 : v === 0 ? 0 : v > -4 ? -1 : v > -15 ? -2 : -3; }
+const RENT_HINT = { 3: ['Very cheap', 'Tenants will love the price.'], 2: ['Cheap', 'Tenants like the price.'], 1: ['A bit cheap', 'A small boost to tenant mood.'], '-1': ['A bit pricey', 'Tenants may grumble.'], '-2': ['High rent', 'Tenants will be unhappy.'], '-3': ['Way too high', 'Tenants will be miserable and likely to leave.'] };
+function rentChip(S, i, rent) { const lv = rentLv(L.rentMood(S, i, rent, null)); if (!lv) return ''; const hi = rent / Math.max(1, S.building.units[i].rent) >= L.rentWarn; return `<small class="rmood ${lv > 0 ? 'lo' : hi ? 'hi' : 'mid'}" data-rm="${lv}">${ic(lv > 0 ? 'heart' : 'bolt', 'in').repeat(Math.abs(lv))}</small>`; }
+function bindRentChip(el, S) { el.querySelectorAll('[data-rm]').forEach(x => x.onclick = e => { e.stopPropagation(); const lv = +x.dataset.rm; const h = RENT_HINT[lv]; trBubble(x, 'rentmood', { icon: lv > 0 ? 'heart' : 'bolt', n: h[0], d: h[1] }); }); }
 // the applicant's requests after you set the terms: accept or refuse each, then send your answer
 function negoFlow(S, ui, q, st, reqs, done) {
   const u = S.building.units[ui]; const acc = reqs.map(() => null);
@@ -1521,7 +1523,7 @@ function negoFlow(S, ui, q, st, reqs, done) {
       if (res.walk) { L.walkAway(S, ui, q.id); snd('bad'); modal(`<div class="who">${pt(q.avatar, 4)}<div><b class="px big">${esc(q.first)}</b><br><span class="bad">${ic('door', 'in')} Walked away</span></div></div><p class="big">“Sorry, I don't think this place is for me.”</p><div class="ch"><button class="pri" id="nOk">OK</button></div>`, bx => bx.querySelector('#nOk').onclick = () => { closeModal(); app.openApp = null; if ((app.sheetKey || '').startsWith('apt')) aptSheet(ui); else if ((app.sheetKey || '').startsWith('mail')) openSheet('mail'); }); return; }
       S.lastClauses = Object.assign({}, res.terms.clauses);
       L.acceptApplicant(S, ui, q.id, res.terms.lease, res.terms); snd('coin');
-      modal(`<div class="who">${pt(q.avatar, 4)}<div><b class="px big">${esc(q.first)}</b><br><span class="good">${ic('check', 'in')} Deal!</span></div></div><div class="kv">${tile('cal', res.terms.lease + ' mo', 'Lease')}${tile('coins', L.fmt(S, u.tenantRent), 'Rent')}${tile('heart', (res.terms.mood > 0 ? '+' : '') + res.terms.mood, 'Mood')}</div><div class="ch"><button class="pri" id="nOk">OK</button></div>`, bx => bx.querySelector('#nOk').onclick = () => { closeModal(); done && done(); });
+      modal(`<div class="who">${pt(q.avatar, 4)}<div><b class="px big">${esc(q.first)}</b><br><span class="good">${ic('check', 'in')} Deal!</span></div></div><div class="kv">${tile('cal', res.terms.lease + ' mo', 'Lease')}${tile('coins', L.fmt(S, u.tenantRent), 'Rent')}${(res.terms.mood > 0 ? tile('heart', 'Happy', 'Mood') : res.terms.mood < 0 ? tile('bolt', 'Annoyed', 'Mood') : tile('check', 'Fine', 'Mood'))}</div><div class="ch"><button class="pri" id="nOk">OK</button></div>`, bx => bx.querySelector('#nOk').onclick = () => { closeModal(); done && done(); });
     };
   });
   draw(); setTimeout(() => tour('nego'), 300);
