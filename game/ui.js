@@ -513,9 +513,9 @@ window.addEventListener('resize', () => { if (app.S) { app.z.fit = true; sizeCan
     if (was === 1 && !moved && e.type === 'pointerup') {
       const S = app.S; if (!S || !app.lay) return; const r = $('#cv').getBoundingClientRect();
       const x = (e.clientX - r.left) / r.width * app.lay.W, y = (e.clientY - r.top) / r.height * app.lay.H;
-      const nr = A.numRect; if (nr && x > nr.x - 8 && x < nr.x + nr.w + 8 && y > nr.y - 8 && y < nr.y + nr.h + 8) { const cr = $('#cv').getBoundingClientRect(), sx = cr.width / app.lay.W, sy = cr.height / app.lay.H; const at = { getBoundingClientRect: () => ({ left: cr.left + nr.x * sx, top: cr.top + nr.y * sy, width: nr.w * sx, height: nr.h * sy, bottom: cr.top + (nr.y + nr.h) * sy }) }; app.numAt = at; trBubble(at, 'bname', { icon: '', n: esc(S.building.name), d: '' }); { const b0 = document.querySelector('.trbub b'); if (b0) b0.innerHTML = esc(S.building.name); } { const bb = document.querySelector('.trbub'), ns = A.numStyle(S); if (bb) { bb.classList.add('nb'); bb.style.cssText += `;--nbg:${ns.bg};--nfg:${ns.fg};--nrm:${ns.rim};--nr:${ns.round ? '16px' : '4px'}`; } } snd('tap'); return; }
+      const nr = A.numRect; if (nr && x > nr.x - 8 && x < nr.x + nr.w + 8 && y > nr.y - 8 && y < nr.y + nr.h + 8) { const cr = $('#cv').getBoundingClientRect(), sx = cr.width / app.lay.W, sy = cr.height / app.lay.H; const at = { getBoundingClientRect: () => ({ left: cr.left + nr.x * sx, top: cr.top + nr.y * sy, width: nr.w * sx, height: nr.h * sy, bottom: cr.top + (nr.y + nr.h) * sy }) }; app.numAt = at; trBubble(at, 'bname', { icon: '', n: esc(S.building.name), d: '' }); { const b0 = document.querySelector('.trbub b'); if (b0) b0.innerHTML = esc(S.building.name); } { const bb = document.querySelector('.trbub'), ns = A.bubbleStyle(S); if (bb) { bb.classList.add('nb'); bb.style.cssText += `;--nbg:${ns.bg};--nfg:${ns.fg};--nrm:${ns.rim};--nr:${ns.round ? '16px' : '4px'}`; } } snd('tap'); return; }
       const i = A.unitAt(app.lay, x, y, S.building.units.length); if (i >= 0) openApt(i);
-      else if (app.lay.ground > 28 && x >= app.lay.bx && x <= app.lay.bx + app.lay.bw && y > app.lay.H - app.lay.ground + 11 && y < app.lay.H - app.lay.ground + 54) { app.toBase = 1; openSheet('upgrades'); }
+      else if (app.lay.ground > 28 && x >= app.lay.bx && x <= app.lay.bx + app.lay.bw && y > app.lay.H - app.lay.ground + 11 && y < app.lay.H - app.lay.ground + 54) { const sp = A.baseSpans(app.lay, S).find(r => x >= r.x && x <= r.x + r.w); if (sp && !sp.k && !sp.work && L.baseOf(S)) askBaseSlot(S, sp.s); else { app.toBase = 1; openSheet('upgrades'); } }
     }
     if (pts.size === 1) { const p = [...pts.values()][0]; start = { x: p.x, y: p.y, zx: app.z.x, zy: app.z.y }; }
   };
@@ -986,16 +986,20 @@ function openSheet(kind, arg) {
     ${L.BASE_UP ? baseHtml(S) : ''}
     ${L.OUT_UP ? `<div class="lbl">${ic('leaf', 'in')} Outdoor <span class="small">· ${L.outList(S).length + ws.filter(w => w.out).length} of ${L.outSlots(S)} spots used</span></div><div class="ups">${Object.keys(L.OUT_UP).map(k => { const st = L.outUpState(S, k); return upBtn(L.OUT_UP[k], st, st.cost || L.OUT_UP[k].cost, `data-oup="${k}"`); }).join('')}</div>
     <div class="lbl">${ic('home', 'in')} Build upwards <span class="small">· ${L.addedFloors(S)} of ${L.MAX_FLOORS} extra floors</span></div><div class="ups">${(st => upBtn({ name: 'Add a floor', icon: 'plus', days: 180 }, st, L.floorCost(S), 'data-floor="1"'))(L.floorState(S))}</div><p class="small mute" style="margin:4px 0 0">${L.floorUnits(S).length} new apartment${L.floorUnits(S).length > 1 ? 's' : ''} (${L.floorUnits(S).map(z => L.SIZES[z].name.toLowerCase()).join(', ')}) on top. About 6 months of building work.</p>` : ''}
+    <div class="lbl">${ic('tag', 'in')} House sign <span class="small">· ${L.fmt(S, L.SIGN_FEE)}</span></div><button class="upb sgup" id="uSign">${(o => o.big ? `<span class="np big" style="--f:${o.fg};--s:${o.sh}">${esc(A.houseNum(S))}</span>` : `<span class="np ${o.round ? 'rd' : ''}" style="--b:${o.bg};--f:${o.fg};--r:${o.rim}">${esc(A.houseNum(S))}</span>`)(A.plateOf(S))}<span><b>${esc(S.building.name)}</b><small>${ic('sparkle', 'in')} Redecorate</small></span></button>
     ${L.PAINTS ? `<div class="lbl">${ic('sparkle', 'in')} Facade colour <span class="small">· ${L.fmt(S, L.paintCost)}</span></div><div class="paints">${A.styles(S.country).map((st, k) => ({ key: k, c: k === 0 && A.typeStyle && A.typeStyle(S) ? A.typeStyle(S).main : st.main, name: ['Original', 'Second', 'Third'][k] })).concat(Object.keys(L.PAINTS).map(k => ({ key: k, c: L.PAINTS[k].main, name: L.PAINTS[k].name }))).map(o => { const un = L.paintUnlocked(S, o.key); const cur = String(S.building.paint || 0) === String(o.key); const ach = typeof o.key === 'string' ? L.ACH.find(a => a.reward.paint === o.key) : null; return `<button class="paint ${cur ? 'on' : ''} ${un ? '' : 'locked'}" data-paint="${o.key}" title="${esc(o.name)}${!un && ach ? ' — unlock: ' + esc(ach.name) : ''}"><i style="background:${o.c}"></i><small>${un ? esc(o.name) : ic('key', 'in') + ' ' + esc(ach ? ach.name : '')}</small></button>`; }).join('')}</div>` : ''}
     <div class="lbl">${ic('door', 'in')} Apartments</div>
     <div class="list">${B.units.map((u, i) => { const n = Object.keys(u.up || {}).filter(k => L.UNIT_UP[k]); const w = L.unitWork(S, i); return `<button class="li" data-a="${i}"><span class="num">${i + 1}</span><span class="grow">${n.length ? n.map(k => `<span class="chip">${esc(L.UNIT_UP[k].name)}</span>`).join(' ') : ''}${w ? ` <span class="small acc">${ic('clock', 'in')} ${esc(L.UNIT_UP[w.k].name)}</span>` : ''}</span><span class="mute small">${L.fmt(S, u.rent)}</span></button>`; }).join('')}</div>`);
     el.querySelectorAll('[data-bup]').forEach(b => b.onclick = () => askUpgrade(S, b.dataset.bup, null, () => openSheet('upgrades')));
     el.querySelectorAll('[data-bas]').forEach(b => b.onclick = () => askBase(S, b.dataset.bas, () => openSheet('upgrades')));
+    el.querySelectorAll('[data-bslot]').forEach(b => b.onclick = () => { app.toBase = 1; askBaseSlot(S, +b.dataset.bslot, () => openSheet('upgrades')); });
+    el.querySelectorAll('[data-bk]').forEach(b => b.onclick = e => { e.stopPropagation(); const d = L.BASE_UP[b.dataset.bk]; const n = L.baseSize(S, b.dataset.bk); trBubble(b, 'bk' + b.dataset.bk, { icon: d.icon, n: esc(d.name), d: '▮'.repeat(n) + (d.rent ? ' · +' + Math.round(d.rent * L.baseMult(n) * 10) / 10 + '%' : '') }); });
     if (el.querySelector('#bDig')) el.querySelector('#bDig').onclick = () => askBase(S, 'dig', () => openSheet('upgrades'));
-    if (app.toBase) { app.toBase = 0; const bl = el.querySelector('#basLbl'); if (bl) bl.scrollIntoView({ block: 'start' }); }
+    if (app.toBase) { app.toBase = 0; const bl = el.querySelector('#basLbl'); if (bl) bl.scrollIntoView({ block: 'center' }); }
     if (el.querySelector('#basLbl')) setTimeout(() => tour('basement'), 300);
     el.querySelectorAll('[data-oup]').forEach(b => b.onclick = () => askOutdoor(S, b.dataset.oup));
     el.querySelectorAll('[data-floor]').forEach(b => b.onclick = () => askFloor(S));
+    el.querySelector('#uSign').onclick = () => signDesigner(S, () => openSheet('upgrades'));
     el.querySelectorAll('[data-paint]').forEach(b => b.onclick = () => { const v = b.dataset.paint; const key = /^\d$/.test(v) ? +v : v; if (!L.paintUnlocked(S, key)) return toast('Locked — earn the achievement first'); if (String(S.building.paint || 0) === String(key) && !(A.wear && A.wear(S))) return; ask('Repaint the facade?', `Costs ${L.fmt(S, L.paintCost)}. Everyone likes a fresh look.`, ['Paint it', 'Cancel'], c => { closeModal(); if (c === 0) { const e = L.paintBuilding(S, key); if (e) toast(e); else snd('coin'); } openSheet('upgrades'); }); });
     el.querySelectorAll('[data-a]').forEach(b => b.onclick = () => openApt(+b.dataset.a));
   } else if (kind === 'cond') {
@@ -1258,17 +1262,36 @@ function aptSheet(i) {
 function baseHtml(S) {
   const bs = L.baseOf(S); const dig = L.works(S).find(w => w.k === 'dig');
   if (!bs) { const st = L.digState(S); if (st.na) return ''; return `<div class="lbl" id="basLbl">${ic('box', 'in')} Basement</div><div class="ups">${upBtn({ name: 'Dig a basement', icon: 'box', days: L.DIG_DAYS }, dig ? { busy: true, why: 'Ready ' + L.dateStr(dig.until) } : st, L.digCost(S), 'id="bDig"')}</div>`; }
-  return `<div class="lbl" id="basLbl">${ic('box', 'in')} Basement <span class="small">· ${bs.rooms.length} of ${L.baseSlots(S)} rooms</span></div><div class="ups">${L.BASE_KEYS.map(k => { const d = L.BASE_UP[k]; const st = L.baseUpState(S, k); return upBtn(d, st, L.baseCost(S, k), `data-bas="${k}"`); }).join('')}</div>`;
+  const m = L.baseMap(S), sg = L.baseSegs(S); const used = m.filter(Boolean).length;
+  // the basement as a strip of slots, split by the stairwell
+  const col = j => j + 1 + (sg.length > 1 && j >= sg[0] ? 1 : 0);
+  let cells = ''; for (let j = 0; j < m.length; j++) { const e = m[j]; if (e && e.s !== j) continue; const n = e ? e.n : 1; const pos = `grid-column:${col(j)} / span ${n}`;
+    if (!e) cells += `<button class="bsl" data-bslot="${j}" style="${pos}" aria-label="Empty space">${ic('plus')}</button>`;
+    else { const d = L.BASE_UP[e.k]; cells += e.work ? `<button class="bsl wk" style="${pos}" data-bk="${e.k}">${ic(d.icon)}<small>${ic('clock', 'in')} ${Math.max(1, e.work.until - S.day)} d</small></button>` : `<button class="bsl on" style="${pos}" data-bk="${e.k}">${ic(d.icon)}<small>${esc(d.name)}</small></button>`; } }
+  const cols = sg.length > 1 ? `repeat(${sg[0]},1fr) 10px repeat(${sg[1]},1fr)` : `repeat(${sg[0]},1fr)`;
+  return `<div class="lbl" id="basLbl">${ic('box', 'in')} Basement <span class="small">· ${used} / ${m.length}</span></div><div class="bslots" style="grid-template-columns:${cols}">${cells}${sg.length > 1 ? `<i class="bstair" style="grid-column:${sg[0] + 1};grid-row:1"></i>` : ''}</div>`;
 }
-function askBase(S, k, done) {
-  const dig = k === 'dig'; const d = dig ? { name: 'Dig a basement', icon: 'box', days: L.DIG_DAYS } : L.BASE_UP[k]; const st = dig ? L.digState(S) : L.baseUpState(S, k);
-  if (st.done) return toast(d.name + ' is already done'); if (!st.ok) return toast(st.why || 'Not possible right now');
-  modal(`<div class="evh" style="--c:var(--acc)"><span class="evi">${ic(d.icon)}</span></div><h2>${d.name}</h2>
-    <div class="kv">${tile('coins', L.fmt(S, st.cost), 'Cost')}${tile('clock', d.days + ' days', 'Work time')}${dig ? tile('box', L.baseSlots(S), 'Rooms') : d.rent ? tile('chart', '+' + d.rent + '%', 'Market rent') : ''}${!dig && d.upkeep ? tile('bolt', L.fmt(S, d.upkeep), 'Per month') : ''}</div>
-    <div class="ch"><button class="pri" id="bGo">Start the work</button><button class="ghost" id="bNo">Not now</button></div>`, el => {
-    el.querySelector('#bNo').onclick = closeModal;
-    el.querySelector('#bGo').onclick = () => { const err = dig ? L.startDig(S) : L.startBaseUp(S, k); closeModal(); if (err) toast(err); else { toast('Builders booked'); snd('coin'); } if (done) done(); };
-  });
+// pick a room for an empty basement slot, and how wide it is
+function askBaseSlot(S, s, done) {
+  const fit = L.baseFit(S, s); if (!fit) return; if (L.works(S).some(w => w.bas)) return toast('Builders busy downstairs');
+  const free = L.BASE_KEYS.filter(k => L.baseUpState(S, k, s, 1).ok || L.baseUpState(S, k, s, 1).why === 'Not enough savings');
+  if (!free.length) return toast('Every room is built');
+  const st0 = { k: free[0], n: 1 };
+  const draw = () => {
+    const d = L.BASE_UP[st0.k], st = L.baseUpState(S, st0.k, s, st0.n), cost = L.baseCost(S, st0.k, st0.n);
+    const rent = d.rent ? Math.round(d.rent * L.baseMult(st0.n) * 10) / 10 : (st0.n - 1) + (L.BUILD_UP[st0.k] ? L.BUILD_UP[st0.k].rent : 0);
+    modal(`<div class="evh" style="--c:var(--acc)"><span class="evi">${ic(d.icon)}</span></div><h2>${esc(d.name)}</h2>
+    <div class="bpick">${L.BASE_KEYS.map(k => { const D = L.BASE_UP[k]; const ok = free.includes(k); return `<button class="${k === st0.k ? 'on' : ''} ${ok ? '' : 'cool'}" data-bpk="${k}" ${ok ? '' : 'disabled'} aria-label="${esc(D.name)}">${ic(D.icon)}<small>${esc(D.name)}</small></button>`; }).join('')}</div>
+    <div class="segc">${[1, 2, 3].map(n => `<button data-bn="${n}" class="${n === st0.n ? 'on' : ''} ${n > fit ? 'cool' : ''}" ${n > fit ? 'disabled' : ''}>${'▮'.repeat(n)}</button>`).join('')}</div>
+    <div class="kv">${tile('coins', L.fmt(S, cost), 'Cost', 'wide')}${tile('clock', L.baseDays(st0.k, st0.n) + ' days', 'Work time')}${rent ? tile('chart', '+' + rent + '%', 'Market rent') : ''}${d.upkeep ? tile('bolt', L.fmt(S, d.upkeep * st0.n), 'Per month') : ''}</div>
+    <div class="ch"><button class="pri" id="bGo" ${st.ok ? '' : 'disabled'}>${st.ok ? 'Start the work' : esc(st.why || 'Not possible')}</button><button class="ghost" id="bNo">Not now</button></div>`, el => {
+      el.querySelectorAll('[data-bpk]').forEach(b => b.onclick = () => { st0.k = b.dataset.bpk; draw(); });
+      el.querySelectorAll('[data-bn]').forEach(b => b.onclick = () => { st0.n = +b.dataset.bn; draw(); });
+      el.querySelector('#bNo').onclick = () => { closeModal(); if (done) done(); };
+      el.querySelector('#bGo').onclick = () => { const err = L.startBaseUp(S, st0.k, s, st0.n); closeModal(); if (err) toast(err); else { toast('Builders booked'); snd('coin'); } if (done) done(); };
+    });
+  };
+  draw();
 }
 // ---------- combine and split ----------
 function reshapeHtml(S, i) {
@@ -1758,15 +1781,54 @@ function condInfo(S, i, back, disc) {
     b.querySelectorAll('[data-fx]').forEach(x => x.onclick = () => { const k = x.dataset.fx; const e = L.startFix(S, i, k, { disc: k === 'full' && disc }); if (e) return toast(e); snd('coin'); toast(k === 'quick' ? `Apartment ${i + 1} fixed up` : 'Builders booked'); closeModal(); if (back) back(); });
   });
 }
+// ---------- house sign designer ----------
+const SIGN_COL = ['#ffffff', '#1a1a22', '#2a4aa0', '#2f8f6f', '#b03a3a', '#6a3a5a', '#c89a60', '#ffd040', '#ff4ad8', '#4cc3ff'];
+function signDesigner(S, done) {
+  const B = S.building; const cur = Object.assign({ st: A.typeSty(S), pos: 'auto', name: 'none' }, B.sign || {}); const d = Object.assign({}, cur);
+  const same = () => ['st', 'pos', 'name', 'bg', 'fg'].every(k => (d[k] || '') === (cur[k] || ''));
+  const chip = (k, o) => o.big ? `<span class="np big" style="--f:${o.fg};--s:${o.sh}">12</span>` : `<span class="np ${o.round ? 'rd' : ''}" style="--b:${o.bg};--f:${o.fg};--r:${o.rim}">12</span>`;
+  const draw = () => {
+    const pl = A.plateOf(S, d); const cost = L.signCost(S, d); const sc = $('#modal').classList.contains('on') ? $('#mbox').scrollTop : 0;
+    modal(`<h2>House sign</h2><canvas class="sgpv" id="sgPv"></canvas>${d.name === 'roof' || d.name === 'lit' ? '<canvas class="sgpv full" id="sgPv2"></canvas>' : ''}
+    <div class="sgsty">${Object.entries(A.NUMSTY).map(([k, o]) => `<button class="${d.st === k ? 'on' : ''}" data-sst="${k}">${chip(k, o)}<small>${esc(o.n)}</small></button>`).join('')}</div>
+    <div class="segc sm sgrow">${[['left', '◀'], ['auto', ic('home', 'in')], ['above', '▲'], ['right', '▶']].map(([k, t]) => `<button data-spos="${k}" class="${d.pos === k ? 'on' : ''}" aria-label="${k}">${t}</button>`).join('')}</div>
+    ${pl.big ? '' : `<div class="sgcol" data-sw="bg"><i class="dfl ${d.bg ? '' : 'on'}" data-c="" style="background:${A.NUMSTY[d.st].bg || '#ccc'}"></i>${SIGN_COL.map(c => `<i class="${d.bg === c ? 'on' : ''}" data-c="${c}" style="background:${c}"></i>`).join('')}</div>`}
+    <div class="sgcol txt" data-sw="fg"><i class="dfl ${d.fg ? '' : 'on'}" data-c="" style="color:${A.NUMSTY[d.st].fg}">1</i>${SIGN_COL.map(c => `<i class="${d.fg === c ? 'on' : ''}" data-c="${c}" style="color:${c}">1</i>`).join('')}</div>
+    <div class="segc sm sgrow">${[['none', ic('x', 'in')], ['door', ic('door', 'in')], ['roof', ic('home', 'in')], ['lit', ic('bolt', 'in')]].map(([k, t]) => `<button data-snm="${k}" class="${d.name === k ? 'on' : ''}" aria-label="${k}">${t} ${k === 'none' ? '' : 'ABC'}</button>`).join('')}</div>
+    <div class="kv">${tile('coins', L.fmt(S, cost), 'Cost', 'wide')}</div>
+    <div class="ch"><button class="pri" id="sgGo" ${same() ? 'disabled' : ''}>${ic('sparkle')} Redecorate</button><button class="ghost" id="sgNo">Cancel</button></div>`, el => {
+      el.querySelectorAll('[data-sst]').forEach(b => b.onclick = () => { d.st = b.dataset.sst; delete d.bg; delete d.fg; draw(); });
+      el.querySelectorAll('[data-spos]').forEach(b => b.onclick = () => { d.pos = b.dataset.spos; draw(); });
+      el.querySelectorAll('[data-snm]').forEach(b => b.onclick = () => { d.name = b.dataset.snm; draw(); });
+      el.querySelectorAll('[data-sw] i').forEach(b => b.onclick = () => { const k = b.parentNode.dataset.sw; if (b.dataset.c) d[k] = b.dataset.c; else delete d[k]; draw(); });
+      el.querySelector('#sgNo').onclick = () => { closeModal(); if (done) done(); };
+      el.querySelector('#sgGo').onclick = () => { const e = L.redoSign(S, d); if (e) return toast(e); snd('coin'); toast('New house sign'); closeModal(); if (done) done(); };
+      signPreview(S, d, el.querySelector('#sgPv'), el.querySelector('#sgPv2')); el.scrollTop = sc;
+    });
+  };
+  draw();
+}
+// draw the building with the draft sign, then show the door close up (and the whole front for a roof sign)
+function signPreview(S, d, cv, cv2) {
+  const B = S.building; const keep = B.sign, vo = A.viewOut, nr = A.numRect; B.sign = d; A.viewOut = true;
+  try {
+    const lay = A.layout(S); const off = document.createElement('canvas'); off.width = lay.W; off.height = lay.H; const hr = app.acc / DAY_MS * 24;
+    A.drawBuilding(off.getContext('2d'), S, app.gt || 0, hr, -1, {}); const r = A.numRect || { x: lay.W / 2, y: lay.H - 40, w: 10, h: 10 };
+    const cw = 96, ch = 44, sx = Math.max(0, Math.min(lay.W - cw, Math.round(r.x + r.w / 2 - cw / 2))), sy = Math.max(0, Math.min(lay.H - ch, Math.round(r.y + r.h / 2 - ch / 2 - (d.name === 'door' ? 6 : 0))));
+    cv.width = cw * 4; cv.height = ch * 4; const c = cv.getContext('2d'); c.imageSmoothingEnabled = false; c.drawImage(off, sx, sy, cw, ch, 0, 0, cw * 4, ch * 4);
+    if (cv2) { const top = Math.max(0, lay.by - 40), h = lay.H - top; const sc = Math.min(3, 360 / lay.W); cv2.width = Math.round(lay.W * sc); cv2.height = Math.round(h * sc); const c2 = cv2.getContext('2d'); c2.imageSmoothingEnabled = false; c2.drawImage(off, 0, top, lay.W, h, 0, 0, cv2.width, cv2.height); }
+  } finally { B.sign = keep; A.viewOut = vo; A.numRect = nr; }
+}
 function renameBuilding(S, done) {
   const B = S.building;
   modal(`<div class="evh" style="--c:var(--acc)"><span class="evi">${ic('edit')}</span></div><h2>Building</h2><div class="row"><input id="rnNum" class="tin" style="width:84px;flex:none;text-align:center" maxlength="4" value="${esc(A.houseNum(S))}" aria-label="House number"><input id="rnIn" class="tin grow" maxlength="30" value="${esc(B.name)}" placeholder="${esc(L.BUILDINGS[B.type].name)}" aria-label="Building name"></div>
-    <div class="ch"><button class="pri" id="rnGo">${ic('check')} Save</button><button class="ghost" id="rnNo">Cancel</button></div>`, m => {
+    <p><button class="ghost" id="rnSign" style="width:100%">${ic('sparkle')} House sign</button></p><div class="ch"><button class="pri" id="rnGo">${ic('check')} Save</button><button class="ghost" id="rnNo">Cancel</button></div>`, m => {
     const inp = m.querySelector('#rnIn'); inp.focus(); inp.select(); m.querySelector('#rnNum').onkeydown = e => { if (e.key === 'Enter') go(); };
     const nIn = m.querySelector('#rnNum'); nIn.oninput = () => { nIn.value = nIn.value.toUpperCase().replace(/[^0-9A-Z]/g, ''); };
     const go = () => { B.name = inp.value.trim().slice(0, 30) || L.BUILDINGS[B.type].name; const nv = nIn.value.trim(); if (/^[0-9]/.test(nv)) B.num = nv; closeModal(); toast('Building renamed'); done && done(); };
     m.querySelector('#rnGo').onclick = go; inp.onkeydown = e => { if (e.key === 'Enter') go(); };
     m.querySelector('#rnNo').onclick = () => { closeModal(); done && done(); };
+    m.querySelector('#rnSign').onclick = () => signDesigner(S, () => renameBuilding(S, done));
   });
 }
 function askFloor(S) {
@@ -1838,7 +1900,7 @@ function updateRelMarks() {
 // ---------- tutorial: spotlight tours, shown the first time you meet each screen ----------
 const TOURS = {
   hud: [[null, 'Your first year', 'A quick tour of the screen. Tap Next, or Skip to explore on your own. You can restart tips in Settings.'], ['#hLv', 'You', 'Your level and XP. Tap here for your profile and trophies.'], ['#hSk', 'Skill tree', 'Each level gives a skill point. Spend them here; a badge shows when you have points.'], ['.clock', 'Time and speed', 'Days pass in real time; rent is collected at the end of each month. Pause any time, or speed up 2× or 4×.'], ['.bub.cb', 'Your cash', 'Savings pay for adverts, repairs and upgrades. Keep a buffer for bad months.'], ['#hMail', 'Mailbox', 'Letters that need an answer: applications and requests. A red flag means something is waiting for you.'], ['#hBell', 'Notifications', 'News, bills and updates — read-only, nothing to answer.'], ['#view', 'Your building', 'Tap an apartment to open it. Hold one for quick actions like chatting. Pinch or use + and − to zoom.'], ['#zView', 'Inside or outside', 'Switch between the rooms and the outside of your building.'], ['#zRel', 'Neighbour walls', 'Colours the walls between neighbours: green for friends, red for enemies.'], ['#bbar [data-s="building"]', 'Building', 'Rent, value, condition and upgrades for the whole building.'], ['#bbar [data-s="tenants"]', 'Tenants', 'Everyone living here, their mood, and their friendships and feuds.'], ['#bbar [data-s="money"]', 'Money', 'Cash, loan, monthly costs and your providers.'], ['#bbar [data-s="biz"]', 'Businesses', 'Shops, cafés and bars on your ground floor. Opens at level ' + L.bizLevel() + '.'], ['#bbar [data-s="menu"]', 'Menu', 'Save, settings and help.'], [null, 'First goal', 'Fill an empty apartment: tap it, set the rent, and post an advert.']],
-  basement: [['#basLbl', 'Basement', 'Shared rooms under the building. Each one makes tenants happier; wider buildings fit more.']],
+  basement: [['#basLbl', 'Basement', 'Tap an empty space to build a shared room there. Wider rooms cost more and do more.']],
   building: [['.bstrip', 'At a glance', 'Rent per month, building value and where you live. Tap any of them for more.'], ['.btiles', 'Your building', 'Condition, upgrades, the season and inspections. Each tile opens more.'], ['.aptlist', 'Apartments', 'Every home in the building. Tap one to manage it.'], ['#bMove', 'Move', 'Sell this building and move to a bigger one here.']],
   tenants: [['#sheet .list .li', 'A tenant', 'Name, job and apartment. The face and number on the right show their happiness; the arrow shows if it is rising or falling.'], ['#tTabs', 'Relations', 'Switch to Relations to see who are friends, who are dating and who can\'t stand each other.']],
   rel: [['.hosts', 'Bring people together', 'Host a building party or a cleaning day to improve everyone\'s relations.'], ['.relts', 'Relationships', 'Tap a tenant to see their web of relationships, from Enemies to Best friends. Friends make each other happier; enemies cause trouble. Mediate feuds before they boil over.']],

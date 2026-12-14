@@ -2,6 +2,7 @@
 // commit count on main once the change is pushed), newest first; the date groups builds. Start each line with
 // Added, Fixed, Changed or Removed. Keep lines short.
 LL.CHANGES = [
+  { b: 66, d: '14 Dec 2026', items: ['Added: pick where each basement room goes: tap an empty space in the basement', 'Added: basement rooms can be 1, 2 or 3 spaces wide; wider rooms cost more and do more', 'Added: redesign the house sign for a fee: plate style, colours, where it sits, and a name sign over the door, on the roof or lit up', 'Added: a neon plate that glows at night', 'Changed: the house number only shows in the outside view'] },
   { b: 65, d: '14 Dec 2026', items: ['Added: a house number by the main door, in each building\'s own style (above the door on classic buildings)', 'Added: tap the house number to see the building\'s name', 'Added: set the house number where you name the building', 'Changed: the name sign on the building is gone', 'Changed: the outside view shows the street again; a basement only shows as small cellar windows'] },
   { b: 64, d: '14 Dec 2026', items: ['Added: basements, which many buildings have and others can dig', 'Added: basement rooms: laundry, bike room, storage units, sauna, gym, party room and workshop', 'Changed: with a basement, the laundry and bike room move down there'] },
   { b: 63, d: '14 Dec 2026', items: ['Changed: laundry room and bike room are now buildings in the yard', 'Changed: the elevator has a moving cabin and a roof machine room', 'Changed: the security door has a camera'] },

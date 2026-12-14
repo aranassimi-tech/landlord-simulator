@@ -347,15 +347,21 @@
   A.baseRooms = function (lay, S) {
     const n = L.baseSlots(S); const y = lay.H - lay.ground + 13, h = 38; const x0 = lay.bx + WALL, x1 = lay.bx + lay.bw - WALL;
     let segs = [[x0, x1]]; if (lay.stair) { const sx = Math.round(lay.cx - lay.stair / 2); segs = [[x0, sx - 1], [sx + lay.stair + 1, x1]]; }
-    const tw = segs.reduce((a, [p, q]) => a + q - p, 0); let left = n; const out = [];
-    segs.forEach(([p, q], k) => { const m = k === segs.length - 1 ? left : Math.max(1, Math.min(left - 1, Math.round(n * (q - p) / tw))); left -= m; const w = (q - p) / m; for (let j = 0; j < m; j++) out.push({ x: Math.round(p + j * w), y, w: Math.round(p + (j + 1) * w) - Math.round(p + j * w) - 1, h }); });
+    const sg = L.baseSegs(S); const out = [];
+    segs.forEach(([p, q], k) => { const m = sg[k] || 0; if (!m) return; const w = (q - p) / m; for (let j = 0; j < m; j++) out.push({ x: Math.round(p + j * w), y, w: Math.round(p + (j + 1) * w) - Math.round(p + j * w) - 1, h }); });
+    return out;
+  };
+  // the rooms as drawn: a room n slots wide covers its slots and the walls between them
+  A.baseSpans = function (lay, S) {
+    const R = A.baseRooms(lay, S); const m = L.baseMap(S); const out = [];
+    for (let j = 0; j < R.length; j++) { const e = m[j]; if (e && e.s !== j) continue; const n = e ? e.n : 1; const a = R[j], z = R[Math.min(R.length - 1, j + n - 1)]; out.push({ x: a.x, y: a.y, w: z.x + z.w - a.x, h: a.h, s: j, n, k: e && !e.work ? e.k : null, work: e && e.work ? e.k : null }); }
     return out;
   };
   // outside view: the basement stays hidden, only low cellar windows show at the foot of the wall
   function cellarWins(ctx, S, lay, N) {
     const { bx, bw } = lay; const gy = lay.H - lay.ground; const bs = L.baseOf(S); const rooms = A.baseRooms(lay, S); const dl = lay.stair ? Math.round(lay.cx) - 12 : -99, dr = lay.stair ? Math.round(lay.cx) + 12 : -99;
     ctx.fillStyle = N('#8a8494'); ctx.fillRect(bx, gy - 5, bw, 5);
-    rooms.forEach((r, k) => { const on = k < bs.rooms.length; for (const wx of [r.x + Math.round(r.w / 2) - 6]) { if (wx + 12 > dl && wx < dr) continue; ctx.fillStyle = N('#5a5070'); ctx.fillRect(wx - 1, gy - 5, 14, 5); ctx.fillStyle = on ? '#ffe08a' : N('#3a3448'); ctx.fillRect(wx, gy - 4, 12, 4); ctx.fillStyle = N('#5a5070'); ctx.fillRect(wx + 6, gy - 4, 1, 4); } });
+    const mp = L.baseMap(S); rooms.forEach((r, k) => { const on = !!(mp[k] && !mp[k].work); for (const wx of [r.x + Math.round(r.w / 2) - 6]) { if (wx + 12 > dl && wx < dr) continue; ctx.fillStyle = N('#5a5070'); ctx.fillRect(wx - 1, gy - 5, 14, 5); ctx.fillStyle = on ? '#ffe08a' : N('#3a3448'); ctx.fillRect(wx, gy - 4, 12, 4); ctx.fillStyle = N('#5a5070'); ctx.fillRect(wx + 6, gy - 4, 1, 4); } });
   }
   function drawBasement(ctx, S, lay, t, night, N, fac) {
     if (!fac) { const N0 = N; N = (c, k) => (k != null ? N0(c, k) : c); }
@@ -374,19 +380,27 @@
     const rooms = A.baseRooms(lay, S); const bw1 = (S.building.works || []).find(w => w.bas);
     if (fac) { // from outside: a concrete plinth with small cellar windows
       ctx.fillStyle = N('#a8a2b0'); ctx.fillRect(bx, y, bw, h); ctx.fillStyle = N('#98929f'); for (let yy = y + 6; yy < y + h; yy += 7) ctx.fillRect(bx, yy, bw, 1);
-      rooms.forEach((r, k) => { const on = k < bs.rooms.length; const wx = r.x + Math.round(r.w / 2) - 7; ctx.fillStyle = N('#5a5070'); ctx.fillRect(wx - 1, y + 3, 16, 9); ctx.fillStyle = on ? '#ffe08a' : N('#3a3448'); ctx.fillRect(wx, y + 4, 14, 7); ctx.fillStyle = N('#5a5070'); ctx.fillRect(wx + 7, y + 4, 1, 7); });
+      const mp = L.baseMap(S); rooms.forEach((r, k) => { const on = !!(mp[k] && !mp[k].work); const wx = r.x + Math.round(r.w / 2) - 7; ctx.fillStyle = N('#5a5070'); ctx.fillRect(wx - 1, y + 3, 16, 9); ctx.fillStyle = on ? '#ffe08a' : N('#3a3448'); ctx.fillRect(wx, y + 4, 14, 7); ctx.fillStyle = N('#5a5070'); ctx.fillRect(wx + 7, y + 4, 1, 7); });
       return;
     }
     if (lay.stair) { const sx = Math.round(lay.cx - lay.stair / 2); ctx.fillStyle = N('#c8c0d8'); ctx.fillRect(sx, y, lay.stair, h); ctx.fillStyle = N('#9890a8'); for (let k = 0; k < 6; k++) ctx.fillRect(sx + 4 + k * 4, y + 6 + k * 6, 8, 2); }
-    rooms.forEach((r, k) => { const key = bs.rooms[k]; const wk = !key && bw1 && k === bs.rooms.length ? bw1.k : null; baseRoom(ctx, key, r, t, night, N, wk); });
+    A.baseSpans(lay, S).forEach(r => baseRoom(ctx, r.k, r, t, night, N, r.work));
   }
   function baseRoom(ctx, k, r, t, night, N, building) {
     const { x, y, w, h } = r; const fl = y + h - 3;
+    if (r.n > 1 && !r.part) { // a wide room: one wall and floor, the furniture repeated for each slot it covers
+      baseRoom(ctx, k, Object.assign({}, r, { n: 1, bgOnly: 1 }), t, night, N, building); if (building) return;
+      const pw = (w + 1) / r.n; for (let j = 0; j < r.n; j++) baseRoom(ctx, k, { x: Math.round(x + j * pw), y, w: Math.round(pw) - 1, h, n: 1, part: 1, j }, t, night, N, null);
+      return;
+    }
+    if (!r.part) {
     ctx.fillStyle = N(k === 'sauna' ? '#d8a060' : k ? '#d8d2dc' : '#9a94a4'); ctx.fillRect(x, y, w, h);
     ctx.fillStyle = N(k === 'sauna' ? '#c08a50' : k ? '#c8c2cc' : '#8a8494'); if (k === 'sauna') { for (let yy = y + 4; yy < fl; yy += 4) ctx.fillRect(x, yy, w, 1); } else for (let xx = x + 3; xx < x + w; xx += 9) for (let yy = y + 3 + (xx % 2) * 4; yy < fl; yy += 8) ctx.fillRect(xx, yy, 4, 1);
     ctx.fillStyle = N('#6a6478'); ctx.fillRect(x, fl, w, 3); ctx.fillRect(x + w, y, 1, h);
     // bulb
     const bxl = x + Math.round(w / 2); ctx.fillStyle = N('#4a4058'); ctx.fillRect(bxl, y, 1, 3); ctx.fillStyle = k ? '#ffe08a' : N('#c8c0a0'); ctx.fillRect(bxl - 1, y + 3, 3, 2);
+    }
+    if (r.bgOnly && !building) return;
     if (building) { ctx.fillStyle = 'rgba(200,180,150,.4)'; ctx.fillRect(x, y, w, h); ctx.fillStyle = '#ffd040'; for (let xx = x; xx < x + w - 3; xx += 8) ctx.fillRect(xx, fl - 4, 4, 3); ctx.fillStyle = '#2a2040'; for (let xx = x + 4; xx < x + w - 3; xx += 8) ctx.fillRect(xx, fl - 4, 4, 3); ctx.fillStyle = N('#c89040'); ctx.fillRect(x + 4, y + 8, 2, fl - y - 12); ctx.fillRect(x + w - 6, y + 8, 2, fl - y - 12); ctx.fillRect(x + 4, y + 14, w - 8, 2); return; }
     const cx = x + Math.round(w / 2);
     if (!k) { // empty: a few old boxes and a cobweb
