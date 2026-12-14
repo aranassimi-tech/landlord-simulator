@@ -91,7 +91,7 @@ function settingsHtml(inGame) {
 }
 { const v = document.getElementById('ver'); if (v) v.textContent = VER; }
 // tap the version text for the latest fixes and additions
-function whatsNew() { const C = L.CHANGES || []; modal(`<div class="evh" style="--c:var(--acc)"><span class="evi">${ic('sparkle')}</span></div><h2>What's new</h2><p class="small mute">${VER}</p><div class="chg">${C.map(g => `<h3>${esc(g.d)}</h3>${g.items.map(([i, t]) => `<div class="ci">${ic(i)}<span>${esc(t)}</span></div>`).join('')}`).join('')}</div><div class="ch"><button class="pri" id="wnOk">OK</button></div>`, b => b.querySelector('#wnOk').onclick = closeModal); }
+function whatsNew() { const C = L.CHANGES || []; modal(`<div class="evh" style="--c:var(--acc)"><span class="evi">${ic('sparkle')}</span></div><h2>What's new</h2><p class="small mute">${VER}</p><div class="chg">${C.map((g, k) => `${!k || C[k - 1].d !== g.d ? `<h3>${esc(g.d)}</h3>` : ''}<h4>Build ${g.b}</h4>${g.items.map(([i, t]) => `<div class="ci">${ic(i)}<span>${esc(t)}</span></div>`).join('')}`).join('')}</div><div class="ch"><button class="pri" id="wnOk">OK</button></div>`, b => b.querySelector('#wnOk').onclick = closeModal); }
 document.addEventListener('click', e => { if (e.target.closest('.ver')) whatsNew(); });
 function wireSettings(el, inGame) {
   el.querySelectorAll('[data-set]').forEach(g => g.querySelectorAll('button').forEach(b => b.onclick = () => { const v = b.dataset.v; setSetting(g.dataset.set, isNaN(+v) ? v : +v); g.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); }));

@@ -8,7 +8,7 @@ The full design and roadmap are in `docs/game-design.md`. Read the Roadmap secti
 - When anything is unclear, ask with a multiple-choice question form before building.
 - Keep the UI streamlined and icon-based, with tap-to-drill-down. Don't add helper or explanatory text in the UI; players learn through the tutorials (tours) instead.
 - After a feature lands, update the roadmap in `docs/game-design.md`.
-- After every change or fix, add a short line with an icon to `game/changes.js` (newest first). Players see it when they tap the version text.
+- After every change or fix, add an entry to `game/changes.js` (newest first): the build number it ships as (commit count on main after the push), the date, and short lines with an icon. Players see it, grouped by build, when they tap the version text.
 - After every change or fix, commit, push the work branch and merge it to `main` (`git push origin <branch>:main`); the owner has approved this. Pushing to main publishes the live site.
 
 ## Running
