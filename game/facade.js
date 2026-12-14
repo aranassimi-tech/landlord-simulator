@@ -179,16 +179,27 @@
   A.signFx = function (ctx, S, lay, style, N, night) {
     const l = look(S); const { bx, by, bw, bh } = lay; const gy = by + bh; const tr = style.trim;
     if (S.building.plaque) { const px = lay.stair ? Math.round(lay.cx + 12) : bx + 6; ctx.fillStyle = '#b8860b'; ctx.fillRect(px, gy - 20, 8, 7); ctx.fillStyle = '#ffd040'; ctx.fillRect(px + 1, gy - 19, 6, 5); ctx.fillStyle = '#fff6c0'; ctx.fillRect(px + 2, gy - 18, 2, 1); }
-    const name = (S.building.name || '').toUpperCase().replace(/[^A-Z0-9 '\-.&]/g, ''); const maxC = Math.floor((bw - 24) / 4); const txt = name.length > maxC ? name.slice(0, maxC - 1).trim() + '.' : name;
-    if (txt && !S.preview) {
-      const tw = txt.length * 4 + 5; const sx = Math.round(bx + bw / 2 - tw / 2); const roofTop = by - (ROOF_H[l.roof] || 22);
-      const sy = l.roof === 'cornice' || l.roof === 'flat' ? roofTop + 4 : l.roof === 'mansard' ? by - 9 : by - 8;
-      if (A.facadeOn(S) && (l.roof === 'gable' || l.roof === 'turret' || l.roof === 'hip' || l.roof === 'saw' || l.roof === 'mansard')) {
-        // a hanging board above the entrance instead
-        const ey = gy - 37; const ex2 = lay.stair ? Math.round(lay.cx - tw / 2) : sx;
-        ctx.fillStyle = N('#3a3448'); ctx.fillRect(ex2 - 1, ey - 1, tw + 2, 9); ctx.fillStyle = N('#fff4dc'); ctx.fillRect(ex2, ey, tw, 7); ctx.fillStyle = N('#3a3448'); A.drawText(ctx, txt, ex2 + 3, ey + 1);
-      } else { const y2 = l.roof === 'cornice' || l.roof === 'flat' ? sy : by - 11; ctx.fillStyle = N('#3a3448'); ctx.fillRect(sx - 1, y2 - 1, tw + 2, 9); ctx.fillStyle = N('#fff4dc'); ctx.fillRect(sx, y2, tw, 7); ctx.fillStyle = N('#3a3448'); A.drawText(ctx, txt, sx + 3, y2 + 1); }
+    if (S.preview) return;
+    // the house number by the main door; tap it to show the name sign underneath
+    const num = A.houseNum(S); const nw = num.length * 4 + 3;
+    let dl; if (lay.stair) dl = Math.round(lay.cx) - 9; else { const g0 = lay.rects.map((r, i) => r.f === 0 ? r : null).filter(Boolean)[0]; dl = g0 ? g0.x + g0.w - 20 : bx + bw / 2; }
+    const above = lay.stair && (l.ornate || l.arch || l.roof === 'cornice'); // classical buildings carry it over the door
+    const nx = above ? Math.round(lay.cx - nw / 2) : dl - nw - 3, ny = above ? gy - (l.arch ? 37 : 33) : gy - 24;
+    const ns = NUMSTY[S.building.type] || NUMSTY.def; let rect;
+    if (ns.big) { // modern buildings: large digits straight on the wall
+      const bw2 = num.length * 8 - 2, bx2 = above ? Math.round(lay.cx - bw2 / 2) : dl - bw2 - 4, by2 = ny - 2;
+      ctx.fillStyle = N(ns.sh); bigText(ctx, num, bx2 + 1, by2 + 1); ctx.fillStyle = N(ns.fg); bigText(ctx, num, bx2, by2); rect = { x: bx2 - 1, y: by2 - 1, w: bw2 + 2, h: 12 };
+    } else {
+      ctx.fillStyle = N(ns.rim); ctx.fillRect(nx - 1, ny - 1, nw + 2, 11); if (ns.round) { ctx.fillRect(nx - 2, ny + 1, nw + 4, 7); }
+      ctx.fillStyle = N(ns.bg); ctx.fillRect(nx, ny, nw, 9); if (ns.round) ctx.fillRect(nx - 1, ny + 2, nw + 2, 5);
+      if (ns.grain) { ctx.fillStyle = N(ns.grain); ctx.fillRect(nx, ny + 3, nw, 1); ctx.fillRect(nx, ny + 7, nw, 1); }
+      if (ns.rivet) { ctx.fillStyle = N(ns.rivet); ctx.fillRect(nx, ny, 1, 1); ctx.fillRect(nx + nw - 1, ny, 1, 1); ctx.fillRect(nx, ny + 8, 1, 1); ctx.fillRect(nx + nw - 1, ny + 8, 1, 1); }
+      ctx.fillStyle = N(ns.fg); A.drawText(ctx, num, nx + 2, ny + 2 + (ns.tilt ? 0 : 0));
+      if (ns.tilt) { ctx.fillStyle = N(ns.bg); ctx.fillRect(nx + nw - 3, ny + 2, 2, 1); ctx.fillStyle = N(ns.fg); ctx.fillRect(nx + nw - 3, ny + 7, 1, 1); }
+      if (ns.top) { ctx.fillStyle = N(ns.rim); ctx.fillRect(nx + Math.round(nw / 2) - 1, ny - 3, 3, 2); }
+      rect = { x: nx - 2, y: ny - 3, w: nw + 4, h: 13 };
     }
+    A.numRect = rect;
   };
 
 
@@ -284,6 +295,26 @@
 
   // ---------- outside view ----------
   A.viewOut = false;
+  // house-number plates in each building's own style
+  const NUMSTY = {
+    def: { bg: '#2a4aa0', fg: '#ffffff', rim: '#e8e8f0' },
+    small: { bg: '#c89a60', fg: '#3a2a1a', rim: '#7a5a3a', grain: '#b88a50' },
+    fixer: { bg: '#8a7a6a', fg: '#d8d0c0', rim: '#5a4a3a', rivet: '#3a2a1a', tilt: 1 },
+    town: { bg: '#2a2a32', fg: '#ffd040', rim: '#b8860b', round: 1 },
+    block: { big: 1, fg: '#ffffff', sh: '#5a5868' },
+    tower: { big: 1, fg: '#ff9a4a', sh: '#4a4858' },
+    duplex: { bg: '#ffffff', fg: '#3a4a78', rim: '#3a4a78' },
+    villa: { bg: '#f4efe4', fg: '#2a4aa0', rim: '#b05a3a', round: 1 },
+    student: { bg: '#ffd040', fg: '#d03a3a', rim: '#3a3a48' },
+    victorian: { bg: '#6a3a5a', fg: '#ffd040', rim: '#fff0d8', round: 1, top: 1 },
+    seniors: { bg: '#2f8f6f', fg: '#ffffff', rim: '#e8e8f0' },
+    loft: { bg: '#2a2a30', fg: '#e8e8e8', rim: '#6a5a4a', rivet: '#a8a0a0' },
+    walkup: { bg: '#1a1a22', fg: '#f4efe4', rim: '#c8a060' },
+    courtyard: { bg: '#24345a', fg: '#ffd040', rim: '#d8c090', round: 1, top: 1 }
+  };
+  function bigText(ctx, s, x, y) { const F2 = A.FONT; for (const ch of s) { const g = F2[ch]; if (g) for (let k = 0; k < 15; k++) if (g[k] === '1') ctx.fillRect(x + (k % 3) * 2, y + Math.floor(k / 3) * 2, 2, 2); x += 8; } }
+  A.numStyle = S => { const n = NUMSTY[S.building.type] || NUMSTY.def; return n.big ? { bg: n.sh, fg: n.fg, rim: n.fg, round: 0 } : n; };
+  A.houseNum = S => { const B = S.building; if (B.num == null) { let h = 7; for (const ch of (B.type + B.area + (B.name || ''))) h = (h * 31 + ch.charCodeAt(0)) % 9973; B.num = String(2 + h % 58); } return String(B.num); };
   A.facadeOn = S => S.preview || A.viewOut;
   A.drawFacade = function (ctx, S, lay, hour, night, N, style, sw, sel, t, sea) {
     const fk = Math.floor((t || 0) / 450) % 2;

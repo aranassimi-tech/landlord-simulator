@@ -123,7 +123,7 @@
     const mL = Math.ceil(g.maxL), mR = Math.ceil(g.maxR);
     const bw = mL + mR + WALL * 2, bh = g.floors * CH + WALL;
     const ext = g.stair === 'outside' ? 34 : 0, balc = (L.balconyList ? L.balconyList(S) : (B.balconies || [])).length ? 16 : 0;
-    const outN = A.yardKeys(S).length; const W = Math.max(bw + 2 * Math.max(ext, balc) + 36 + (outN ? 2 * Math.min(3, Math.ceil(outN / 2)) * 40 : 0), 200), roof = (A.roofH ? A.roofH(S) : 22) + ((S.building.works || []).some(w => w.k === 'floor') ? CH : 0), ground = A.hasBase(S) ? 60 : 28;
+    const outN = A.yardKeys(S).length; const W = Math.max(bw + 2 * Math.max(ext, balc) + 36 + (outN ? 2 * Math.min(3, Math.ceil(outN / 2)) * 40 : 0), 200), roof = (A.roofH ? A.roofH(S) : 22) + ((S.building.works || []).some(w => w.k === 'floor') ? CH : 0), ground = A.hasBase(S) && !(A.facadeOn && A.facadeOn(S)) ? 60 : 28;
     const H = bh + roof + ground + 30;
     const bx = Math.floor((W - bw) / 2), by = H - ground - bh;
     const cx = bx + WALL + mL;
@@ -245,6 +245,7 @@
     const vk = S.day * 24 + Math.floor(hour); if (A._vk !== vk || A._vS !== S) { A._vk = vk; A._vS = S; A._vis = L.visits && !S.preview ? L.visits(S, hour, q => A.whereabouts(q, hour, S.day) === 'home' && !asleep(q.traits, hour)) : null; }
     S.building.units.forEach((u, i) => drawUnit(ctx, S, lay, u, i, t, hour, sel === i, walkers[i]));
     if (FAC) { A.drawFacade(ctx, S, lay, hour, night, N, style, sw, sel, t, SEA); if (A.frameFx) A.frameFx(ctx, S, lay, style, N, sw, night, SEA); if (L.season && !S.preview) seasonFx(ctx, S, lay, t, night, SEA, N); }
+    if (FAC && A.hasBase(S) && L.baseOf(S)) cellarWins(ctx, S, lay, N);
     if (A.signFx) A.signFx(ctx, S, lay, style, N, night);
     if (A.buildingPets && !S.preview) A.buildingPets(ctx, S, lay, t, hour);
     if (A.yardKids && !S.preview) A.yardKids(ctx, S, lay, t, hour);
@@ -350,6 +351,12 @@
     segs.forEach(([p, q], k) => { const m = k === segs.length - 1 ? left : Math.max(1, Math.min(left - 1, Math.round(n * (q - p) / tw))); left -= m; const w = (q - p) / m; for (let j = 0; j < m; j++) out.push({ x: Math.round(p + j * w), y, w: Math.round(p + (j + 1) * w) - Math.round(p + j * w) - 1, h }); });
     return out;
   };
+  // outside view: the basement stays hidden, only low cellar windows show at the foot of the wall
+  function cellarWins(ctx, S, lay, N) {
+    const { bx, bw } = lay; const gy = lay.H - lay.ground; const bs = L.baseOf(S); const rooms = A.baseRooms(lay, S); const dl = lay.stair ? Math.round(lay.cx) - 12 : -99, dr = lay.stair ? Math.round(lay.cx) + 12 : -99;
+    ctx.fillStyle = N('#8a8494'); ctx.fillRect(bx, gy - 5, bw, 5);
+    rooms.forEach((r, k) => { const on = k < bs.rooms.length; for (const wx of [r.x + Math.round(r.w / 2) - 6]) { if (wx + 12 > dl && wx < dr) continue; ctx.fillStyle = N('#5a5070'); ctx.fillRect(wx - 1, gy - 5, 14, 5); ctx.fillStyle = on ? '#ffe08a' : N('#3a3448'); ctx.fillRect(wx, gy - 4, 12, 4); ctx.fillStyle = N('#5a5070'); ctx.fillRect(wx + 6, gy - 4, 1, 4); } });
+  }
   function drawBasement(ctx, S, lay, t, night, N, fac) {
     if (!fac) { const N0 = N; N = (c, k) => (k != null ? N0(c, k) : c); }
     const { bx, bw } = lay; const y = lay.H - lay.ground + 11, h = 42; const bs = L.baseOf(S);
@@ -642,5 +649,5 @@
   // tiny 3x5 font
   const F = { A: '010101111101101', D: '110101101101110', C: '011100100100011', E: '111100110100111', I: '111010010010111', M: '101111111101101', N: '110101101101101', O: '010101101101010', P: '110101110100100', T: '111010010010010', Y: '101101010010010', 0: '111101101101111', 1: '010110010010111', 2: '110001010100111', 3: '110001010001110', 4: '101101111001001', 5: '111100110001110', 6: '011100110101010', 7: '111001010010010', 8: '111101111101111', 9: '010101011001110', B: '110101110101110', F: '111100110100100', G: '011100101101011', H: '101101111101101', J: '001001001101010', K: '101101110101101', L: '100100100100111', Q: '010101101110011', R: '110101110101101', S: '011100010001110', U: '101101101101111', V: '101101101101010', W: '101101111111101', X: '101101010101101', Z: '111001010100111', "'": '010010000000000', '-': '000000111000000', '.': '000000000000010', '&': '010101010101011' };
   function drawText(ctx, s, x, y) { for (const ch of s) { const g = F[ch]; if (g) for (let k = 0; k < 15; k++) if (g[k] === '1') ctx.fillRect(x + k % 3, y + Math.floor(k / 3), 1, 1); x += 4; } }
-  A.drawText = drawText;
+  A.drawText = drawText; A.FONT = F;
 })();

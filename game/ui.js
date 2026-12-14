@@ -513,6 +513,7 @@ window.addEventListener('resize', () => { if (app.S) { app.z.fit = true; sizeCan
     if (was === 1 && !moved && e.type === 'pointerup') {
       const S = app.S; if (!S || !app.lay) return; const r = $('#cv').getBoundingClientRect();
       const x = (e.clientX - r.left) / r.width * app.lay.W, y = (e.clientY - r.top) / r.height * app.lay.H;
+      const nr = A.numRect; if (nr && x > nr.x - 8 && x < nr.x + nr.w + 8 && y > nr.y - 8 && y < nr.y + nr.h + 8) { const cr = $('#cv').getBoundingClientRect(), sx = cr.width / app.lay.W, sy = cr.height / app.lay.H; const at = { getBoundingClientRect: () => ({ left: cr.left + nr.x * sx, top: cr.top + nr.y * sy, width: nr.w * sx, height: nr.h * sy, bottom: cr.top + (nr.y + nr.h) * sy }) }; app.numAt = at; trBubble(at, 'bname', { icon: '', n: esc(S.building.name), d: '' }); { const b0 = document.querySelector('.trbub b'); if (b0) b0.innerHTML = esc(S.building.name); } { const bb = document.querySelector('.trbub'), ns = A.numStyle(S); if (bb) { bb.classList.add('nb'); bb.style.cssText += `;--nbg:${ns.bg};--nfg:${ns.fg};--nrm:${ns.rim};--nr:${ns.round ? '16px' : '4px'}`; } } snd('tap'); return; }
       const i = A.unitAt(app.lay, x, y, S.building.units.length); if (i >= 0) openApt(i);
       else if (app.lay.ground > 28 && x >= app.lay.bx && x <= app.lay.bx + app.lay.bw && y > app.lay.H - app.lay.ground + 11 && y < app.lay.H - app.lay.ground + 54) { app.toBase = 1; openSheet('upgrades'); }
     }
@@ -1004,8 +1005,8 @@ function openSheet(kind, arg) {
   } else if (kind === 'home') {
     const B = S.building;
     mount(el, `${shHead('Where you live', S.livesIn >= 0 ? 'Apartment ' + (S.livesIn + 1) : 'Elsewhere · ' + L.fmt(S, L.LIVING_COST) + ' / month', 'key')}<div class="list">${S.livesIn >= 0 ? `<button class="li" id="bOut"><span class="empty">${ic('door')}</span><span class="grow">Move out and live elsewhere<br><span class="mute small">${L.fmt(S, L.LIVING_COST)} / month</span></span></button>` : ''}${B.units.map((u, i) => !u.tenant && !u.notice && S.livesIn !== i ? `<button class="li" data-mi="${i}"><span class="num">${i + 1}</span><span class="grow">Move into apartment ${i + 1}<br><span class="mute small">${L.SIZES[u.size].name} · gives up ${L.fmt(S, u.rent)} rent</span></span></button>` : '').join('') || (S.livesIn < 0 ? '<p class="mute">No empty apartment to move into.</p>' : '')}</div>
-    <div class="lbl">${ic('home', 'in')} Building name</div><div class="row"><input id="bName" maxlength="30" value="${esc(B.name)}" class="grow" aria-label="Building name"><button id="bRen" class="ghost">${ic('check')}</button></div>${backBtn('building')}`);
-    el.querySelector('#bRen').onclick = () => { B.name = el.querySelector('#bName').value.trim() || L.BUILDINGS[B.type].name; toast('Building renamed'); openSheet('home'); };
+    <div class="lbl">${ic('home', 'in')} Building</div><div class="row"><input id="bNum" maxlength="4" value="${esc(A.houseNum(S))}" style="width:64px;flex:none;text-align:center" aria-label="House number"><input id="bName" maxlength="30" value="${esc(B.name)}" class="grow" aria-label="Building name"><button id="bRen" class="ghost">${ic('check')}</button></div>${backBtn('building')}`);
+    el.querySelector('#bRen').onclick = () => { B.name = el.querySelector('#bName').value.trim() || L.BUILDINGS[B.type].name; const nv = el.querySelector('#bNum').value.toUpperCase().replace(/[^0-9A-Z]/g, ''); if (/^[0-9]/.test(nv)) B.num = nv; toast('Building renamed'); openSheet('home'); };
     el.querySelectorAll('[data-mi]').forEach(b => b.onclick = () => { S.livesIn = +b.dataset.mi; toast('You moved in'); openSheet('home'); });
     const bo = el.querySelector('#bOut'); if (bo) bo.onclick = () => { S.livesIn = -1; toast('You now live elsewhere'); openSheet('home'); };
   } else if (kind === 'loan') {
@@ -1759,10 +1760,11 @@ function condInfo(S, i, back, disc) {
 }
 function renameBuilding(S, done) {
   const B = S.building;
-  modal(`<div class="evh" style="--c:var(--acc)"><span class="evi">${ic('edit')}</span></div><h2>Building name</h2><input id="rnIn" class="tin" maxlength="30" value="${esc(B.name)}" placeholder="${esc(L.BUILDINGS[B.type].name)}">
+  modal(`<div class="evh" style="--c:var(--acc)"><span class="evi">${ic('edit')}</span></div><h2>Building</h2><div class="row"><input id="rnNum" class="tin" style="width:84px;flex:none;text-align:center" maxlength="4" value="${esc(A.houseNum(S))}" aria-label="House number"><input id="rnIn" class="tin grow" maxlength="30" value="${esc(B.name)}" placeholder="${esc(L.BUILDINGS[B.type].name)}" aria-label="Building name"></div>
     <div class="ch"><button class="pri" id="rnGo">${ic('check')} Save</button><button class="ghost" id="rnNo">Cancel</button></div>`, m => {
-    const inp = m.querySelector('#rnIn'); inp.focus(); inp.select();
-    const go = () => { B.name = inp.value.trim().slice(0, 30) || L.BUILDINGS[B.type].name; closeModal(); toast('Building renamed'); done && done(); };
+    const inp = m.querySelector('#rnIn'); inp.focus(); inp.select(); m.querySelector('#rnNum').onkeydown = e => { if (e.key === 'Enter') go(); };
+    const nIn = m.querySelector('#rnNum'); nIn.oninput = () => { nIn.value = nIn.value.toUpperCase().replace(/[^0-9A-Z]/g, ''); };
+    const go = () => { B.name = inp.value.trim().slice(0, 30) || L.BUILDINGS[B.type].name; const nv = nIn.value.trim(); if (/^[0-9]/.test(nv)) B.num = nv; closeModal(); toast('Building renamed'); done && done(); };
     m.querySelector('#rnGo').onclick = go; inp.onkeydown = e => { if (e.key === 'Enter') go(); };
     m.querySelector('#rnNo').onclick = () => { closeModal(); done && done(); };
   });
