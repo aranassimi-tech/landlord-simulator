@@ -576,8 +576,9 @@ function frame(t) {
       if (S.events.length || app.queue.length || S.over) { pump(); break; }
     }
   }
-  walkersUpdate(dt);
-  if (t - (app.lastDraw || 0) >= 32) { app.lastDraw = t; { const L2 = A.layout(S); if (!app.lay || L2.W !== app.lay.W || L2.H !== app.lay.H || app.layType !== S.building.type) { app.z.fit = true; sizeCanvas(); } } updateMarks();  popReactions(); const ctx = $('#cv').getContext('2d'); app.lay = A.drawBuilding(ctx, S, t, app.acc / DAY_MS * 24, app.sel, app.walkers); if (app.relView && !A.viewOut) drawRelWalls(ctx, S); }
+  if (!paused) { app.gt = (app.gt || 0) + dt; walkersUpdate(dt); }
+  const gt = app.gt || 0;
+  if (t - (app.lastDraw || 0) >= 32) { app.lastDraw = t; { const L2 = A.layout(S); if (!app.lay || L2.W !== app.lay.W || L2.H !== app.lay.H || app.layType !== S.building.type) { app.z.fit = true; sizeCanvas(); } } updateMarks();  popReactions(); const ctx = $('#cv').getContext('2d'); app.lay = A.drawBuilding(ctx, S, gt, app.acc / DAY_MS * 24, app.sel, app.walkers); if (app.relView && !A.viewOut) drawRelWalls(ctx, S); }
   if ((app.hudT = (app.hudT || 0) + dt) > 250) { app.hudT = 0; updHud(); if ($('#sheet').classList.contains('on') && app.sheetLive) app.sheetLive(); }
 }
 requestAnimationFrame(frame);

@@ -2,6 +2,7 @@
 // commit count on main once the change is pushed), newest first; the date groups builds. Start each line with
 // Added, Fixed, Changed or Removed. Keep lines short.
 LL.CHANGES = [
+  { b: 60, d: '14 Dec 2026', items: ['Fixed: people and kids stand still while the game is paused'] },
   { b: 59, d: '14 Dec 2026', items: ['Changed: What\'s new lines say what was added or fixed'] },
   { b: 58, d: '14 Dec 2026', items: ["Changed: What's new is sorted by build"] },
   { b: 56, d: '14 Dec 2026', items: ['Changed: businesses unlock from level 10 to 20'] },
