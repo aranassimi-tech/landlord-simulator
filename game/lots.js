@@ -165,6 +165,27 @@
   // a won auction must be completed within 30 days
   const oldTick2 = L.tick;
   L.tick = function (S) { const r = oldTick2(S); const t = S.moveTarget; if (t && t.won && S.day > t.until && !S.over) { S.cash -= t.deposit; S.moveTarget = null; L.mail(S, { cat: 'bank', from: 'Auction house', subject: 'Auction purchase cancelled', body: `You didn't complete the purchase in time, so the auction house kept your ${L.fmt(S, t.deposit)} deposit.` }); } return r; };
+  // ---------- buy first, then sell: a listing you pick is reserved for 30 days while you sell your building ----------
+  L.RES_DAYS = 30;
+  L.reserve = function (S, li) {
+    if (S.moveTarget && S.moveTarget.won) return 'You already won an auction';
+    S.moveTarget = li; li.res = true; li.until = S.day + L.RES_DAYS; li.warned = false;
+    L.mail(S, { cat: 'bank', from: 'Estate agent', subject: `${L.BUILDINGS[li.type].name} reserved`, body: `The ${L.BUILDINGS[li.type].name.toLowerCase()} in the ${L.AREAS[li.area].name.toLowerCase()} is reserved for you for ${L.RES_DAYS} days. Sell your building in that time to complete the move.` });
+    return null;
+  };
+  L.unreserve = function (S) { const t = S.moveTarget; if (!t || t.won) return; t.res = false; t.until = null; S.moveTarget = null; };
+  const oldTick3 = L.tick;
+  L.tick = function (S) {
+    const r = oldTick3.apply(this, arguments); const t = S.moveTarget;
+    if (t && !t.won && t.res && t.until != null && !S.over) {
+      if (!t.warned && t.until - S.day <= 7) { t.warned = true; L.mail(S, { cat: 'bank', from: 'Estate agent', subject: 'Reservation ends soon', body: `Your reservation on the ${L.BUILDINGS[t.type].name.toLowerCase()} ends in ${Math.max(0, t.until - S.day)} days.` }); }
+      if (S.day > t.until) { S.moveTarget = null; S.listings = S.listings.filter(x => x !== t); L.mail(S, { cat: 'bank', from: 'Estate agent', subject: 'Reservation ended', body: `Your reservation ran out and the ${L.BUILDINGS[t.type].name.toLowerCase()} was sold to someone else.` }); (S.toasts = S.toasts || []).push('Reservation ended'); }
+    }
+    return r;
+  };
+  // a new batch of listings keeps the one you reserved or won
+  const oldML2 = L.makeListings;
+  L.makeListings = function (S) { const out = oldML2.apply(this, arguments); const t = S && S.moveTarget; if (t) { const keep = t.won ? (S.listings || []).find(x => x.won && x.type === t.type && x.area === t.area) : t; if (keep) out.unshift(keep); } return out; };
   L.giveUpWon = function (S) { const t = S.moveTarget; if (!t || !t.won) return; S.cash -= t.deposit; S.moveTarget = null; S.listings = S.listings.filter(x => !(x.won && x.type === t.type && x.area === t.area)); L.mail(S, { cat: 'bank', from: 'Auction house', subject: 'Auction purchase cancelled', body: `You backed out, so the auction house kept your ${L.fmt(S, t.deposit)} deposit.` }); };
   // foreclosures hide problems you only find after buying
   const oldBuy2 = L.buy;

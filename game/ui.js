@@ -908,7 +908,7 @@ function openSheet(kind, arg) {
       <div class="row" style="margin-top:12px"><button class="ghost" id="mvBack">${ic('back', 'in')} Back</button><button class="pri grow" id="mvGo" ${S.cash + price - tgt.price < 0 ? 'disabled' : ''}>${ic('truck', 'in')} Sell & move</button></div>`;
       mount(el, `${shHead('Moving day', 'Step 2 of 2', 'truck')}${body}`);
       el.querySelectorAll('[data-inv]').forEach(b => b.onclick = () => { const id = b.dataset.inv; mv.inv = inv.includes(id) ? inv.filter(x => x !== id) : inv.concat(id); const top = el.scrollTop; openSheet('market'); el.scrollTop = top; });
-      el.querySelector('#mvBack').onclick = () => { app.mv = null; openSheet('market'); };
+      el.querySelector('#mvBack').onclick = () => { app.mv = null; if (tgt && !tgt.res && !tgt.won) S.moveTarget = null; openSheet('market'); };
       el.querySelector('#mvGo').onclick = () => {
         S._buyer = mv.offer && S.sale ? (S.sale.offers.find(o => o.id === mv.offer) || {}).who : null;
         if (mv.offer && S.sale) S.sale.offers = S.sale.offers.filter(o => o.id !== mv.offer);
@@ -916,34 +916,35 @@ function openSheet(kind, arg) {
         snd && snd('coin'); toast(r.placed.length ? `${r.placed.length} household${r.placed.length > 1 ? 's' : ''} moved with you` : 'A fresh start!');
       };
     } else {
-    const cards = S.listings.map((x, i) => { const B = L.BUILDINGS[x.type]; const sel = tgt && tgt.type === x.type && tgt.area === x.area && (tgt.price === x.price || (x.won && tgt.won)); return `<button class="opt ${sel ? 'sel' : ''}" data-mk="${i}">${x.won && sel ? `<span class="badge won">${ic('check', 'in')} Won at auction · ${L.fmt(S, tgt.price)} · ${tgt.until - S.day} days to complete</span>` : x.foreclosure ? `<span class="badge fc">${ic('bank', 'in')} Bank auction · rundown</span>` : x.rare ? `<span class="badge">${ic('sparkle', 'in')} Rare find</span>` : ''}<canvas class="prev" data-mprev="${i}"></canvas><b class="px" style="font-size:18px">${B.name}</b> · ${L.AREAS[x.area].name}<br><span class="small">${B.mix.length} homes · ${L.fmt(S, listRent(x))}/mo if full · condition ${x.cond}%</span><br><b class="acc">${x.won && tgt && tgt.won ? L.fmt(S, tgt.price) : x.foreclosure ? 'Bids from ' + L.fmt(S, Math.round(x.price * .55 / 1000) * 1000) : L.fmt(S, x.price)}</b><br><span class="mute small">${esc(x.foreclosure ? 'Sold by the bank. Cheap, but in bad shape, and there may be problems nobody mentioned.' : B.note)}</span></button>`; }).join('');
-    const offers = S.sale ? S.sale.offers.map(o => `<div class="li"><span class="hi">${ic('tag')}</span><span class="grow"><b>${L.fmt(S, o.amt)}</b><br><span class="mute small">${esc(o.who)} · ${o.until - S.day} days left</span></span><button class="pri sm" data-off="${o.id}" ${tgt ? '' : 'disabled'}>Accept</button></div>`).join('') : '';
-    body = `<div class="kv">${`<div class="t"><i>${ic('chart')}</i><b>${L.fmt(S, sv)}</b><span>Est. sale value</span></div><div class="t"><i>${ic('bolt')}</i><b>${L.fmt(S, iv)}</b><span>Instant sale</span></div><div class="t"><i>${ic('star')}</i><b>Lv ${lvl}</b><span>Your level</span></div>`}</div>
-    
-    <div class="lbl">${ic('tag', 'in')} Sell ${esc(cur.name)}</div>
-    ${S.sale ? `<p class="small">Listed ${S.day - S.sale.start} days ago. ${S.sale.offers.length ? 'Pick a new building, then accept an offer.' : 'Waiting for offers…'}</p><div class="list">${offers}</div>${L.sk && L.sk(S, 'viewing') ? `<p><button class="pri" id="mkView" ${L.viewingReady(S) ? '' : 'disabled'}>${ic('people', 'in')} Private viewing${L.viewingReady(S) ? '' : ` · in ${S.viewCd - S.day} days`}</button></p>` : ''}<div class="row"><button class="ghost grow" id="mkUnlist">Take it off the market</button><button class="ghost grow" id="mkNow" ${tgt ? '' : 'disabled'}>Sell now · ${L.fmt(S, iv)}</button></div>`
-      : `<div class="row"><button class="pri grow" id="mkList">${ic('tag', 'in')} List for sale</button><button class="ghost grow" id="mkNow" ${tgt ? '' : 'disabled'}>${ic('bolt', 'in')} Sell now · ${L.fmt(S, iv)}</button></div>`}
-    <div class="lbl" style="margin-top:14px">${ic('home', 'in')} Pick your next building</div>
-    <div class="opts">${cards}</div>
-    ${all.length ? `<div class="lbl" style="margin-top:14px">${ic('key', 'in')} Unlocks</div><div class="list">${all.slice(0, 4).map(k => `<div class="li dim"><span class="hi">${ic('key')}</span><span class="grow"><b>${L.BUILDINGS[k].name}</b><br><span class="mute small">${L.BUILDINGS[k].mix.length} homes · ${esc(L.BUILDINGS[k].note)}</span></span><span class="badge">Lv ${L.BUILDINGS[k].unlock}</span></div>`).join('')}</div>` : ''}`;
-    mount(el, `${shHead('Market', '', 'truck')}${body}`);
-    el.querySelectorAll('[data-mprev]').forEach(c => drawPreview(c, S.country, S.listings[+c.dataset.mprev]));
-    el.querySelectorAll('[data-mk]').forEach(b => b.onclick = () => {
-      const x = S.listings[+b.dataset.mk]; const top = el.scrollTop; const re = () => { openSheet('market'); $('#sheet .sh-body, #sheet').scrollTop = top; };
-      if (x.won) return; const B2 = L.BUILDINGS[x.type];
-      const go = () => {
-        if (tgt === x) { S.moveTarget = null; return re(); }
-        if (x.foreclosure) return ask('Bank auction', `The bank is auctioning a rundown ${B2.name.toLowerCase()} (condition ${x.cond}%). Bidding starts at ${L.fmt(S, Math.round(x.price * .55 / 1000) * 1000)}. You can bid up to ${L.fmt(S, L.maxBid(S))} (your cash plus a quick sale of your building).`, ['Start the auction', 'Not now'], k => { closeModal(); if (!k) openAuction(x); }, { icon: 'bank', color: '#7a7aa0' });
-        ask(B2.name, `Asking price ${L.fmt(S, x.price)}. Buy it at that price, or take it to auction: bidding starts at ${L.fmt(S, Math.round(x.price * .7 / 1000) * 1000)}, but rivals may push it up — or snap it away from you.`, [`Buy at ${L.fmt(S, x.price)}`, 'Go to auction', 'Cancel'], k => { closeModal(); if (k === 0) { S.moveTarget = x; re(); } else if (k === 1) openAuction(x); }, { icon: 'home' });
-      };
-      if (tgt && tgt.won) return ask('Give up your auction win?', `You won ${L.BUILDINGS[tgt.type].name} at auction. Picking another building cancels that purchase and you lose the ${L.fmt(S, tgt.deposit)} deposit.`, ['Keep it', 'Give it up'], k => { closeModal(); if (k) { L.giveUpWon(S); re(); } });
-      go();
-    });
-    const start = (amt, offer) => { const ts2 = L.tenantsList(S); app.mv = { stage: 'who', amt, offer, inv: ts2.filter(p => p.happy >= 70 && (!L.householdOf || L.householdOf(S, p)[0] === p)).map(p => p.id) }; openSheet('market'); };
+    const isT = x => tgt && (x === tgt || (x.won && tgt.won && x.type === tgt.type && x.area === tgt.area));
+    const price = x => x.won && tgt && tgt.won ? tgt.price : x.price;
+    const row = (x, i) => { const B = L.BUILDINGS[x.type]; return `<button class="mkrow ${isT(x) ? 'sel' : ''}" data-mk="${i}"><canvas class="mkth" data-mprev="${i}"></canvas><span class="grow"><b>${esc(B.name)}</b><small>${esc(L.AREAS[x.area].name)}</small><span class="mkic">${ic('home', 'in')}${B.mix.length} ${ic('wrench', 'in')}${x.cond}%${x.foreclosure ? ` <i class="mkb fc">${ic('bank', 'in')}</i>` : x.rare ? ` <i class="mkb">${ic('sparkle', 'in')}</i>` : ''}</span></span><b class="mkp ${price(x) > S.cash + iv && !isT(x) ? 'no' : ''}">${x.foreclosure && !x.won ? ic('bank', 'in') + ' ' : ''}${L.fmt(S, price(x))}</b></button>`; };
+    const steps = `<div class="mksteps">${[['home', 'Pick'], ['tag', 'Sell'], ['truck', 'Move']].map(([i, t], k) => `<span class="${k === (tgt ? 1 : 0) ? 'on' : k < (tgt ? 1 : 0) ? 'done' : ''}">${ic(k < (tgt ? 1 : 0) ? 'check' : i, 'in')} ${t}</span>`).join('<i></i>')}</div>`;
+    const offers = S.sale ? S.sale.offers.map(o => `<div class="li"><span class="hi">${ic('tag')}</span><span class="grow"><b>${L.fmt(S, o.amt)}</b><br><span class="mute small">${esc(o.who)} · ${ic('clock', 'in')} ${o.until - S.day} d</span></span><button class="pri sm" data-off="${o.id}">${ic('check', 'in')}</button></div>`).join('') : '';
+    if (!tgt) {
+      body = `${steps}<div class="mklist">${S.listings.map(row).join('')}</div>
+      ${all.length ? `<div class="mklist">${all.slice(0, 4).map(k => `<button class="mkrow lockd" data-lkb="${k}"><span class="mkth lk">${ic('lock')}</span><span class="grow"><b>${esc(L.BUILDINGS[k].name)}</b><span class="mkic">${ic('home', 'in')}${L.BUILDINGS[k].mix.length}</span></span><b class="mkp">${ic('star', 'in')} ${L.BUILDINGS[k].unlock}</b></button>`).join('')}</div>` : ''}`;
+    } else {
+      const left = tgt.until != null ? Math.max(0, tgt.until - S.day) : null; const short = tgt.price - S.cash - (S.sale && S.sale.offers.length ? Math.max(...S.sale.offers.map(o => o.amt)) : sv);
+      body = `${steps}<div class="mklist">${(i => row(tgt, i))(Math.max(0, S.listings.findIndex(isT)))}</div>
+      <div class="mkres"><span>${ic('clock', 'in')} ${left != null ? left + ' d' : ''}${tgt.won ? ` · ${ic('coins', 'in')} ${L.fmt(S, tgt.deposit)}` : ''}</span><button class="ghost sm" id="mkCancel">${ic('x', 'in')}</button></div>
+      <div class="lbl">${ic('tag', 'in')} ${esc(cur.name)}</div>
+      <div class="kv">${tile('chart', L.fmt(S, sv), 'Est. value')}${tile('bolt', L.fmt(S, iv), 'Sell now')}</div>
+      ${S.sale ? `<div class="list">${offers || `<p class="empty-note">${ic('clock')}<br>…</p>`}</div>${L.sk && L.sk(S, 'viewing') ? `<button class="pri" id="mkView" style="width:100%" ${L.viewingReady(S) ? '' : 'disabled'}>${ic('people', 'in')} Private viewing${L.viewingReady(S) ? '' : ` · ${S.viewCd - S.day} d`}</button>` : ''}<div class="row" style="margin-top:8px"><button class="ghost grow" id="mkUnlist">${ic('x', 'in')} Unlist</button><button class="ghost grow" id="mkNow">${ic('bolt', 'in')} ${L.fmt(S, iv)}</button></div>`
+        : `<div class="row"><button class="pri grow" id="mkList">${ic('tag', 'in')} List for sale</button><button class="ghost grow" id="mkNow">${ic('bolt', 'in')} Sell now</button></div>`}
+      ${short > 0 ? `<button class="mkshort" id="mkLoan">${ic('bank', 'in')} ${L.fmt(S, short)} short</button>` : ''}`;
+    }
+    mount(el, `${shHead('Market', `${ic('coins', 'in')} ${L.fmt(S, S.cash + iv)}`, 'truck')}${body}`);
+    el.querySelectorAll('[data-mprev]').forEach(c => drawPreview(c, S.country, S.listings[+c.dataset.mprev] || tgt));
+    el.querySelectorAll('[data-lkb]').forEach(b => b.onclick = () => { const B2 = L.BUILDINGS[b.dataset.lkb]; trBubble(b, 'lk_bld', { icon: 'lock', n: `Level ${B2.unlock}`, d: B2.note }); });
+    el.querySelectorAll('[data-mk]').forEach(b => b.onclick = () => { const x = S.listings[+b.dataset.mk] || tgt; mkDetail(S, x); });
+    const start = (amt, offer) => mvStart(S, amt, offer);
     const now = el.querySelector('#mkNow'); if (now) now.onclick = () => start(iv);
     const ls = el.querySelector('#mkList'); if (ls) ls.onclick = () => { L.listForSale(S); openSheet('market'); };
     const pv = el.querySelector('#mkView'); if (pv) pv.onclick = () => { const o = L.privateViewing(S); if (o) toast(`${o.who} offers ${L.fmt(S, o.amt)}`); openSheet('market'); };
     const ul = el.querySelector('#mkUnlist'); if (ul) ul.onclick = () => { L.unlist(S); openSheet('market'); };
+    const ln = el.querySelector('#mkLoan'); if (ln) ln.onclick = () => openSheet('loan');
+    const cn = el.querySelector('#mkCancel'); if (cn) cn.onclick = () => { if (tgt.won) return ask('Give up your auction win?', `You lose the ${L.fmt(S, tgt.deposit)} deposit.`, ['Keep it', 'Give it up'], k => { closeModal(); if (k) { L.giveUpWon(S); openSheet('market'); } }); L.unreserve(S); openSheet('market'); };
     el.querySelectorAll('[data-off]').forEach(b => b.onclick = () => { const o = S.sale.offers.find(x => x.id === b.dataset.off); start(o.amt, o.id); });
     }
   } else if (kind === 'insp') {
@@ -1564,6 +1565,25 @@ function loanOffers(S) {
   });
   setTimeout(() => tour('loanoff'), 300);
 }
+// a listing's detail card: the big picture, the numbers and what you can do
+function mvStart(S, amt, offer) { const ts2 = L.tenantsList(S); app.mv = { stage: 'who', amt, offer, inv: ts2.filter(p => p.happy >= 70 && (!L.householdOf || L.householdOf(S, p)[0] === p)).map(p => p.id) }; openSheet('market'); }
+function mkDetail(S, x) {
+  const B = L.BUILDINGS[x.type]; const tgt = S.moveTarget; const mine = tgt && (x === tgt || (x.won && tgt.won));
+  const rent = B.mix.reduce((s, z) => s + Math.round(L.SIZES[z].rent * L.AREAS[x.area].mult * (B.rentMult || 1) / 10) * 10, 0);
+  const pr = mine && tgt.won ? tgt.price : x.price;
+  const acts = mine ? `<button class="ghost" id="mdX">Close</button>`
+    : x.foreclosure ? `<button class="pri" id="mdAuc">${ic('bank')} Bank auction · from ${L.fmt(S, Math.round(x.price * .55 / 1000) * 1000)}</button><button class="ghost" id="mdX">Close</button>`
+    : `<button class="pri" id="mdBuy" ${tgt || x.price > S.cash + L.instantValue(S) ? 'disabled' : ''}>${ic('truck')} Buy · sell yours now</button><button class="ghost" id="mdRes" ${tgt ? 'disabled' : ''}>${ic('clock')} Reserve 30 days</button><button class="ghost" id="mdAuc" ${tgt ? 'disabled' : ''}>${ic('people')} Auction · from ${L.fmt(S, Math.round(x.price * .7 / 1000) * 1000)}</button><button class="ghost" id="mdX">Close</button>`;
+  modal(`<canvas class="prev mdprev"></canvas><h2>${esc(B.name)}</h2><p class="mute small" style="margin-top:-6px">${esc(L.AREAS[x.area].name)}${x.foreclosure ? ` · ${ic('bank', 'in')} Bank sale` : x.rare ? ` · ${ic('sparkle', 'in')} Rare` : ''}</p>
+    <div class="kv">${tile('coins', L.fmt(S, pr), 'Price', L.fmt(S, pr).length > 9 ? 'tsm' : '')}${tile('home', B.mix.length, 'Homes')}${tile('chart', L.fmt(S, rent), 'Rent if full', L.fmt(S, rent).length > 9 ? 'tsm' : '')}${tile('wrench', x.cond + '%', 'Condition')}</div>${mine ? '' : (left => `<div class="mkafter ${left < 0 ? 'no' : ''}">${ic('coins', 'in')} ${L.fmt(S, S.cash)} + ${L.fmt(S, L.instantValue(S))} − ${L.fmt(S, pr)} = <b>${L.fmt(S, left)}</b></div>`)(S.cash + L.instantValue(S) - pr)}
+    <p class="small">${esc(B.note)}</p><div class="ch">${acts}</div>`, b => {
+    drawPreview(b.querySelector('.mdprev'), S.country, x);
+    b.querySelector('#mdX').onclick = () => { closeModal(); openSheet('market'); };
+    const r = b.querySelector('#mdRes'); if (r) r.onclick = () => { const e = L.reserve(S, x); closeModal(); if (e) toast(e); else { snd('coin'); setTimeout(() => tour('reserve'), 400); } openSheet('market'); };
+    const by = b.querySelector('#mdBuy'); if (by) by.onclick = () => { closeModal(); S.moveTarget = x; mvStart(S, L.instantValue(S)); };
+    const au = b.querySelector('#mdAuc'); if (au) au.onclick = () => { closeModal(); openAuction(x); };
+  });
+}
 function leaseSel(q) { const w = L.leaseWish(q); return `<select data-ls="${q.id}" aria-label="Lease length">${L.LEASES.map(m => `<option value="${m}" ${m === w ? 'selected' : ''}>${m}-month lease${m === w ? ' (their wish)' : ''}</option>`).join('')}</select>`; }
 function sg(v) { v = Math.round(v); return `<b class="${v > 0 ? 'good' : v < 0 ? 'bad' : ''}">${v > 0 ? '+' : ''}${v}</b>`; }
 
@@ -1752,6 +1772,7 @@ const TOURS = {
   biz_open: [['.bizopt', 'Businesses', 'Ground-floor apartments can become a business: a café, pub, bakery, arcade and many more.'], ['#aConv', 'A business space', 'Convert it first. Then rent it out to a business owner, or run a business yourself.']],
   biz: [['#sheet .who', 'The owner', 'Owners have moods and personalities, like tenants. Chat and gifts work on them too.'], ['.bizc', 'Business health', 'Good health means more customers and more money for you. When it drops, the owner asks for help.'], ['#sheet .pills', 'Rent', 'Fixed rent, your share of this month\'s sales and the opening hours.'], ['#sheet .btrs', 'Traits', 'Every business has its own strengths and weaknesses. Tap one to see what it does.'], ['#sheet .ups', 'Upgrades', 'Three for each business. The owner asks before adding one, and you can see it in the building.']],
   apt_tenant: [['#sheet .who', 'Tenant card', 'Who lives here, their rent and lease.'], ['.moodbars', 'Why they feel this way', 'Neighbours, the home itself, rent and how you treat them all add up to their happiness.'], ['.acts', 'Interact', 'Chat, give a gift, remind about rent or offer a discount. Each has a cool-down.'], ['.contract', 'The lease', 'Length, notice period and the house rules you agreed on.']],
+  reserve: [['.mkres', 'Reserved', 'The building is yours for 30 days. Sell your current building before time runs out.'], ['.mkrow.sel', 'Your pick', 'Tap it to see it again, or cancel with ×.']],
   loanoff: [['.lnoffs', 'Loan offers', 'The bank makes three offers. They change every 6 months.'], ['.lnhead', 'Bank trust', 'Pay on time to earn better rates. Missed payments cost trust.']],
   nego: [['.nreq', 'Their requests', 'Applicants may ask for changes to your terms. Accept or refuse each one.'], ['.nb.nn', 'Refusing', 'Refuse too much and they may walk away. Saying yes makes them happier.']],
   sign: [['#sLease', 'Lease length', 'The ♥ marks what they wished for. Matching their wish makes them happier.'], ['#sNotice', 'Notice period', 'Three months makes tenants feel secure — but your own notice also takes three months.'], ['.rule', 'House rules', 'Pick rules for this lease. Strict rules prevent trouble, but tenants who clash with them may break them.']],

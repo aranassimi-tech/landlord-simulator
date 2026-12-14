@@ -1,6 +1,9 @@
 // Landlord Simulator — what's new: shown when you tap the version text. Newest first; keep lines short.
 LL.CHANGES = [
   { d: '14 Dec 2026', items: [
+    ['truck', 'New market: compact list, tap a building for details'],
+    ['coins', 'See your budget: cash plus what your building sells for'],
+    ['key', 'Buy and sell yours in one go, or reserve for 30 days'],
     ['bank', 'New loan tab: pay back any amount with a slider'],
     ['star', 'Bank trust: pay on time for better loan offers'],
     ['cal', 'Three new loan offers every 6 months'],
