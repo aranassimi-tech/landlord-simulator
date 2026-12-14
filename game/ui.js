@@ -206,8 +206,29 @@ function showMenu() {
   $('#mHelp').onclick = () => helpModal();
   $('#mSet').onclick = () => modal(`<h2>Settings</h2>${settingsHtml(false)}<div class="ch"><button class="pri" id="mx">Done</button></div>`, b => { wireSettings(b, false); b.querySelector('#mx').onclick = closeModal; });
   if (!demo) demo = makeDemo();
-  // play-test builds ship a ready-made save; the button only shows when that file exists
-  fetch('v5test.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(T => { if (!T || !T.building || $('#mTest') || app.S) return; const x = document.createElement('button'); x.id = 'mTest'; x.innerHTML = `${ic('store')} Test save: businesses`; x.onclick = () => { T.savedAt = Date.now(); T.slot = 3; store.set('slot3', T); startGame(JSON.parse(JSON.stringify(T))); }; b.prepend(x); }).catch(() => { });
+  if (!settings().news5 && metas.some(m => m && (m.savedAt || 0) < NEWS5_AT)) newsV5();
+}
+// once, for players who already had a save from before the businesses update (saved before it launched)
+const NEWS5_AT = 1797258886000;
+function newsV5() {
+  const row = (icon, c, t) => `<div class="nrow"><span class="di" style="--bc:${c}">${ic(icon)}</span><b>${t}</b></div>`;
+  modal(`<div class="evh" style="--c:#ff7a59"><span class="evi">${ic('store')}</span></div><p class="small acc" style="margin:0">${ic('sparkle', 'in')} New update</p><h2>Businesses are here!</h2>
+    <canvas id="nShop" width="120" height="64"></canvas>
+    <div class="nlist">${row('store', '#ff7a59', `${L.bizKeys().length} businesses, from level ${L.bizLevel()}`)}${row('key', '#29adff', 'Rent it out or run it yourself')}${row('book', '#2fcf8f', 'Menu, star reviews and fame')}${row('bell', '#ffb020', 'Rush hour')}${row('wrench', '#7a5af0', 'Upgrades you can see')}</div>
+    <div class="ch"><button class="pri" id="mx">Let's go!</button></div>`, b => {
+    const c = b.querySelector('#nShop'); try { drawNewsShop(c); } catch (e) { c.remove(); }
+    b.querySelector('#mx').onclick = () => { setSetting('news5', true); closeModal(); };
+  });
+}
+// a little pixel café for the announcement
+function drawNewsShop(c) {
+  const x = c.getContext('2d'); x.imageSmoothingEnabled = false; const P = (col, a, b2, w, h) => { x.fillStyle = col; x.fillRect(a, b2, w, h); };
+  P('#c8c0d8', 0, 0, 120, 64); P('#a8a0b8', 0, 56, 120, 8); P('#3a3448', 14, 22, 92, 34); P('#bfe4ff', 16, 24, 60, 30); P('#5a3a2a', 82, 30, 18, 26); P('#ffe8a0', 85, 33, 12, 10);
+  for (let k = 0; k < 16; k++) P(k % 2 ? '#ffffff' : '#ff7a59', 10 + k * 6.25, 14, 7, 8);
+  P('#fff4dc', 36, 2, 48, 10); P('#2a2040', 36, 2, 48, 1); P('#2a2040', 36, 11, 48, 1);
+  x.fillStyle = '#2a2040'; x.font = 'bold 8px monospace'; x.textAlign = 'center'; x.fillText('OPEN', 60, 10);
+  P('#ffffff', 22, 44, 12, 2); P('#c8c0d0', 27, 46, 2, 8); P('#4c8cff', 18, 34, 20, 3); P('#c8c0d0', 27, 37, 2, 7);
+  P('#ffd040', 50, 38, 6, 8); P('#e8b090', 51, 32, 4, 5); P('#2a2040', 50, 46, 2, 8); P('#2a2040', 54, 46, 2, 8);
 }
 function slotPicker(mode, cb) {
   const metas = [1, 2, 3].map(slotMeta);
@@ -393,6 +414,7 @@ function drawPreview(c, country, x) {
   const lay = A.layout(S); c.width = lay.W; c.height = lay.H; A.drawBuilding(c.getContext('2d'), S, 0, 12, -1, {});
 }
 function finishWizard() {
+  setSetting('news5', true);
   const S = W.S; S.guide = W.guide ? 1 : 0;
   L.buy(S, S.listings[W.listing]); S.livesIn = W.home;
   if (W.prov && L.PROV_KEYS) { S.pc = {}; L.PROV_KEYS.filter(k => k !== 'pests').forEach(k => { const t = W.prov[k]; const y = W.provLen[k]; if (t < 0) { S.pc[k] = L.noneContract(S); return; } const o = L.offers(S, k)[t]; S.pc[k] = { t, price: Math.round(o.price * L.LEN_DISC[y] * 100) / 100, start: S.day, end: S.day + y * 365, len: y }; }); }

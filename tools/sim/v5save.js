@@ -1,6 +1,6 @@
 // Writes game/v5test.json: a level-8 city-centre block, full of tenants, with a bakery already open and an empty
-// ground-floor apartment ready to become a business. The title screen shows a "Test save" button when this file exists.
-// Don't ship it to main.
+// ground-floor apartment ready to become a business. (The title-screen "Test save" button was removed at launch;
+// load the file by hand if you need it.)
 ['data','logic','events','social','rules','upgrades','households','seasons','loans','stories','achievements','progression','lots','v3x','v4','biz','bizown','bizplay'].forEach(f=>require(require('path').join(__dirname,'../../game/',f+'.js'))); const L=LL; const R=Math.random;
 const fs=require('fs'); const path=require('path');
 const S=L.newGame({slot:3,country:'usa',name:'Alex',avatar:L.randomAvatar(34),traits:['handy','charming'],customs:[]});

@@ -567,7 +567,7 @@ The 16-type pool from the Building pool section, unlocked by level. Early unlock
 
 ## Roadmap
 
-The game is built in layers, and each version is playable on its own. **Where we are (13 Dec 2026):** V1–V4 are done, tested and live. V5 (businesses) is being built as an expansion outside main; weather and disasters come after it, and everything else is in Later ideas.
+The game is built in layers, and each version is playable on its own. **Where we are (14 Dec 2026):** V1–V5 are done, tested and live. V5 (businesses) launched on 14 Dec 2026. Weather and disasters come next, and everything else is in Later ideas.
 
 **V1 – one building** · *done 12 Dec 2026*
 
@@ -616,9 +616,9 @@ Built:
 
 - *Pets and sound (13 Dec 2026):* the stray cat sits on the roof while its event is open, and the adopted cat roams the yard by day like the dog and sleeps on the roof at night. Louder sound through one mixer with a limiter, a Sound section in Settings (volume, effects volume, music volume, on/off switches), music on by default, and sound plays on iPhone even with the silent switch on
 
-**V5 – businesses** · *in progress, built as an expansion outside main*
+**V5 – businesses** · *done 14 Dec 2026, live*
 
-V5 is built on the work branch and play-tested through a private Claude preview. It is merged to main only when the owner is happy with it. Weather and disasters moved to their own expansion after V5 (13 Dec 2026).
+V5 was built on a work branch and play-tested through a private Claude preview, then merged to main on 14 Dec 2026. Returning players (anyone with a save from before) see a one-time "Businesses are here!" window on the title screen; new players are marked as having seen it when they start their first game. Weather and disasters moved to their own expansion after V5 (13 Dec 2026).
 
 - *Rented businesses (built 13 Dec 2026):*
   - Unlocks at level 5 (bar at level 7). An empty ground-floor apartment can be converted: about $9,600–15,600 and 14 days, depending on size. A closed business can be refitted as another type (half price, 7 days) or turned back into a home ($6,000, 10 days).
@@ -647,7 +647,7 @@ V5 is built on the work branch and play-tested through a private Claude preview.
   - Your landlord traits matter (for example charming sells more, handy fixes the shop cheaper).
   - Tenants are customers: happy tenants spend more, and tenant discounts are a new way to make them happy.
   - You can sell your business, either to a new owner who then rents the space, or as a going concern.
-- Play-testing: the preview's title screen has a "Test save: businesses" button (a level-10 city-centre block with a bakery open and an empty ground-floor apartment). It comes from `game/v5test.json`, written by `tools/sim/v5save.js`. Remove that file before V5 goes to main.
+- Play-testing: during development the preview had a "Test save: businesses" button fed by `game/v5test.json` (written by `tools/sim/v5save.js`). The button and the file were removed at launch.
 
 **Later ideas**
 
