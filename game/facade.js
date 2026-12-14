@@ -4,7 +4,7 @@
   // per type: material, roof and details
   const LOOK = {
     small: { mat: 'plaster', roof: 'gable', shutters: true },
-    fixer: { mat: 'plaster', roof: 'gable', worn: true },
+    fixer: { mat: 'plaster', roof: 'gable' },
     town: { mat: 'brick', roof: 'cornice', stoop: true },
     block: { mat: 'concrete', roof: 'flat', antenna: true, ribbon: true },
     duplex: { mat: 'siding', roof: 'gable', shutters: true },
@@ -39,7 +39,24 @@
     else if (m === 'panel') { ctx.fillStyle = N(shade(c, .86)); for (let xx = x0 + 3; xx < x0 + w; xx += 5) ctx.fillRect(xx, y0, 1, h); }
     else if (m === 'concrete') { const cc = mixc(c, '#b8b4c0', .55); ctx.fillStyle = N(shade(cc, .88)); for (let yy = y0; yy < y0 + h; yy += CH / 2) ctx.fillRect(x0, Math.round(yy), w, 1); for (let xx = x0 + 24; xx < x0 + w; xx += 48) ctx.fillRect(xx, y0, 1, h); }
     else { ctx.fillStyle = N(shade(c, 1.06)); for (let yy = y0 + 1; yy < y0 + h; yy += 3) for (let xx = x0 + 1; xx < x0 + w; xx += 3) if (hash(xx, yy) < .18) ctx.fillRect(xx, yy, 1, 1); }
-    if (look(S).worn) { ctx.fillStyle = N(shade(c, .7)); for (let k = 0; k < w * h / 900; k++) { const xx = x0 + Math.floor(hash(k, 7) * w), yy = y0 + Math.floor(hash(k, 9) * h); ctx.fillRect(xx, yy, 1, 4); ctx.fillRect(xx + 1, yy + 3, 1, 3); } }
+    wearFx(ctx, S, N, c, x0, y0, w, h);
+  }
+  // ---------- wear: a building in bad shape looks it. Follows the average condition; a repaint wipes the walls for a while ----------
+  A.condAvg = S => { const us = S.building.units; return us.length ? us.reduce((s, u) => s + (u.cond || 0), 0) / us.length : 100; };
+  A.wear = S => { const raw = Math.max(0, Math.min(1, (78 - A.condAvg(S)) / 48)); const pd = S.building.painted; const fresh = pd == null ? 1 : Math.max(0, Math.min(1, (S.day - pd) / 540)); return Math.round(raw * fresh * 4); };
+  const rh = (k, s) => { let h = Math.imul(k + 1, 0x9E3779B1) ^ Math.imul(s + 7, 0x85EBCA77); h ^= h >>> 15; h = Math.imul(h, 0x2C1B3C6D); h ^= h >>> 12; h = Math.imul(h, 0x297A2D39); h ^= h >>> 15; return (h >>> 0) / 4294967296; };
+  function wearFx(ctx, S, N, c, x0, y0, w, h) {
+    const wl = A.wear(S); if (!wl) return;
+    const n = w * h / 900 * wl;
+    ctx.fillStyle = N(shade(c, .78)); // grime patches
+    for (let k = 0; k < n * .6; k++) { const xx = x0 + Math.floor(rh(k, 3) * (w - 8)), yy = y0 + Math.floor(rh(k, 5) * (h - 6)); ctx.fillRect(xx, yy, 3 + Math.floor(rh(k, 4) * 5), 2 + Math.floor(rh(k, 6) * 3)); }
+    ctx.fillStyle = N(shade(c, .62)); // cracks
+    for (let k = 0; k < n; k++) { const xx = x0 + Math.floor(rh(k, 7) * w), yy = y0 + Math.floor(rh(k, 9) * (h - 8)); ctx.fillRect(xx, yy, 1, 4); ctx.fillRect(xx + 1, yy + 3, 1, 3); if (wl >= 2) ctx.fillRect(xx + 2, yy + 6, 1, 2); }
+    if (wl >= 2) { ctx.fillStyle = N(shade(c, .7), .9); for (let k = 0; k < w / 40 * wl; k++) { const xx = x0 + Math.floor(rh(k, 11) * w), yy = y0 + Math.floor(rh(k, 13) * h * .8); ctx.fillRect(xx, yy, 1, 6 + Math.floor(rh(k, 12) * 10)); } } // drip streaks
+    if (wl >= 3) { for (let k = 0; k < n * .25; k++) { const xx = x0 + Math.floor(rh(k, 15) * (w - 12)), yy = y0 + Math.floor(rh(k, 17) * (h - 8)), pw = 5 + Math.floor(rh(k, 16) * 7); ctx.fillStyle = N('#c8b8a0'); ctx.fillRect(xx, yy, pw, 4); ctx.fillRect(xx + 1, yy + 4, pw - 3, 2); ctx.fillStyle = N('#a89880'); ctx.fillRect(xx, yy + 1, 1, 3); } } // peeling plaster
+    if (wl >= 4) { for (let k = 0; k < Math.max(3, w / 50); k++) { const xx = x0 + 6 + Math.floor(rh(k, 19) * (w - 30)), yy = y0 + 6 + Math.floor(rh(k, 21) * (h - 24)); plank(ctx, N, xx, yy, 18, 0); plank(ctx, N, xx + 2, yy + 5, 16, 1); } } // boarded patches
+  }
+  function plank(ctx, N, x, y, len, tilt) { for (let q = 0; q < len; q++) { const yy = y + (tilt ? Math.floor(q / 6) : 0); ctx.fillStyle = N('#a87a4a'); ctx.fillRect(x + q, yy, 1, 3); ctx.fillStyle = N('#7a5432'); ctx.fillRect(x + q, yy + 3, 1, 1); } ctx.fillStyle = N('#4a4a58'); ctx.fillRect(x + 1, y + 1, 1, 1); ctx.fillRect(x + len - 2, y + 1 + (tilt ? Math.floor((len - 2) / 6) : 0), 1, 1);
   }
   function mixc(a, b, t) { const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16); const r = (pa >> 16) * (1 - t) + (pb >> 16) * t, g = ((pa >> 8) & 255) * (1 - t) + ((pb >> 8) & 255) * t, bl = (pa & 255) * (1 - t) + (pb & 255) * t; return '#' + ((1 << 24) + (Math.round(r) << 16) + (Math.round(g) << 8) + Math.round(bl)).toString(16).slice(1); }
   A.matFx = function (ctx, S, lay, style, N, sw, bx, by, bw, bh) { if (!LOOK[S.building.type]) return false; material(ctx, S, style, N, sw, bx, by, bw, bh); return true; };
@@ -308,7 +325,13 @@
           if (!on && day && u.tenant && (i + k) % 2) { ctx.fillStyle = N(L.OUTFIT[(i * 5 + 2) % 12]); ctx.fillRect(wx, y, 3, wh); } // curtain
         }
       }
-      if (l.worn && !u.tenant && (i % 3 === 1)) { ctx.fillStyle = N('#a87a4a'); ctx.fillRect(r.x + Math.round(r.w / 2) - 7, y + 3, 14, 2); ctx.fillRect(r.x + Math.round(r.w / 2) - 7, y + 9, 14, 2); }
+      if (u.cond < 50 && !l.ribbon && !l.industrial) { // run-down flats: dirty, cracked or boarded windows
+        const n = Math.max(1, Math.round(r.w / 32)), step = r.w / n;
+        for (let k = 0; k < n; k++) { const wx = Math.round(r.x + step * k + step / 2 - 5); if (!lay.stair && (r.f === 0 || r.x + r.w >= bx + bw - 4) && wx + 12 > r.x + r.w - 20) continue;
+          if (u.cond < 28 && !occ) { plank(ctx, N, wx - 3, y + 2, 16, 0); plank(ctx, N, wx - 3, y + 9, 16, 1); }
+          else if (u.cond < 38 && (i + k) % 2 === 0) { ctx.fillStyle = 'rgba(255,255,255,.75)'; for (let q = 0; q < 6; q++) ctx.fillRect(wx + 1 + q, y + 2 + q * 2, 1, 2); }
+          else { ctx.fillStyle = 'rgba(90,80,60,.25)'; ctx.fillRect(wx, y + wh - 6, 10, 6); } }
+      } else if (u.cond < 50) { ctx.fillStyle = 'rgba(90,80,60,.25)'; ctx.fillRect(r.x + 4, y + wh - 6, r.w - 8, 6); }
       // empty & advertised flats get a little sign
       if (!occ && u.notice) { ctx.fillStyle = N('#ffffff'); ctx.fillRect(r.x + 4, r.y + r.h - 12, 14, 8); ctx.fillStyle = N('#ff5a6e'); ctx.fillRect(r.x + 6, r.y + r.h - 10, 10, 1); ctx.fillRect(r.x + 6, r.y + r.h - 8, 7, 1); }
       if (sel === i) { ctx.strokeStyle = '#ffb040'; ctx.lineWidth = 2; ctx.strokeRect(r.x + 1, r.y + 1, r.w - 2, r.h - 2); }

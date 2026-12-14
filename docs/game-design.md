@@ -201,9 +201,12 @@ Each tenant has a happiness score fed by four things:
 
 Each apartment has a suggested market rent, and you can set it higher or lower. Wages are hidden from the player: choosing tenants is a vibe check based on their letter and look, and the rules below run in the background. Each person's rent budget is about 35% of their wage. They only apply if the rent is at most 10% over their budget. Inside the budget they are relaxed; in the stretch zone they are stressed and pay late more often.
 
+*Rent curve (14 Dec 2026):* there is no minimum or maximum rent any more. Market rent is neutral. Cheaper rent gives a mood bonus that grows exponentially (90% +2, 80% +4, 70% +6, 50% +16, max +25). From 105% of market the penalty grows exponentially (110% −1, 120% −6, 130% −12, 140% −24, 150% −42, max −60); thrifty tenants feel it 30% more, and rent over their budget adds −6. The rent stepper shows the mood effect as a chip, which turns red with a warning from 115%; tap it for a bubble.
+
 ### Leases and late rent
 
 - **Lease length** is chosen when the contract is signed.
+- **Negotiation (14 Dec 2026):** after you set the terms, the applicant may come back with up to 3 requests: a looser house rule they clash with ("Could I bring my dog?", which also reveals the trait), a stricter rule they'd like, lower rent (5–10%, more likely when the rent is high or they are thrifty), their preferred lease length, or a different notice period. You accept or refuse each one. Each yes is +2 mood; refusals cost mood and may make them walk away (about 12% per refused point, at most 70%; easygoing tenants half as likely).
 - **Rent changes** only when a lease is renewed.
 - **Late rent:** you choose a friendly reminder, a firm warning, or letting it slide this time. Repeated late rent is a valid reason for eviction.
 
@@ -615,6 +618,9 @@ Built:
 - *Optional services (13 Dec 2026):* electricity and water are required; stairwell cleaning, insurance and the repair company can be set to None at setup or when a contract ends (sign up again any time). No cleaning: the stairwell gets dirtier day by day (mood drops, neat tenants mind most, faster wear, mice), or clean it yourself for free but tired. No insurance: every repair bill in full (the cheap insurer now pays 10%). No repair company: a handyman per job, pricier, slower and more often botched
 
 - *Pets and sound (13 Dec 2026):* the stray cat sits on the roof while its event is open, and the adopted cat roams the yard by day like the dog and sleeps on the roof at night. Louder sound through one mixer with a limiter, a Sound section in Settings (volume, effects volume, music volume, on/off switches), music on by default, and sound plays on iPhone even with the silent switch on
+
+- *Worn facades (14 Dec 2026):* every building shows its shape on the outside, following the average apartment condition: grime and cracks below 78%, streaks, peeling plaster and finally boarded patches. Flats below 50% get dirty windows, below 38% cracked glass, and empty flats below 28% are boarded up. A repaint (also in the same colour while worn) clears the walls; the wear returns over about 18 months if the condition stays low. The fixer-upper no longer looks worn for good.
+- *Lease negotiation and rent curve (14 Dec 2026):* see Rent and affordability and Leases.
 
 **V5 – businesses** · *done 14 Dec 2026, live*
 

@@ -242,4 +242,55 @@
     if (S.rulLater && S.rulLater.length) S.rulLater = S.rulLater.filter(x => { if (x.day > S.day) return true; if (LATER[x.kind]) LATER[x.kind](S, x); return false; });
     rollBreaks(S); outages(S); waterOut(S); contracts(S); freeParties(S); dirtDay(S); return r;
   };
+
+  // ---------- lease negotiation: after you set the terms, the applicant may come back with 0-3 requests ----------
+  const ASK_LOOSE = {
+    pets: { to: () => 'allowed', q: p => has(p, 'dog') ? 'Could I bring my dog?' : has(p, 'cat') ? 'Could I bring my cat?' : 'Could pets be allowed?', t: p => has(p, 'dog') ? 'dog' : has(p, 'cat') ? 'cat' : null },
+    smoking: { to: v => v === 'no' ? 'outside' : 'allowed', q: (p, v) => v === 'no' ? 'Could I smoke outside, at least?' : 'Could I smoke on my balcony?', t: () => 'smoker' },
+    parties: { to: () => 'ask', q: () => 'Could I have a party now and then, if I ask first?', t: p => has(p, 'party') ? 'party' : 'social' },
+    quiet: { to: () => 'none', q: p => has(p, 'night_owl') ? 'I\'m up late. Could we skip the quiet hours?' : 'I play music sometimes. Could we skip the quiet hours?', t: p => has(p, 'night_owl') ? 'night_owl' : has(p, 'loud_music') ? 'loud_music' : 'party' }
+  };
+  const ASK_STRICT = {
+    pets: { to: 'no', q: p => has(p, 'allergic') ? 'I\'m allergic. Could the lease say no pets?' : 'Could the lease say no pets?', t: p => has(p, 'allergic') ? 'allergic' : null },
+    smoking: { to: 'no', q: () => 'Could the building be smoke-free?', t: p => has(p, 'allergic') ? 'allergic' : null },
+    quiet: { to: '22', q: () => 'I sleep early. Could there be quiet hours after 22:00?', t: p => has(p, 'early_bird') ? 'early_bird' : has(p, 'quiet') ? 'quiet' : null }
+  };
+  L.leaseRequests = function (S, ui, p, st) {
+    const u = S.building.units[ui]; const out = [];
+    Object.keys(L.RULES).forEach(r => {
+      const d = L.RULES[r], v = st.clauses[r];
+      if ((d.strict[v] || 0) > 0 && d.clash.some(t => has(p, t)) && R() < .75) { const a = ASK_LOOSE[r]; out.push({ k: 'rule', r, to: a.to(v), q: a.q(p, v), t: a.t(p), w: 2 }); }
+      else if (ASK_STRICT[r] && !(d.strict[v] || 0) && d.fans.some(t => has(p, t)) && R() < .4) { const a = ASK_STRICT[r]; out.push({ k: 'rule', r, to: a.to, q: a.q(p), t: a.t(p), w: 1 }); }
+    });
+    const rent = u.setRent, ratio = rent / Math.max(1, u.rent);
+    let ch = ratio > 1.05 ? .35 + (ratio - 1.05) * 2.5 : .1; if (has(p, 'pinch')) ch += .3; if (rent > L.budget(p) * .9) ch += .2; if (has(p, 'easygoing')) ch -= .1;
+    if (R() < ch) { const pct = ratio > 1.2 || has(p, 'pinch') ? .1 : .05; const to = Math.max(10, Math.round(rent * (1 - pct) / 10) * 10); out.push({ k: 'rent', to, q: ratio > 1.15 ? 'That\'s a lot for this place. Could you go a little lower?' : 'Is there any room on the rent?', t: has(p, 'pinch') ? 'pinch' : null, w: 1.5 + (ratio > 1.15 ? 1 : 0) }); }
+    const wish = L.leaseWish(p);
+    if (st.lease !== wish && R() < .7) out.push({ k: 'lease', to: wish, q: wish < st.lease ? `Could we make it ${wish} months? I\'m not sure I\'ll stay that long.` : `Could we make it ${wish} months? I\'d like to settle in.`, w: 1.5 });
+    if (st.lease >= 12 && st.notice === 1 && (p.age >= 55 || has(p, 'homebody')) && R() < .35) out.push({ k: 'notice', to: 3, q: 'Could we have three months\' notice? I\'d feel safer.', t: has(p, 'homebody') ? 'homebody' : null, w: 1 });
+    else if (st.notice === 3 && (p.job === 'student' || (L.JOBS[p.job] || {}).unstable) && R() < .4) out.push({ k: 'notice', to: 1, q: 'Could it be one month\'s notice? My plans change a lot.', w: 1 });
+    return out.sort((a, b) => b.w - a.w + (R() - .5)).slice(0, 3);
+  };
+  // the applicant's reaction to your answers: accepted requests please them, refused ones may make them walk away
+  L.leaseAnswer = function (S, ui, p, st, reqs, acc) {
+    let refused = 0, ok = 0; const terms = { lease: st.lease, notice: st.notice, clauses: Object.assign({}, st.clauses) };
+    reqs.forEach((q, k) => {
+      if (q.t && L.reveal) L.reveal(S, p, q.t, 'asked about the lease');
+      if (acc[k]) { ok++; if (q.k === 'rule') terms.clauses[q.r] = q.to; else if (q.k === 'rent') terms.rent = q.to; else if (q.k === 'lease') terms.lease = q.to; else if (q.k === 'notice') terms.notice = q.to; }
+      else refused += q.w;
+    });
+    if (terms.lease < 12) terms.notice = 1;
+    let walk = Math.min(.7, refused * .12); if (has(p, 'easygoing')) walk *= .5; if (has(p, 'pinch') && reqs.some((q, k) => q.k === 'rent' && !acc[k])) walk += .1; if (!refused) walk = 0;
+    terms.mood = ok * 2 - Math.round(refused * 2.5);
+    return { walk: R() < walk, terms };
+  };
+  const oldAcc = L.acceptApplicant;
+  L.acceptApplicant = function (S, ui, pid, lease, terms) {
+    const r = oldAcc.apply(this, arguments); const u = S.building.units[ui]; const p = L.person(S, pid);
+    if (terms && terms.rent) { u.tenantRent = terms.rent; }
+    if (terms && terms.mood && p) { p.landMood0 = (p.landMood0 || 0) + terms.mood; p.landMood = (p.landMood || 0) + terms.mood; }
+    if (p && u.tenant === pid) p.happy = L.calcHappy(S, ui);
+    return r;
+  };
+  L.walkAway = function (S, ui, pid) { const p = L.person(S, pid); L.rejectApplicant(S, ui, pid, true); if (p) { p.mem.offended = false; L.note(S, `${p.first} ${p.last} turned down the lease for apartment ${ui + 1}.`, 'bad'); } };
 })();

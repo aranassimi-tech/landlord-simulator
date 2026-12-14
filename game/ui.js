@@ -964,7 +964,7 @@ function openSheet(kind, arg) {
     el.querySelectorAll('[data-bup]').forEach(b => b.onclick = () => askUpgrade(S, b.dataset.bup, null, () => openSheet('upgrades')));
     el.querySelectorAll('[data-oup]').forEach(b => b.onclick = () => askOutdoor(S, b.dataset.oup));
     el.querySelectorAll('[data-floor]').forEach(b => b.onclick = () => askFloor(S));
-    el.querySelectorAll('[data-paint]').forEach(b => b.onclick = () => { const v = b.dataset.paint; const key = /^\d$/.test(v) ? +v : v; if (!L.paintUnlocked(S, key)) return toast('Locked — earn the achievement first'); if (String(S.building.paint || 0) === String(key)) return; ask('Repaint the facade?', `Costs ${L.fmt(S, L.paintCost)}. Everyone likes a fresh look.`, ['Paint it', 'Cancel'], c => { closeModal(); if (c === 0) { const e = L.paintBuilding(S, key); if (e) toast(e); else snd('coin'); } openSheet('upgrades'); }); });
+    el.querySelectorAll('[data-paint]').forEach(b => b.onclick = () => { const v = b.dataset.paint; const key = /^\d$/.test(v) ? +v : v; if (!L.paintUnlocked(S, key)) return toast('Locked — earn the achievement first'); if (String(S.building.paint || 0) === String(key) && !(A.wear && A.wear(S))) return; ask('Repaint the facade?', `Costs ${L.fmt(S, L.paintCost)}. Everyone likes a fresh look.`, ['Paint it', 'Cancel'], c => { closeModal(); if (c === 0) { const e = L.paintBuilding(S, key); if (e) toast(e); else snd('coin'); } openSheet('upgrades'); }); });
     el.querySelectorAll('[data-a]').forEach(b => b.onclick = () => openApt(+b.dataset.a));
   } else if (kind === 'cond') {
     const rows = S.building.units.map((u, i) => ({ u, i })).filter(x => !x.u.biz && !x.u.bizConv).sort((a, z) => a.u.cond - z.u.cond);
@@ -1140,7 +1140,7 @@ function aptSheet(i) {
     const known = p.traits.filter(t => p.known.includes(t));
     const likes = new Set(), dislikes = new Set();
     known.forEach(t => { L.TRAITS[t].likes.forEach(x => likes.add(plural(x, 1))); L.TRAITS[t].dislikes.forEach(x => dislikes.add(plural(x, 0))); });
-    const bars = [['people', 'Neighbours', parts.neighbours, 25], ['home', 'Home', parts.condition, 20], ['coins', 'Rent', parts.rent, 12], ['key', 'You', Math.round(parts.landlord), 20]]; if (parts.social) bars.splice(1, 0, ['heart', 'Friends', parts.social, 8]);
+    const bars = [['people', 'Neighbours', parts.neighbours, 25], ['home', 'Home', parts.condition, 20], ['coins', 'Rent', parts.rent, 25], ['key', 'You', Math.round(parts.landlord), 20]]; if (parts.social) bars.splice(1, 0, ['heart', 'Friends', parts.social, 8]);
     h = shHead('Apartment ' + (i + 1), sub) + `<div class="who">${pt(p.avatar, 4)}<div class="grow"><b class="px big">${esc(p.first)} ${esc(p.last)}</b><br><span class="mute">${p.age} · ${esc(L.JOBS[p.job].name)}</span>${p.leaving ? `<br><span class="bad small">Moving out ${L.dateStr(p.leaving.day)}</span>` : ''}</div><div class="mood">${face(p.happy, 40)}<b style="color:${moodCol(p.happy)}">${p.happy}</b></div></div>
     <div class="pills"><span title="Rent">${ic('coins')} ${L.fmt(S, u.tenantRent)}</span><span title="Lease ends">${ic('cal')} ${p.leaving ? '—' : L.dateStr(p.leaseEnd > S.day + 5000 ? S.day : p.leaseEnd)}</span></div>
     ${occ.length > 1 ? `<div class="lbl">${ic('home', 'in')} Household · rent split ${occ.length} ways</div><div class="nbs">${occ.map(q => `<button class="nbb ${q.id === p.id ? 'me' : ''}" data-hh="${q.id}">${pt(q.avatar, 3)}<span>${esc(q.first)}</span><small>${S.couples && S.couples[L.relKey(occ[0].id, q.id === occ[0].id ? occ[1].id : q.id)] != null ? ic('heart', 'in') + ' Couple' : 'Roommate'}</small></button>`).join('')}</div>` : ''}
@@ -1165,7 +1165,7 @@ function aptSheet(i) {
     h = shHead('Apartment ' + (i + 1), sub + ' · empty');
     h += u.notice
       ? `<div class="pills"><span title="Rent, locked while advertised">${ic('coins')} ${L.fmt(S, u.setRent)} ${ic('key', 'in')}</span></div>`
-      : `<div class="lbl">${ic('coins', 'in')} Rent <span class="small">· market ${L.fmt(S, u.rent)}</span></div><div class="stepper"><button id="rDn" aria-label="Lower rent">${ic('minus')}</button><b class="px">${L.fmt(S, u.setRent)}</b><button id="rUp" aria-label="Raise rent">${ic('plus')}</button></div>`;
+      : `<div class="lbl">${ic('coins', 'in')} Rent <span class="small">· market ${L.fmt(S, u.rent)}</span></div><div class="stepper"><button id="rDn" aria-label="Lower rent">${ic('minus')}</button><b class="px">${L.fmt(S, u.setRent)}${rentChip(S, i, u.setRent)}</b><button id="rUp" aria-label="Raise rent">${ic('plus')}</button></div>`;
     const uw = L.unitWork ? L.unitWork(S, i) : null;
     if (cleaning) h += `<p class="note">${ic('clock', 'in')} Cleaning until ${L.dateStr(u.cleanUntil)}</p>`;
     else if (uw && L.UNIT_UP[uw.k].empty) h += `<p class="note">${ic('wrench', 'in')} ${L.UNIT_UP[uw.k].name} being built until ${L.dateStr(uw.until)}. You can advertise when it's done.</p>`;
@@ -1202,7 +1202,8 @@ function aptSheet(i) {
   el.querySelectorAll('[data-nb]').forEach(b => b.onclick = () => openApt(+b.dataset.nb));
   el.querySelectorAll('[data-op]').forEach(b => b.onclick = () => { app.openApp = app.openApp === b.dataset.op ? null : b.dataset.op; again(); });
   el.querySelectorAll('[data-fix]').forEach(b => b.onclick = () => { const k = +b.dataset.fix; const opts = L.repairOptions(S, i, k); ask(L.PROBLEMS[u.problems[k].type].name, 'How do you want to handle it?', opts.map(o => o.label).concat('Cancel'), c => { if (c < opts.length) { const r = L.repair(S, i, k, opts[c].id); result(r); } else closeModal(); again(); }); });
-  if (q('#rDn')) { q('#rDn').onclick = () => { u.setRent = Math.max(Math.round(u.rent * .6 / 10) * 10, Math.round(u.setRent * .95 / 10) * 10); again(); }; q('#rUp').onclick = () => { u.setRent = Math.min(Math.round(u.rent * 1.5 / 10) * 10, Math.round(u.setRent * 1.05 / 10) * 10); again(); }; }
+  if (q('#rDn')) { q('#rDn').onclick = () => { u.setRent = Math.max(10, Math.round(u.setRent * .95 / 10) * 10); again(); }; q('#rUp').onclick = () => { u.setRent = Math.max(u.setRent + 10, Math.round(u.setRent * 1.05 / 10) * 10); again(); }; }
+  bindRentChip(el, S);
   el.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { app.adPick = b.dataset.n + ':' + i; again(); });
   if (q('#adSend')) q('#adSend').onclick = () => { const tier = app.adPick.split(':')[0]; app.adPick = null; L.postNotice(S, i, tier); hint('notice', 'Advert posted', 'Letters arrive over the next few days. Close this panel so time can run — they land in your mailbox at the top.'); pump(); again(); };
   el.querySelectorAll('[data-acc]').forEach(b => b.onclick = () => signLease(S, i, L.person(S, b.dataset.acc), () => { app.openApp = null; toast('New tenant moving in!'); again(); pump(); }));
@@ -1498,10 +1499,32 @@ function signLease(S, ui, q, done) {
       b.querySelectorAll('#sNotice [data-v]').forEach(x => x.onclick = () => { st.notice = +x.dataset.v; draw(); });
       b.querySelectorAll('[data-cl] [data-v]').forEach(x => x.onclick = () => { st.clauses[x.parentElement.dataset.cl] = x.dataset.v; const top = $('#mbox').scrollTop; draw(); $('#mbox').scrollTop = top; });
       b.querySelector('#sNo').onclick = closeModal;
-      b.querySelector('#sSign').onclick = () => { S.lastClauses = Object.assign({}, st.clauses); S.contract = Object.assign(L.contract(S), { notice: st.notice }); L.acceptApplicant(S, ui, q.id, st.lease, { notice: st.notice, clauses: st.clauses }); snd('coin'); closeModal(); done && done(); };
+      b.querySelector('#sSign').onclick = () => { S.lastClauses = Object.assign({}, st.clauses); S.contract = Object.assign(L.contract(S), { notice: st.notice }); const reqs = L.leaseRequests ? L.leaseRequests(S, ui, q, st) : []; if (!reqs.length) { L.acceptApplicant(S, ui, q.id, st.lease, { notice: st.notice, clauses: st.clauses }); snd('coin'); closeModal(); done && done(); return; } negoFlow(S, ui, q, st, reqs, done); };
     });
   };
   draw(); setTimeout(() => tour('sign'), 300);
+}
+// rent mood chip: how the price feels to a tenant (market rent is neutral; a warning from 115%)
+function rentChip(S, i, rent) { const v = L.rentMood(S, i, rent, null); const hi = rent / Math.max(1, S.building.units[i].rent) >= L.rentWarn; if (!v && !hi) return ''; return `<small class="rmood ${hi ? 'hi' : v > 0 ? 'lo' : 'mid'}" data-rm="${v}" data-rh="${hi ? 1 : 0}">${ic(hi ? 'bolt' : v > 0 ? 'heart' : 'coins', 'in')} ${v > 0 ? '+' : ''}${v}</small>`; }
+function bindRentChip(el, S) { el.querySelectorAll('[data-rm]').forEach(x => x.onclick = e => { e.stopPropagation(); const v = +x.dataset.rm, hi = x.dataset.rh === '1'; trBubble(x, 'rentmood', { icon: hi ? 'bolt' : v > 0 ? 'heart' : 'coins', n: hi ? 'High rent' : v > 0 ? 'Cheap rent' : 'Pricey rent', d: hi ? `Tenant mood ${v}. Above market rent, unhappiness grows fast.` : v > 0 ? `Tenant mood +${v}. Below market rent, the bonus grows the cheaper it gets.` : `Tenant mood ${v}.` }); }); }
+// the applicant's requests after you set the terms: accept or refuse each, then send your answer
+function negoFlow(S, ui, q, st, reqs, done) {
+  const u = S.building.units[ui]; const acc = reqs.map(() => null);
+  const what = r => r.k === 'rule' ? `${ic(L.RULES[r.r].icon, 'in')} ${esc(L.RULES[r.r].opts.find(o => o[0] === r.to)[1])}` : r.k === 'rent' ? `${ic('coins', 'in')} ${L.fmt(S, r.to)} <s>${L.fmt(S, u.setRent)}</s>` : r.k === 'lease' ? `${ic('cal', 'in')} ${r.to} mo` : `${ic('mail', 'in')} ${r.to === 3 ? '3 months' : '1 month'}`;
+  const draw = () => modal(`<div class="who">${pt(q.avatar, 4)}<div><b class="px big">${esc(q.first)} ${esc(q.last)}</b><br><span class="mute">${ic('q', 'in')} ${reqs.length}</span></div></div>
+    <div class="nego">${reqs.map((r, k) => `<div class="nreq ${acc[k] === true ? 'yes' : acc[k] === false ? 'no' : ''}"><p>“${esc(r.q)}”</p><div class="nrow2"><span class="nwhat">${what(r)}</span><button class="nb ny" data-na="${k}:1" aria-label="Accept">${ic('check')}</button><button class="nb nn" data-na="${k}:0" aria-label="Refuse">${ic('x')}</button></div></div>`).join('')}</div>
+    <div class="ch"><button class="pri" id="nSend" ${acc.includes(null) ? 'disabled' : ''}>${ic('mail')} Answer</button><button class="ghost" id="nBack">Back</button></div>`, b => {
+    b.querySelectorAll('[data-na]').forEach(x => x.onclick = () => { const [k, v] = x.dataset.na.split(':'); acc[+k] = v === '1'; const top = $('#mbox').scrollTop; draw(); $('#mbox').scrollTop = top; });
+    b.querySelector('#nBack').onclick = () => { closeModal(); signLease(S, ui, q, done); };
+    b.querySelector('#nSend').onclick = () => {
+      const res = L.leaseAnswer(S, ui, q, st, reqs, acc);
+      if (res.walk) { L.walkAway(S, ui, q.id); snd('bad'); modal(`<div class="who">${pt(q.avatar, 4)}<div><b class="px big">${esc(q.first)}</b><br><span class="bad">${ic('door', 'in')} Walked away</span></div></div><p class="big">“Sorry, I don't think this place is for me.”</p><div class="ch"><button class="pri" id="nOk">OK</button></div>`, bx => bx.querySelector('#nOk').onclick = () => { closeModal(); app.openApp = null; if ((app.sheetKey || '').startsWith('apt')) aptSheet(ui); else if ((app.sheetKey || '').startsWith('mail')) openSheet('mail'); }); return; }
+      S.lastClauses = Object.assign({}, res.terms.clauses);
+      L.acceptApplicant(S, ui, q.id, res.terms.lease, res.terms); snd('coin');
+      modal(`<div class="who">${pt(q.avatar, 4)}<div><b class="px big">${esc(q.first)}</b><br><span class="good">${ic('check', 'in')} Deal!</span></div></div><div class="kv">${tile('cal', res.terms.lease + ' mo', 'Lease')}${tile('coins', L.fmt(S, u.tenantRent), 'Rent')}${tile('heart', (res.terms.mood > 0 ? '+' : '') + res.terms.mood, 'Mood')}</div><div class="ch"><button class="pri" id="nOk">OK</button></div>`, bx => bx.querySelector('#nOk').onclick = () => { closeModal(); done && done(); });
+    };
+  });
+  draw(); setTimeout(() => tour('nego'), 300);
 }
 function leaseSel(q) { const w = L.leaseWish(q); return `<select data-ls="${q.id}" aria-label="Lease length">${L.LEASES.map(m => `<option value="${m}" ${m === w ? 'selected' : ''}>${m}-month lease${m === w ? ' (their wish)' : ''}</option>`).join('')}</select>`; }
 function sg(v) { v = Math.round(v); return `<b class="${v > 0 ? 'good' : v < 0 ? 'bad' : ''}">${v > 0 ? '+' : ''}${v}</b>`; }
@@ -1691,6 +1714,7 @@ const TOURS = {
   biz_open: [['.bizopt', 'Businesses', 'Ground-floor apartments can become a business: a café, pub, bakery, arcade and many more.'], ['#aConv', 'A business space', 'Convert it first. Then rent it out to a business owner, or run a business yourself.']],
   biz: [['#sheet .who', 'The owner', 'Owners have moods and personalities, like tenants. Chat and gifts work on them too.'], ['.bizc', 'Business health', 'Good health means more customers and more money for you. When it drops, the owner asks for help.'], ['#sheet .pills', 'Rent', 'Fixed rent, your share of this month\'s sales and the opening hours.'], ['#sheet .btrs', 'Traits', 'Every business has its own strengths and weaknesses. Tap one to see what it does.'], ['#sheet .ups', 'Upgrades', 'Three for each business. The owner asks before adding one, and you can see it in the building.']],
   apt_tenant: [['#sheet .who', 'Tenant card', 'Who lives here, their rent and lease.'], ['.moodbars', 'Why they feel this way', 'Neighbours, the home itself, rent and how you treat them all add up to their happiness.'], ['.acts', 'Interact', 'Chat, give a gift, remind about rent or offer a discount. Each has a cool-down.'], ['.contract', 'The lease', 'Length, notice period and the house rules you agreed on.']],
+  nego: [['.nreq', 'Their requests', 'Applicants may ask for changes to your terms. Accept or refuse each one.'], ['.nb.nn', 'Refusing', 'Refuse too much and they may walk away. Saying yes makes them happier.']],
   sign: [['#sLease', 'Lease length', 'The ♥ marks what they wished for. Matching their wish makes them happier.'], ['#sNotice', 'Notice period', 'Three months makes tenants feel secure — but your own notice also takes three months.'], ['.rule', 'House rules', 'Pick rules for this lease. Strict rules prevent trouble, but tenants who clash with them may break them.']],
   dream: [['.dreamc', 'Dreams', 'Every tenant has a life goal. It unfolds as three stories months apart, and your answers move the bar up or down. Tap it to see your choices so far.'], ['.dreamc', 'A dream come true', 'Help it all the way and they celebrate, leave a 5-star review and stay at least a year.']],
   dream_ev: [['#mbox .ch', 'A dream story', 'This is part of a tenant\'s dream. Your choice moves it forward or back — follow it on their tenant card.']],

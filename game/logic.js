@@ -230,7 +230,7 @@
     for (const n of L.neighbours(S, ui)) { const o = occTraits(S, n); if (o) nb += L.affinity(S, p.traits, o.traits, p.id, o.id === 'landlord' ? null : o.id); }
     parts.neighbours = clamp(nb, -30, 25);
     parts.condition = (L.hasBalcony(S, ui) ? 3 + (p.traits.includes('smoker') || p.traits.includes('green') ? 3 : 0) : 0) + Math.round((u.cond - 60) / 4) - u.problems.reduce((s, pr) => s + Math.min(15, (S.day - pr.day + 1) * L.PROBLEMS[pr.type].mood * .6), 0);
-    parts.rent = u.tenantRent > L.budget(p) ? -12 : u.tenantRent < L.budget(p) * .6 ? 6 : 0;
+    parts.rent = L.rentMood(S, ui, u.tenantRent, p);
     let land = (p.landMood || 0) + (L.hasLT(S, 'easygoing') ? 4 : 0) - (L.hasLT(S, 'strict') ? 4 : 0);
     parts.landlord = clamp(land, -25, 20);
     let base = 60;
@@ -240,6 +240,16 @@
     parts.base = base;
     return parts;
   };
+  // rent vs market rent: cheaper gives a growing bonus, above ~105% the penalty grows fast. Over the tenant's budget adds a little stress.
+  L.rentMood = function (S, ui, rent, p) {
+    const u = S.building.units[ui]; const r = rent / Math.max(1, u.rent);
+    let v = r <= 1 ? Math.min(25, 4 * (Math.exp(3.2 * (1 - r)) - 1)) : r > 1.05 ? -Math.min(60, 5 * (Math.exp(5 * (r - 1.05)) - 1)) : 0;
+    if (p && v < 0 && p.traits.includes('pinch')) v *= 1.3;
+    if (p && rent > L.budget(p)) v -= 6;
+    if (p && !p.rc2 && p.status === 'tenant') v = Math.max(v, -12); // leases signed before the rent curve keep the old cap
+    return Math.round(v);
+  };
+  L.rentWarn = 1.15;
   L.calcHappy = function (S, ui) {
     const pr = L.happyParts(S, ui); if (!pr) return 0;
     return clamp(Math.round(pr.base + pr.neighbours + pr.condition + pr.rent + pr.landlord), 0, 100);
@@ -300,7 +310,7 @@
     const u = S.building.units[ui]; const p = L.person(S, pidv);
     u.notice.apps.forEach(a => { L.dropAppMail(S, ui, a.id); if (a.id !== pidv) { const o = L.person(S, a.id); if (o) o.mem.rejected = true, o.mem.offended = true; } });
     u.notice = null; u.tenant = p.id; u.tenantRent = u.setRent;
-    const wish = L.leaseWish(p); p.landMood0 = lease === wish ? 4 : -Math.abs(LL.LEASES.indexOf(lease) - LL.LEASES.indexOf(wish)) * 5; p.status = 'tenant'; p.unit = ui; p.lease = lease; p.notice = L.noticeFor ? L.noticeFor(S, lease, terms && terms.notice) : 30; if (terms && terms.clauses) p.clauses = Object.assign({}, terms.clauses); p.leaseStart = S.day; p.owed = 0; p.slid = 0; p.discount = null; if (!p.decor && L.makeDecor) p.decor = L.makeDecor(p); p.leaseEnd = S.day + lease * 30; p.moveIn = S.day; p.revealIn = S.day + 60; p.landMood = p.landMood0; p.lowDays = 0; p.late = 0; p.leaving = null;
+    const wish = L.leaseWish(p); p.landMood0 = lease === wish ? 4 : -Math.abs(LL.LEASES.indexOf(lease) - LL.LEASES.indexOf(wish)) * 5; p.status = 'tenant'; p.rc2 = true; p.unit = ui; p.lease = lease; p.notice = L.noticeFor ? L.noticeFor(S, lease, terms && terms.notice) : 30; if (terms && terms.clauses) p.clauses = Object.assign({}, terms.clauses); p.leaseStart = S.day; p.owed = 0; p.slid = 0; p.discount = null; if (!p.decor && L.makeDecor) p.decor = L.makeDecor(p); p.leaseEnd = S.day + lease * 30; p.moveIn = S.day; p.revealIn = S.day + 60; p.landMood = p.landMood0; p.lowDays = 0; p.late = 0; p.leaving = null;
     p.hist.push({ d: S.day, t: 'Moved in' }); S.stats.housed++;
     L.note(S, `${p.first} ${p.last} moved into apartment ${ui + 1}.`, 'good'); L.react(S, p.id, 1);
     S.ledger.highlights.push(`${p.first} moved in`);

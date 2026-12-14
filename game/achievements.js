@@ -83,5 +83,5 @@
     const after = (S.building.works || []).length; if (after < before) st(S).upgradesDone = (st(S).upgradesDone || 0) + (before - after);
     checkAch(S); checkChal(S); return r;
   };
-  L.paintBuilding = function (S, idx) { if (S.cash < L.paintCost) return 'Not enough savings'; S.cash -= L.paintCost; S.ledger.other += L.paintCost; S.building.paint = idx; L.tenantsList(S).forEach(p => { p.landMood = (p.landMood || 0) + 1; }); return null; };
+  L.paintBuilding = function (S, idx) { if (S.cash < L.paintCost) return 'Not enough savings'; S.cash -= L.paintCost; S.ledger.other += L.paintCost; S.building.paint = idx; S.building.painted = S.day; L.tenantsList(S).forEach(p => { p.landMood = (p.landMood || 0) + 1; }); return null; };
 })();

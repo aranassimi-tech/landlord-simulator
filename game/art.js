@@ -196,7 +196,7 @@
     ctx.fillStyle = N(SEA === 'winter' ? '#f0f4ff' : SEA === 'autumn' ? '#a8b050' : '#58c070'); ctx.fillRect(0, gy, W, 3);
     ctx.fillStyle = N('#c8c0d0'); ctx.fillRect(0, gy + 3, W, 8); ctx.fillStyle = N('#a8a0b8'); for (let x = 0; x < W; x += 10) ctx.fillRect(x, gy + 3, 1, 8);
     ctx.fillStyle = N('#585068'); ctx.fillRect(0, gy + 11, W, lay.ground - 11); ctx.fillStyle = N('#f0e8c0'); for (let x = 4; x < W; x += 18) ctx.fillRect(x, gy + 19, 9, 1);
-    const shKey = [SEA, S.country, S.building.paint || 0, S.building.type, S.building.name, A.facadeOn && A.facadeOn(S) ? 1 : 0, night ? 1 : 0, W, H, S.building.plants ? 1 : 0, Object.keys(S.building.up || {}).join(''), (L.balconyList ? L.balconyList(S) : (L.BUILDINGS[S.building.type].balconies || [])).map(i => { const u = S.building.units[i]; const q = L.tenantOf(S, u); return (u.problems.some(x => x.type === 'balcony' && !x.fix) ? 'b' : '') + (q && q.traits.includes('green') ? 'g' : ''); }).join(',')].join('|');
+    const shKey = [SEA, S.country, S.building.paint || 0, A.wear ? A.wear(S) : 0, S.building.type, S.building.name, A.facadeOn && A.facadeOn(S) ? 1 : 0, night ? 1 : 0, W, H, S.building.plants ? 1 : 0, Object.keys(S.building.up || {}).join(''), (L.balconyList ? L.balconyList(S) : (L.BUILDINGS[S.building.type].balconies || [])).map(i => { const u = S.building.units[i]; const q = L.tenantOf(S, u); return (u.problems.some(x => x.type === 'balcony' && !x.fix) ? 'b' : '') + (q && q.traits.includes('green') ? 'g' : ''); }).join(',')].join('|');
     let sh = SHC.get(shKey);
     if (!sh) {
       sh = document.createElement('canvas'); sh.width = W; sh.height = H;
