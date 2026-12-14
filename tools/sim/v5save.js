@@ -5,7 +5,7 @@
 const fs=require('fs'); const path=require('path');
 const S=L.newGame({slot:3,country:'usa',name:'Alex',avatar:L.randomAvatar(34),traits:['handy','charming'],customs:[]});
 L.takeLoan(S,2); const price=Math.round(L.BUILDINGS.block.price*L.AREAS.centre.mult*1.02/1000)*1000; L.buy(S,{type:'block',area:'centre',cond:82,price});
-S.cash=Math.max(S.cash,60000); const P=L.prog(S); P.lvl=8; P.pts=3; P.total=1400;
+S.cash=Math.max(S.cash,60000); const P=L.prog(S); P.lvl=20; P.pts=3; P.total=1400;
 const answer=()=>{ let g=0; while(S.events.length && g++<30){ const e=S.events.shift(); try{ if(L.eventStale(S,e)) continue; const pv=L.choicePreview(S,e); L.resolveEvent(S,e,0); }catch(x){} } S.waiting=[]; };
 for(let d=0; d<130; d++){
   S.building.units.forEach((u,i)=>{ if(u.biz||u.bizConv||(i===2&&d>=40)||(i===0&&d>=100)) return; if(!u.tenant&&!u.notice&&u.cleanUntil<=S.day&&S.livesIn!==i) L.postNotice(S,i,'standard'); if(u.notice&&!u.notice.arrivals.length&&u.notice.apps.length){ const a=u.notice.apps[0]; L.acceptApplicant(S,i,a.id,12,{}); } u.problems.forEach((p,pi)=>{ if(!p.fix) try{ L.repair(S,i,pi,'fast'); }catch(x){} }); });

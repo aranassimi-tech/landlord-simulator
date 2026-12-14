@@ -5,7 +5,7 @@ const C={}; let errs=0; const per={};
 const types=Object.keys(L.BIZ); const areas=['centre','suburbs','outskirts'];
 for(let run=0;run<48;run++){ try{
  const area=areas[Math.floor(run/16)%3]; const staff=run%3!==0;
- const S=L.newGame({slot:1,country:run%2?'sweden':'usa',name:'P',avatar:L.randomAvatar(30),traits:['handy','charming']}); S.cash=3e6; L.buy(S,{type:['block','town'][run%2],area,cond:75,price:1}); L.prog(S).lvl=12;
+ const S=L.newGame({slot:1,country:run%2?'sweden':'usa',name:'P',avatar:L.randomAvatar(30),traits:['handy','charming']}); S.cash=3e6; L.buy(S,{type:['block','town'][run%2],area,cond:75,price:1}); L.prog(S).lvl=20;
  const g=L.geom(S); const gi=g.cells.filter(c=>c.f===0).map(c=>c.i)[0];
  L.startConvert(S,gi); for(let d=0;d<20;d++){ L.tick(S); S.events=[]; }
  const u=S.building.units[gi]; const ks=Object.keys(L.BIZD); const v=ks[run%ks.length]; const e=L.ownStart(S,gi,{v,name:'Test '+run}); const t=v; if(e){ console.log('start failed',e); errs++; continue; }

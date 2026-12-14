@@ -4,7 +4,7 @@ const C={}; let errs=0; const per={}; const st={closed:0,opened:0,helps:0,months
 const types=Object.keys(L.BIZD); const areas=['centre','suburbs','outskirts'];
 for(let run=0;run<48;run++){ try{
  const t=types[run%16], area=areas[Math.floor(run/16)%3];
- const S=L.newGame({slot:1,country:run%2?'sweden':'usa',name:'P',avatar:L.randomAvatar(30),traits:['handy','charming']}); S.cash=3e6; L.buy(S,{type:['block','town'][run%2],area,cond:75,price:1}); L.prog(S).lvl=12;
+ const S=L.newGame({slot:1,country:run%2?'sweden':'usa',name:'P',avatar:L.randomAvatar(30),traits:['handy','charming']}); S.cash=3e6; L.buy(S,{type:['block','town'][run%2],area,cond:75,price:1}); L.prog(S).lvl=20;
  const g=L.geom(S); const gi=g.cells.filter(c=>c.f===0).map(c=>c.i)[0];
  const e0=L.startConvert(S,gi); if(e0){ console.log('convert failed',e0); errs++; continue; }
  const key=t+'/'+area; const P=per[key]=per[key]||{inc:0,months:0,h:0,hn:0,closed:0,mood:0,mn:0,apt:0};

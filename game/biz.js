@@ -71,22 +71,22 @@
     summer: { n: 'Summer business', icon: 'sun', d: 'Booms in summer, slow in winter', season: { summer: 12, spring: 4, winter: -12 } }
   };
   L.BIZD = {
-    cafe: { f: 'cafe', n: 'Café', icon: 'cup', col: '#e8893a', lv: 5, open: [7, 17], tr: ['crowds', 'early', 'steady'], ups: ['terrace', 'espresso', 'sign'] },
-    corner: { f: 'shop', n: 'Corner shop', icon: 'bag', col: '#2bb673', lv: 5, open: [8, 22], area: { centre: 4, suburbs: 8, outskirts: 6 }, tr: ['handy', 'steady'], ups: ['fridge', 'bay', 'sign'] },
-    barber: { f: 'studio', n: 'Barber', icon: 'scissors', col: '#4c8cff', lv: 5, open: [9, 18], fixed: 1, sales: 2.5, tr: ['margin', 'steady'], ups: ['chair2', 'pole', 'aircon'] },
-    laundromat: { f: 'studio', n: 'Laundromat', icon: 'washer', col: '#29adff', lv: 5, open: [7, 22], fixed: .9, sales: 2.6, area: { centre: 4, suburbs: 8, outskirts: 6 }, tr: ['handy', 'steady', 'gear'], ups: ['machines', 'coffee', 'sign'] },
-    bakery: { f: 'cafe', n: 'Bakery', icon: 'bread', col: '#d0903a', lv: 6, open: [6, 15], area: { centre: 8, suburbs: 8, outskirts: 0 }, tr: ['aroma', 'early', 'steady'], ups: ['oven', 'terrace', 'sign'] },
-    pizzeria: { f: 'cafe', n: 'Pizzeria', icon: 'pizza', col: '#e5484d', lv: 6, open: [11, 23], fixed: .9, sales: 8, area: { centre: 10, suburbs: 8, outskirts: 0 }, tr: ['smell', 'late', 'crowds'], ups: ['woodoven', 'terrace', 'scooter'] },
-    florist: { f: 'shop', n: 'Florist', icon: 'flower', col: '#ff5aa8', lv: 6, open: [9, 18], fixed: .85, sales: 5, area: { centre: 8, suburbs: 6, outskirts: 0 }, tr: ['green', 'stock'], ups: ['display', 'coolroom', 'sign'] },
-    bookshop: { f: 'shop', n: 'Bookshop', icon: 'book', col: '#8a5a3a', lv: 6, open: [10, 19], fixed: .85, sales: 4, area: { centre: 8, suburbs: 4, outskirts: -2 }, tr: ['quiet', 'steady'], ups: ['reading', 'coffee', 'sign'] },
-    pub: { f: 'bar', n: 'Pub', icon: 'beer', col: '#b8742a', lv: 7, open: [16, 25], area: { centre: 12, suburbs: 4, outskirts: -4 }, tr: ['loud', 'late', 'crowds'], ups: ['garden', 'tv', 'soundproof'] },
-    icecream: { f: 'cafe', n: 'Ice-cream parlour', icon: 'icecream', col: '#ff9ab8', lv: 7, open: [11, 21], fixed: .75, sales: 6.5, area: { centre: 10, suburbs: 6, outskirts: 0 }, tr: ['summer', 'kids', 'swingy'], ups: ['freezer', 'terrace', 'cone'] },
-    petshop: { f: 'shop', n: 'Pet shop', icon: 'paw', col: '#2fcf8f', lv: 7, open: [10, 19], fixed: .9, sales: 5.4, area: { centre: 2, suburbs: 10, outskirts: 4 }, tr: ['pets', 'stock'], ups: ['tank', 'grooming', 'bay'] },
-    gym: { f: 'studio', n: 'Gym', icon: 'dumbbell', col: '#3a4a7a', lv: 8, open: [6, 22], fixed: 1.05, sales: 3, tr: ['young', 'loud', 'gear'], ups: ['machines', 'soundproof', 'aircon'] },
-    sushi: { f: 'cafe', n: 'Sushi bar', icon: 'fish', col: '#2a2040', lv: 8, open: [11, 22], fixed: .95, sales: 9, area: { centre: 14, suburbs: 2, outskirts: -8 }, tr: ['stock', 'crowds', 'swingy'], ups: ['tank', 'neon', 'aircon'] },
-    tattoo: { f: 'studio', n: 'Tattoo parlour', icon: 'pen', col: '#5a2a4a', lv: 9, open: [12, 21], fixed: 1.05, sales: 3.2, area: { centre: 12, suburbs: 0, outskirts: -6 }, tr: ['young', 'margin', 'swingy'], ups: ['chair2', 'neon', 'aircon'] },
-    winebar: { f: 'bar', n: 'Wine bar', icon: 'glass', col: '#8a1c3a', lv: 9, open: [17, 24], fixed: 1.05, area: { centre: 16, suburbs: -2, outskirts: -12 }, tr: ['late', 'margin', 'quiet'], ups: ['winewall', 'terrace', 'soundproof'] },
-    arcade: { f: 'studio', n: 'Arcade', icon: 'game', col: '#7a5af0', lv: 10, open: [12, 23], fixed: .95, sales: 3.6, area: { centre: 10, suburbs: 4, outskirts: -4 }, tr: ['kids', 'loud', 'late'], ups: ['machines', 'neon', 'soundproof'] }
+    cafe: { f: 'cafe', n: 'Café', icon: 'cup', col: '#e8893a', lv: 10, open: [7, 17], tr: ['crowds', 'early', 'steady'], ups: ['terrace', 'espresso', 'sign'] },
+    corner: { f: 'shop', n: 'Corner shop', icon: 'bag', col: '#2bb673', lv: 10, open: [8, 22], area: { centre: 4, suburbs: 8, outskirts: 6 }, tr: ['handy', 'steady'], ups: ['fridge', 'bay', 'sign'] },
+    barber: { f: 'studio', n: 'Barber', icon: 'scissors', col: '#4c8cff', lv: 11, open: [9, 18], fixed: 1, sales: 2.5, tr: ['margin', 'steady'], ups: ['chair2', 'pole', 'aircon'] },
+    laundromat: { f: 'studio', n: 'Laundromat', icon: 'washer', col: '#29adff', lv: 11, open: [7, 22], fixed: .9, sales: 2.6, area: { centre: 4, suburbs: 8, outskirts: 6 }, tr: ['handy', 'steady', 'gear'], ups: ['machines', 'coffee', 'sign'] },
+    bakery: { f: 'cafe', n: 'Bakery', icon: 'bread', col: '#d0903a', lv: 12, open: [6, 15], area: { centre: 8, suburbs: 8, outskirts: 0 }, tr: ['aroma', 'early', 'steady'], ups: ['oven', 'terrace', 'sign'] },
+    pizzeria: { f: 'cafe', n: 'Pizzeria', icon: 'pizza', col: '#e5484d', lv: 12, open: [11, 23], fixed: .9, sales: 8, area: { centre: 10, suburbs: 8, outskirts: 0 }, tr: ['smell', 'late', 'crowds'], ups: ['woodoven', 'terrace', 'scooter'] },
+    florist: { f: 'shop', n: 'Florist', icon: 'flower', col: '#ff5aa8', lv: 13, open: [9, 18], fixed: .85, sales: 5, area: { centre: 8, suburbs: 6, outskirts: 0 }, tr: ['green', 'stock'], ups: ['display', 'coolroom', 'sign'] },
+    bookshop: { f: 'shop', n: 'Bookshop', icon: 'book', col: '#8a5a3a', lv: 13, open: [10, 19], fixed: .85, sales: 4, area: { centre: 8, suburbs: 4, outskirts: -2 }, tr: ['quiet', 'steady'], ups: ['reading', 'coffee', 'sign'] },
+    pub: { f: 'bar', n: 'Pub', icon: 'beer', col: '#b8742a', lv: 14, open: [16, 25], area: { centre: 12, suburbs: 4, outskirts: -4 }, tr: ['loud', 'late', 'crowds'], ups: ['garden', 'tv', 'soundproof'] },
+    icecream: { f: 'cafe', n: 'Ice-cream parlour', icon: 'icecream', col: '#ff9ab8', lv: 15, open: [11, 21], fixed: .75, sales: 6.5, area: { centre: 10, suburbs: 6, outskirts: 0 }, tr: ['summer', 'kids', 'swingy'], ups: ['freezer', 'terrace', 'cone'] },
+    petshop: { f: 'shop', n: 'Pet shop', icon: 'paw', col: '#2fcf8f', lv: 15, open: [10, 19], fixed: .9, sales: 5.4, area: { centre: 2, suburbs: 10, outskirts: 4 }, tr: ['pets', 'stock'], ups: ['tank', 'grooming', 'bay'] },
+    gym: { f: 'studio', n: 'Gym', icon: 'dumbbell', col: '#3a4a7a', lv: 16, open: [6, 22], fixed: 1.05, sales: 3, tr: ['young', 'loud', 'gear'], ups: ['machines', 'soundproof', 'aircon'] },
+    sushi: { f: 'cafe', n: 'Sushi bar', icon: 'fish', col: '#2a2040', lv: 17, open: [11, 22], fixed: .95, sales: 9, area: { centre: 14, suburbs: 2, outskirts: -8 }, tr: ['stock', 'crowds', 'swingy'], ups: ['tank', 'neon', 'aircon'] },
+    tattoo: { f: 'studio', n: 'Tattoo parlour', icon: 'pen', col: '#5a2a4a', lv: 18, open: [12, 21], fixed: 1.05, sales: 3.2, area: { centre: 12, suburbs: 0, outskirts: -6 }, tr: ['young', 'margin', 'swingy'], ups: ['chair2', 'neon', 'aircon'] },
+    winebar: { f: 'bar', n: 'Wine bar', icon: 'glass', col: '#8a1c3a', lv: 19, open: [17, 24], fixed: 1.05, area: { centre: 16, suburbs: -2, outskirts: -12 }, tr: ['late', 'margin', 'quiet'], ups: ['winewall', 'terrace', 'soundproof'] },
+    arcade: { f: 'studio', n: 'Arcade', icon: 'game', col: '#7a5af0', lv: 20, open: [12, 23], fixed: .95, sales: 3.6, area: { centre: 10, suburbs: 4, outskirts: -4 }, tr: ['kids', 'loud', 'late'], ups: ['machines', 'neon', 'soundproof'] }
   };
   // older saves used other names
   L.BIZ_OLD = { bar: 'winebar', shop: 'corner', kiosk: 'corner', salon: 'barber', office: 'tattoo' };
