@@ -3,7 +3,7 @@
   const L = LL; const R = Math.random;
   const has = (p, t) => p && p.traits.includes(t);
   const SENS = ['quiet', 'night_shift', 'early_bird', 'homebody', 'complainer'];
-  const SIZE = { s: 1, b1: 1.3, b2: 1.6, room: .8, loft: 1.8 };
+  const SIZE = { s: 1, b1: 1.3, b2: 1.6, b3: 1.9, b4: 2.2, room: .8, loft: 1.8 };
 
   // rent: market rent bump in % after the work is done. empty: the apartment must be empty during the work.
   L.UNIT_UP = {
@@ -135,10 +135,11 @@
   function upValue(S) { let v = 0; Object.keys(S.building.out || {}).forEach(k => { if (L.OUT_UP[k]) v += L.OUT_UP[k].cost; }); S.building.units.forEach((u, i) => Object.keys(ups(u)).forEach(k => { if (L.UNIT_UP[k]) v += L.unitCost(S, k, i); })); Object.keys(bup(S)).forEach(k => { if (L.BUILD_UP[k]) v += L.buildCost(S, k); }); return v; }
   // adverts can't go up while an apartment is being renovated
   const oldPost = L.postNotice;
-  L.postNotice = function (S, ui) { const w = L.unitWork(S, ui); if (w && L.UNIT_UP[w.k].empty) return; return oldPost.apply(this, arguments); };
+  L.postNotice = function (S, ui) { const w = L.unitWork(S, ui); if (w && (L.UNIT_UP[w.k] || (L.RESHAPE || {})[w.k] || {}).empty) return; return oldPost.apply(this, arguments); };
 
   // ---------- daily: finish work ----------
   function finish(S, w) {
+    if (L.RESHAPE && L.RESHAPE[w.k]) { L.finishReshape(S, w); return; }
     if (w.k === 'floor') {
       const B = L.BUILDINGS[S.building.type]; const rows = (S.building.rows || B.rows || [B.mix.length]).slice(); const sizes = L.floorUnits(S); const area = L.AREAS[S.building.area].mult;
       sizes.forEach(sz => { const rent = Math.round(L.SIZES[sz].rent * area * (B.rentMult || 1) / 10) * 10; S.building.units.push({ i: S.building.units.length, size: sz, rent, baseRent: rent, setRent: rent, cond: 100, tenant: null, notice: null, problems: [], cleanUntil: -1, up: {}, co: [] }); });

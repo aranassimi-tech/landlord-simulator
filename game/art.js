@@ -446,7 +446,7 @@
     const cond = u.cond / 100; const rooms = ROOMS[u.size]; const rw = r.w / rooms;
     const dim = night ? (lit ? .85 : noPow ? .26 : .36) : noPow ? .72 : 1;
     const fl = r.y + r.h - 4;
-    const paper = [['#fbe8c8', '#f4d8b0'], ['#d8e6fb', '#c6d6f0'], ['#dcf2df', '#c8e6cc']];
+    const paper = [['#fbe8c8', '#f4d8b0'], ['#d8e6fb', '#c6d6f0'], ['#dcf2df', '#c8e6cc'], ['#f6dcea', '#ecc8da'], ['#efe6c8', '#e2d6b0']];
     const sky = night ? '#141a3a' : skyColor(hour);
     const curtainCol = L.OUTFIT[(i * 5 + 2) % 12];
     const RX = k => Math.round(r.x + k * rw);
@@ -489,7 +489,8 @@
       else {
         const sx = lo.sofa ? lv + 37 : lv + lvw - 23; sofa(ctx, sx, fl, dim, dec.sofa); rug(ctx, lo.sofa ? lv + 58 : lv + 36, fl, Math.max(6, lvw - (lo.sofa ? 60 : 38)), dim, dec.rug);
         const br = RX(rooms - 1), brw = r.x + r.w - br; const bx3 = bedX(r, rooms, RX, lo); if (hh === 'couple') bed2(ctx, lo.flip ? bx3 : bx3 - 8, fl, dim, accent); else bed(ctx, bx3, fl, dim, accent, 22); nightstand(ctx, lo.flip ? bx3 + (hh === 'couple' ? 31 : 23) : bx3 - (hh === 'couple' ? 15 : 7), fl, dim, lit && night); wardrobe(ctx, lo.flip ? br + brw - 14 : br + 3, fl, dim); frame(ctx, lo.flip ? br + 6 : br + brw - 18, r.y + 6, dim, dec.art);
-        if (rooms === 3) { const b2 = RX(1); if (hh === 'mates') { bed(ctx, b2 + (RX(2) - b2) - 24, fl, dim, L.OUTFIT[(i * 5 + 4) % 12], 22); nightstand(ctx, b2 + 3, fl, dim, lit && night); } else { desk(ctx, b2 + 4, fl, dim); shelf(ctx, b2 + (RX(2) - b2) - 13, fl, dim); } }
+        if (rooms >= 3) { const b2 = RX(1); if (hh === 'mates') { bed(ctx, b2 + (RX(2) - b2) - 24, fl, dim, L.OUTFIT[(i * 5 + 4) % 12], 22); nightstand(ctx, b2 + 3, fl, dim, lit && night); } else { desk(ctx, b2 + 4, fl, dim); shelf(ctx, b2 + (RX(2) - b2) - 13, fl, dim); } }
+        for (let k = 2; k <= rooms - 2; k++) { const bx = RX(k), bw = RX(k + 1) - bx; if (k - 2 < (u.kids || []).length || (hh === 'mates' && k <= coL.length)) { bed(ctx, bx + bw - 24, fl, dim, L.OUTFIT[(i * 5 + k * 3) % 12], 18); nightstand(ctx, bx + 3, fl, dim, lit && night); } else { desk(ctx, bx + 4, fl, dim); shelf(ctx, bx + bw - 13, fl, dim); } }
       }
       if ((p && p.traits.includes('green')) || (S.building.plants && i % 2)) plant(ctx, lv + lvw - 6, fl, dim);
       decorItems(ctx, r, rooms, RX, fl, dim, items, lit && night);
@@ -534,9 +535,9 @@
       if (p && !sleeping && !out && (hour > 21 || hour < 3) && (p.traits.includes('loud_music') || p.traits.includes('party'))) { ctx.fillStyle = '#ff7ab8'; const k = Math.floor(t / 300) % 3; const nx = r.x + Math.round(r.w / 2) - 6; ctx.fillRect(nx + k * 5, r.y + 4 + k, 3, 2); ctx.fillRect(nx + 2 + k * 5, r.y + k, 1, 5); }
     } else {
       if (u.cleanUntil > S.day) { const mx = r.x + Math.round(r.w / 2); ctx.fillStyle = '#29adff'; ctx.fillRect(mx - 4, fl - 7, 8, 7); ctx.fillStyle = '#c2c3c7'; ctx.fillRect(mx + 6, fl - 22, 1, 22); ctx.fillStyle = '#ffd040'; ctx.fillRect(mx + 4, fl - 3, 5, 3); }
-      else if (!S.preview && !(S.building.works || []).some(w => w.u === i)) { const lbl = u.notice ? 'AD' : 'EMPTY'; const tw = lbl.length * 4 + 5; const sx = r.x + Math.round((r.w - tw) / 2); ctx.fillStyle = u.notice ? '#ffb040' : '#ffffff'; ctx.fillRect(sx, r.y + 26, tw, 11); ctx.fillRect(sx + 1, r.y + 25, tw - 2, 13); ctx.fillStyle = '#2a2040'; drawText(ctx, lbl, sx + 3, r.y + 29); }
+      else if (!S.preview && !(S.building.works || []).some(w => w.u === i || w.u2 === i)) { const lbl = u.notice ? 'AD' : 'EMPTY'; const tw = lbl.length * 4 + 5; const sx = r.x + Math.round((r.w - tw) / 2); ctx.fillStyle = u.notice ? '#ffb040' : '#ffffff'; ctx.fillRect(sx, r.y + 26, tw, 11); ctx.fillRect(sx + 1, r.y + 25, tw - 2, 13); ctx.fillStyle = '#2a2040'; drawText(ctx, lbl, sx + 3, r.y + 29); }
     }
-    const uw = (S.building.works || []).find(w => w.u === i);
+    const uw = (S.building.works || []).find(w => w.u === i || w.u2 === i);
     if (uw) { ctx.fillStyle = 'rgba(200,180,150,.35)'; ctx.fillRect(r.x, r.y, r.w, r.h); ctx.fillStyle = '#ffd040'; for (let xx = r.x; xx < r.x + r.w - 3; xx += 8) { ctx.fillRect(xx, r.y + r.h - 7, 4, 3); } ctx.fillStyle = '#2a2040'; for (let xx = r.x + 4; xx < r.x + r.w - 3; xx += 8) ctx.fillRect(xx, r.y + r.h - 7, 4, 3);
       if (!occ || uw.k === 'dishwasher' || uw.k === 'balcony') { const wx2 = r.x + 8 + Math.round((Math.sin(t / 900 + i) * .5 + .5) * (r.w - 24)); A.sprite(ctx, WORKER, wx2, fl - 18, Math.floor(t / 220), 'stand', 'carpenter', 40); if (Math.floor(t / 250) % 2) { ctx.fillStyle = '#c8c8d0'; ctx.fillRect(wx2 + 11, fl - 14, 3, 2); } }
       ctx.fillStyle = 'rgba(230,220,200,.5)'; for (let q = 0; q < 4; q++) { const ph = ((t / 1200) + q * .25) % 1; ctx.fillRect(Math.round(r.x + 10 + q * (r.w - 20) / 3), Math.round(fl - 4 - ph * 14), 3, 2); } }

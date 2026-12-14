@@ -128,7 +128,7 @@
     tattoo: ['Black Ink', 'Needle & Thread', 'Inkwell', 'Skin Deep', 'The Crow'],
     arcade: ['Pixel Palace', 'Game On', 'Insert Coin', 'High Score', 'Level Up']
   };
-  const SIZEK = { s: .8, b1: 1, b2: 1.3, room: .6, loft: 1.4 };
+  const SIZEK = { s: .8, b1: 1, b2: 1.3, b3: 1.6, b4: 1.9, room: .6, loft: 1.4 };
   L.CONVERT_COST = 12000; L.CONVERT_DAYS = 14; L.UNCONVERT_COST = 6000; L.UNCONVERT_DAYS = 10;
 
   L.isBiz = u => !!(u && u.biz);

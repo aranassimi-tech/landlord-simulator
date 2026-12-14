@@ -89,7 +89,7 @@ LL.LANDLORD_TRAITS = {
   dog:        { name: 'Dog owner', effect: 'Lifestyle: matters if you live in the building', asTrait: 'dog' }
 };
 
-LL.SIZES = { s: { name: 'Studio', rent: 650 }, b1: { name: '1-bedroom', rent: 1100 }, b2: { name: '2-bedroom', rent: 1650 }, room: { name: 'Room', rent: 400 }, loft: { name: 'Loft', rent: 1800 } };
+LL.SIZES = { s: { name: 'Studio', rent: 650 }, b1: { name: '1-bedroom', rent: 1100 }, b2: { name: '2-bedroom', rent: 1650 }, b3: { name: '3-bedroom', rent: 2200 }, b4: { name: '4-bedroom', rent: 2700 }, room: { name: 'Room', rent: 400 }, loft: { name: 'Loft', rent: 1800 } };
 LL.BUILDINGS = {
   // rows: apartments per floor from the ground up; stair: inside (stairwell) or outside (external stairs)
   small:  { name: 'Small house', rows: [1, 1], stair: 'outside', mix: ['b2', 'b2'], balconies: [], price: 280000, wear: 1, note: 'Safe first building' },

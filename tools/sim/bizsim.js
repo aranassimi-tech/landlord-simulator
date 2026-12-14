@@ -1,5 +1,5 @@
 // V5 businesses: convert ground-floor apartments, run several years, check money, health, closures and events
-['data','logic','events','social','rules','upgrades','households','seasons','loans','stories','achievements','progression','lots','v3x','v4','biz','bizown','bizplay'].forEach(f=>require(require('path').join(__dirname,'../../game/',f+'.js'))); const L=LL; const R=Math.random;
+['data','logic','events','social','rules','upgrades','households','seasons','loans','stories','achievements','progression','lots','v3x','v4','biz','bizown','bizplay','reshape'].forEach(f=>require(require('path').join(__dirname,'../../game/',f+'.js'))); const L=LL; const R=Math.random;
 const C={}; let errs=0; const per={}; const st={closed:0,opened:0,helps:0,months:0};
 const types=Object.keys(L.BIZD); const areas=['centre','suburbs','outskirts'];
 for(let run=0;run<48;run++){ try{

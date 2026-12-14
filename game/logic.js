@@ -159,7 +159,7 @@
   L.person = (S, id) => S.pool.find(p => p.id === id);
   L.tenantOf = (S, u) => u.tenant ? L.person(S, u.tenant) : null;
   // ---------- building geometry (shared by logic and art) ----------
-  L.GEO = { CH: 50, WALL: 5, STAIR: 34, UW: { s: 56, b1: 96, b2: 138, room: 44, loft: 150 }, ROOMS: { s: 1, b1: 2, b2: 3, room: 1, loft: 1 } };
+  L.GEO = { CH: 50, WALL: 5, STAIR: 34, UW: { s: 56, b1: 96, b2: 138, b3: 180, b4: 222, room: 44, loft: 150 }, ROOMS: { s: 1, b1: 2, b2: 3, b3: 4, b4: 5, room: 1, loft: 1 } };
   L.geom = function (S) {
     const B = L.BUILDINGS[S.building.type]; const units = S.building.units; const G = L.GEO;
     const rows = S.building.rows || B.rows || [units.length]; const inside = B.stair === 'inside';

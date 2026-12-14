@@ -3,7 +3,7 @@
   const L = LL; const R = Math.random;
   const P = (S, id) => L.person(S, id);
   const has = (p, t) => p && p.traits.includes(t);
-  const SIZES = ['room', 's', 'b1', 'b2', 'loft'];
+  const SIZES = ['room', 's', 'b1', 'b2', 'loft', 'b3', 'b4'];
   const key = (a, b) => L.relKey(a.id || a, b.id || b);
 
   // ---------- who lives where ----------
@@ -84,7 +84,7 @@
   // ---------- roommates: friends applying together for bigger apartments ----------
   function roommates(S) {
     S.building.units.forEach((u, i) => {
-      if (!u.notice || u.size !== 'b2') return;
+      if (!u.notice || !['b2', 'b3', 'b4'].includes(u.size)) return;
       u.notice.apps.forEach(a => {
         if (a.day !== S.day || a.co !== undefined) return; a.co = null; if (R() > .35) return;
         const p = P(S, a.id); const taken = new Set(L.tenantsList(S).map(q => q.id)); S.building.units.forEach(x => x.notice && x.notice.apps.forEach(y => { taken.add(y.id); if (y.co) taken.add(y.co); }));

@@ -576,6 +576,7 @@ function frame(t) {
       if (S.events.length || app.queue.length || S.over) { pump(); break; }
     }
   }
+  if ((S.reshaped || 0) !== (app.rsN || 0)) { app.rsN = S.reshaped || 0; app.walkers = {}; app.sel = -1; }
   if (!paused) { app.gt = (app.gt || 0) + dt; walkersUpdate(dt); }
   const gt = app.gt || 0;
   if (t - (app.lastDraw || 0) >= 32) { app.lastDraw = t; { const L2 = A.layout(S); if (!app.lay || L2.W !== app.lay.W || L2.H !== app.lay.H || app.layType !== S.building.type) { app.z.fit = true; sizeCanvas(); } } updateMarks();  popReactions(); const ctx = $('#cv').getContext('2d'); app.lay = A.drawBuilding(ctx, S, gt, app.acc / DAY_MS * 24, app.sel, app.walkers); if (app.relView && !A.viewOut) drawRelWalls(ctx, S); }
@@ -755,6 +756,8 @@ const ICONS = {
   store: '<path d="M3 9l2-5h14l2 5"/><path d="M3 9h18v1a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z"/><path d="M5 13v7h14v-7"/><path d="M10 20v-4h4v4"/>',
   sparkle: '<path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>',
   minus: '<path d="M5 12h14"/>',
+  merge: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 12h3M14 12h3M8.5 10.5 10 12l-1.5 1.5M15.5 10.5 14 12l1.5 1.5"/>',
+  split: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M12 6v12" stroke-dasharray="2 2"/>',
 };
 function ic(n, cls) { return `<svg class="ic ${cls || ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n] || ''}</svg>`; }
 function face(h, size) { const c = h >= 60 ? '#2fcf8f' : h >= 35 ? '#ffc23d' : '#ff5a6e'; const m = h >= 60 ? 'M8.5 14.5c1.8 2 5.2 2 7 0' : h >= 35 ? 'M8.5 15h7' : 'M8.5 16c1.8-2 5.2-2 7 0'; return `<svg class="face" width="${size || 30}" height="${size || 30}" viewBox="0 0 24 24" aria-label="Mood ${h}"><circle cx="12" cy="12" r="10.5" fill="${c}"/><circle cx="8.8" cy="10" r="1.4" fill="#2d2346"/><circle cx="15.2" cy="10" r="1.4" fill="#2d2346"/><path d="${m}" stroke="#2d2346" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>`; }
@@ -960,7 +963,7 @@ function openSheet(kind, arg) {
     const B = S.building; const ws = L.works(S); const items = Object.keys(L.BUILD_UP).map(k => ({ k, st: L.buildUpState(S, k) })).filter(x => !x.st.na);
     const unitDone = B.units.map((u, i) => ({ i, list: Object.keys(u.up || {}).filter(k => L.UNIT_UP[k]) })).filter(x => x.list.length);
     mount(el, `${shHead('Upgrades', L.fmt(S, S.cash) + ' in savings', 'wrench')}
-    ${ws.length ? `<div class="lbl">${ic('clock', 'in')} Under way</div><div class="list">${ws.map(w => { const d = L.UNIT_UP[w.k] || L.BUILD_UP[w.k] || (L.OUT_UP || {})[w.k] || { name: 'New floor', icon: 'plus' }; const pct = Math.round((S.day - w.start) / Math.max(1, w.until - w.start) * 100); return `<div class="li">${ic(d.icon)}<span class="grow"><b>${d.name}</b>${w.u != null ? ` · apt ${w.u + 1}` : ''}<br><span class="mute small">Ready ${L.dateStr(w.until)}</span><span class="rbar prog"><i style="width:${pct}%"></i></span></span></div>`; }).join('')}</div>` : ''}
+    ${ws.length ? `<div class="lbl">${ic('clock', 'in')} Under way</div><div class="list">${ws.map(w => { const d = L.UNIT_UP[w.k] || L.RESHAPE[w.k] || L.BUILD_UP[w.k] || (L.OUT_UP || {})[w.k] || { name: 'New floor', icon: 'plus' }; const pct = Math.round((S.day - w.start) / Math.max(1, w.until - w.start) * 100); return `<div class="li">${ic(d.icon)}<span class="grow"><b>${d.name}</b>${w.u != null ? ` · apt ${w.u + 1}${w.u2 != null ? ` + ${w.u2 + 1}` : ''}` : ''}<br><span class="mute small">Ready ${L.dateStr(w.until)}</span><span class="rbar prog"><i style="width:${pct}%"></i></span></span></div>`; }).join('')}</div>` : ''}
     <div class="lbl">${ic('home', 'in')} Whole building</div><div class="ups">${items.map(x => upBtn(L.BUILD_UP[x.k], x.st, L.buildCost(S, x.k), `data-bup="${x.k}"`)).join('')}</div>
     ${L.OUT_UP ? `<div class="lbl">${ic('leaf', 'in')} Outdoor <span class="small">· ${L.outList(S).length + ws.filter(w => w.out).length} of ${L.outSlots(S)} spots used</span></div><div class="ups">${Object.keys(L.OUT_UP).map(k => { const st = L.outUpState(S, k); return upBtn(L.OUT_UP[k], st, st.cost || L.OUT_UP[k].cost, `data-oup="${k}"`); }).join('')}</div>
     <div class="lbl">${ic('home', 'in')} Build upwards <span class="small">· ${L.addedFloors(S)} of ${L.MAX_FLOORS} extra floors</span></div><div class="ups">${(st => upBtn({ name: 'Add a floor', icon: 'plus', days: 180 }, st, L.floorCost(S), 'data-floor="1"'))(L.floorState(S))}</div><p class="small mute" style="margin:4px 0 0">${L.floorUnits(S).length} new apartment${L.floorUnits(S).length > 1 ? 's' : ''} (${L.floorUnits(S).map(z => L.SIZES[z].name.toLowerCase()).join(', ')}) on top. About 6 months of building work.</p>` : ''}
@@ -1174,12 +1177,13 @@ function aptSheet(i) {
       : `<div class="lbl">${ic('coins', 'in')} Rent <span class="small">· market ${L.fmt(S, u.rent)}</span></div><div class="stepper"><button id="rDn" aria-label="Lower rent">${ic('minus')}</button><b class="px">${L.fmt(S, u.setRent)}${rentChip(S, i, u.setRent)}</b><button id="rUp" aria-label="Raise rent">${ic('plus')}</button></div>`;
     const uw = L.unitWork ? L.unitWork(S, i) : null;
     if (cleaning) h += `<p class="note">${ic('clock', 'in')} Cleaning until ${L.dateStr(u.cleanUntil)}</p>`;
-    else if (uw && L.UNIT_UP[uw.k].empty) h += `<p class="note">${ic('wrench', 'in')} ${L.UNIT_UP[uw.k].name} being built until ${L.dateStr(uw.until)}. You can advertise when it's done.</p>`;
+    else if (uw && (L.UNIT_UP[uw.k] || L.RESHAPE[uw.k]).empty) h += `<p class="note">${ic('wrench', 'in')} ${(L.UNIT_UP[uw.k] || L.RESHAPE[uw.k]).name} being built until ${L.dateStr(uw.until)}. You can advertise when it's done.</p>`;
     else if (!u.notice) {
       h += `<div class="lbl">${ic('mega', 'in')} Advertise</div><div class="seg">${Object.entries(L.NOTICES).map(([k, n]) => `<button data-n="${k}" class="${app.adPick === k + ':' + i ? 'picked' : ''}" ${S.cash < n.cost ? 'disabled' : ''} aria-label="${n.name} advert"><span class="env">${ic('mail')}${n.n[0]}–${n.n[1]}</span><b>${L.fmt(S, n.cost)}</b><small>${n.name}</small></button>`).join('')}</div>${(pk => pk ? `<button class="pri" id="adSend" style="width:100%;margin-top:10px">${ic('mega')} Post ${L.NOTICES[pk].name.toLowerCase()} advert · ${L.fmt(S, L.NOTICES[pk].cost)} at ${L.fmt(S, u.setRent)}/month</button>` : ``)(app.adPick && app.adPick.endsWith(':' + i) ? app.adPick.split(':')[0] : null)}
       ${S.livesIn < 0 ? `<p><button id="aHome" class="ghost">${ic('key')} Move in yourself</button></p>` : ''}`;
       if (L.BIZ && L.isGround(S, i) && L.prog(S).lvl < L.bizLevel()) { h += `<div class="lbl">${ic('store', 'in')} Business</div><div class="ups bizt"><button class="upb cool" data-lk="biz">${ic('lock')}<span><b>Make it a business space</b><small>${ic('star', 'in')} Level ${L.bizLevel()}</small></span></button></div>`; }
       else if (L.BIZ && L.isGround(S, i)) { const cs = L.convertState(S, i); h += `<div class="lbl bizopt">${ic('store', 'in')} Business</div><div class="ups bizt"><button class="upb ${cs.ok ? '' : 'cool'}" id="aConv">${ic('store')}<span><b>Make it a business space</b><small>${cs.ok ? L.fmt(S, cs.cost) + ' · ' + cs.days + ' d' : cs.why || ''}</small></span></button></div>`; }
+      if (L.RESHAPE) h += reshapeHtml(S, i);
     } else {
       const apps = u.notice.apps; const open = app.openApp;
       h += `<div class="lbl">${ic('mail', 'in')} ${apps.length}${u.notice.arrivals.length ? ` <span class="small">· ${ic('clock', 'in')} ${u.notice.arrivals.length} on the way</span>` : ''}</div>`;
@@ -1203,6 +1207,8 @@ function aptSheet(i) {
   el.querySelectorAll('[data-uup]').forEach(b => b.onclick = () => askUpgrade(S, b.dataset.uup, i, again));
   el.querySelectorAll('[data-hh]').forEach(b => b.onclick = () => { app.aptPid = b.dataset.hh; aptSheet(i); });
   if (el.querySelector('#aConv')) el.querySelector('#aConv').onclick = () => askConvert(S, i, again);
+  el.querySelectorAll('[data-cmb]').forEach(b => b.onclick = () => askCombine(S, i, +b.dataset.cmb, again));
+  if (el.querySelector('#aSplit')) el.querySelector('#aSplit').onclick = () => askSplit(S, i, again);
   el.querySelectorAll('[data-lk="biz"]').forEach(x => x.onclick = () => trBubble(x, 'lk_biz', { icon: 'lock', n: `Level ${L.bizLevel()}`, d: `Reach level ${L.bizLevel()} to turn a ground-floor apartment into a business.` }));
   if (!head) { ['#aNotice', '#aKick'].forEach(sel => { const x = el.querySelector(sel); if (x) x.remove(); }); }
   el.querySelectorAll('[data-nb]').forEach(b => b.onclick = () => openApt(+b.dataset.nb));
@@ -1225,6 +1231,35 @@ function aptSheet(i) {
   if (!p && !S.hints.apps && u.notice && u.notice.apps.length) { hint('apps', 'Choosing tenants', 'Tap a letter to read it. You only see age, job and looks — the words and the picture hint at the rest. You can ask each applicant one question.'); pump(); }
 }
 // ---------- V5: businesses ----------
+// ---------- combine and split ----------
+function reshapeHtml(S, i) {
+  const u = S.building.units[i]; if (u.biz || u.bizConv) return '';
+  const nb = L.reNeighbours(S, i).map(j => ({ j, st: L.combineState(S, i, j) })).filter(x => x.st.why !== 'Business space' && x.st.why !== 'Too big');
+  const sp = L.splitState(S, i);
+  if (!nb.length && sp.na) return '';
+  const sub = (st, d) => st.ok ? `${L.fmt(S, st.cost)} · ${d.days} d` : st.why === 'Not enough savings' ? `${ic('coins', 'in')} ${L.fmt(S, st.cost)}` : esc(st.why);
+  return `<div class="lbl">${ic('split', 'in')} Layout</div><div class="ups">${nb.map(x => `<button class="upb ${x.st.ok ? '' : 'cool'}" data-cmb="${x.j}">${ic('merge')}<span><b>+ Apt ${x.j + 1}${x.st.size ? ' → ' + L.SIZES[x.st.size].name : ''}</b><small>${sub(x.st, L.RESHAPE.combine)}</small></span></button>`).join('')}${sp.na ? '' : `<button class="upb ${sp.ok ? '' : 'cool'}" id="aSplit">${ic('split')}<span><b>Split in two</b><small>${sub(sp, L.RESHAPE.split)}</small></span></button>`}</div>`;
+}
+function askCombine(S, i, j, done) {
+  const st = L.combineState(S, i, j); if (!st.ok) return toast(st.why || 'Not possible right now');
+  const [a, b] = i < j ? [i, j] : [j, i]; const us = S.building.units;
+  modal(`<div class="evh" style="--c:var(--acc)"><span class="evi">${ic('merge')}</span></div><h2>Combine · apt ${a + 1} + ${b + 1}</h2>
+    <div class="kv">${tile('merge', L.SIZES[st.size].name, 'After', 'wide')}${tile('coins', L.fmt(S, st.cost), 'Cost')}${tile('clock', L.RESHAPE.combine.days + ' days', 'Work time')}</div>
+    <div class="ch"><button class="pri" id="rGo">Start the work</button><button class="ghost" id="rNo">Not now</button></div>`, el => {
+    el.querySelector('#rNo').onclick = closeModal;
+    el.querySelector('#rGo').onclick = () => { const err = L.startCombine(S, a, b); closeModal(); if (err) toast(err); else { toast('Builders booked'); snd('coin'); } if (done) done(); };
+  });
+}
+function askSplit(S, i, done) {
+  const st = L.splitState(S, i); if (!st.ok) return toast(st.why || 'Not possible right now');
+  const os = L.splitOptions(S, i); const u = S.building.units[i];
+  modal(`<div class="evh" style="--c:var(--acc)"><span class="evi">${ic('split')}</span></div><h2>Split · apt ${i + 1}</h2>
+    <div class="kv">${tile('home', L.SIZES[u.size].name, 'Now', 'wide')}${tile('coins', L.fmt(S, st.cost), 'Cost')}${tile('clock', L.RESHAPE.split.days + ' days', 'Work time')}</div>
+    <div class="ch">${os.map((o, k) => `<button class="${k ? 'ghost' : 'pri'}" data-so="${k}">${ic('split')} ${L.SIZES[o[0]].name} + ${L.SIZES[o[1]].name}</button>`).join('')}<button class="ghost" id="rNo">Not now</button></div>`, el => {
+    el.querySelector('#rNo').onclick = closeModal;
+    el.querySelectorAll('[data-so]').forEach(b => b.onclick = () => { const err = L.startSplit(S, i, +b.dataset.so); closeModal(); if (err) toast(err); else { toast('Builders booked'); snd('coin'); } if (done) done(); });
+  });
+}
 function askConvert(S, i, done) {
   const st = L.convertState(S, i); if (!st.ok) return toast(st.why || 'Not possible right now');
   modal(`<div class="evh" style="--c:var(--acc)"><span class="evi">${ic('store')}</span></div><h2>Business space · unit ${i + 1}</h2>
@@ -1604,7 +1639,7 @@ const S0 = () => app.S;
 function unitUpHtml(S, i) {
   const w = L.unitWork(S, i);
   const items = Object.keys(L.UNIT_UP).map(k => ({ k, st: L.unitUpState(S, k, i) })).filter(x => !x.st.na);
-  return `<div class="lbl">${ic('wrench', 'in')} Upgrades${w ? ` <span class="small">· ${esc(L.UNIT_UP[w.k].name)} ready ${L.dateStr(w.until)}</span>` : ''}</div><div class="ups">${items.map(x => upBtn(L.UNIT_UP[x.k], x.st, L.unitCost(S, x.k, i), `data-uup="${x.k}"`)).join('')}</div>`;
+  return `<div class="lbl">${ic('wrench', 'in')} Upgrades${w ? ` <span class="small">· ${esc((L.UNIT_UP[w.k] || L.RESHAPE[w.k]).name)} ready ${L.dateStr(w.until)}</span>` : ''}</div><div class="ups">${items.map(x => upBtn(L.UNIT_UP[x.k], x.st, L.unitCost(S, x.k, i), `data-uup="${x.k}"`)).join('')}</div>`;
 }
 function askUpgrade(S, k, i, done) {
   const bld = i == null; const d = bld ? L.BUILD_UP[k] : L.UNIT_UP[k]; const st = bld ? L.buildUpState(S, k) : L.unitUpState(S, k, i);

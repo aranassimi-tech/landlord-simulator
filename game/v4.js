@@ -18,7 +18,7 @@
   L.kidStage = (S, k) => { const a = L.kidAge(S, k); return a < 2 ? 'baby' : a < 12 ? 'kid' : 'teen'; };
   L.kidsOf = u => (u && u.kids) || [];
   L.newKid = (S, born) => ({ id: 'k' + S.day + Math.floor(R() * 1e5), n: pick(KIDNAMES[S.country] || KIDNAMES.usa), b: born, av: L.randomAvatar(9) });
-  const CAP = { room: 1, s: 2, b1: 3, b2: 4, loft: 3 };
+  const CAP = { room: 1, s: 2, b1: 3, b2: 4, b3: 5, b4: 6, loft: 3 };
   L.homeCap = u => CAP[u.size] || 2;
   L.householdSize = (S, u) => occ(S, u).length + L.kidsOf(u).length;
   L.crowded = (S, u) => L.householdSize(S, u) > L.homeCap(u);
@@ -28,7 +28,7 @@
   const oldMP = L.makePerson;
   L.makePerson = function (country, opts) { const p = oldMP.apply(this, arguments); if (!(opts && opts.custom) && p.age >= 27 && p.age <= 48 && R() < .18) p.kidsPending = Array.from({ length: R() < .6 ? 1 : 2 }, () => ri(0, Math.min(15, p.age - 20))); return p; };
   const oldMag = L.magnet;
-  L.magnet = function (S, p, u) { let m = oldMag ? oldMag(S, p, u) : 1; if (p.kidsPending && u && (u.size === 'room' || u.size === 's')) m *= .08; if (p.kidsPending && u && u.size === 'b2') m *= 1.6; return m; };
+  L.magnet = function (S, p, u) { let m = oldMag ? oldMag(S, p, u) : 1; if (p.kidsPending && u && (u.size === 'room' || u.size === 's')) m *= .08; if (p.kidsPending && u && (u.size === 'b2' || u.size === 'b3' || u.size === 'b4')) m *= 1.6; return m; };
   const oldLetter = L.letter;
   L.letter = function (a) { let t = oldLetter.apply(this, arguments); if (a && a.kidsPending && typeof t === 'string') t += ` We're a family — ${a.kidsPending.length === 1 ? 'one kid' : 'two kids'} (${a.kidsPending.map(y => y < 1 ? 'a baby' : y + ' years').join(' and ')}).`; return t; };
   const oldAccept = L.acceptApplicant;
