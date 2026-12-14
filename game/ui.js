@@ -90,6 +90,9 @@ function settingsHtml(inGame) {
     <button class="ghost bad" id="setWipe">${ic('trash')} Delete all data</button></div><p class="ver">${VER}</p>`;
 }
 { const v = document.getElementById('ver'); if (v) v.textContent = VER; }
+// tap the version text for the latest fixes and additions
+function whatsNew() { const C = L.CHANGES || []; modal(`<div class="evh" style="--c:var(--acc)"><span class="evi">${ic('sparkle')}</span></div><h2>What's new</h2><p class="small mute">${VER}</p><div class="chg">${C.map(g => `<h3>${esc(g.d)}</h3>${g.items.map(([i, t]) => `<div class="ci">${ic(i)}<span>${esc(t)}</span></div>`).join('')}`).join('')}</div><div class="ch"><button class="pri" id="wnOk">OK</button></div>`, b => b.querySelector('#wnOk').onclick = closeModal); }
+document.addEventListener('click', e => { if (e.target.closest('.ver')) whatsNew(); });
 function wireSettings(el, inGame) {
   el.querySelectorAll('[data-set]').forEach(g => g.querySelectorAll('button').forEach(b => b.onclick = () => { const v = b.dataset.v; setSetting(g.dataset.set, isNaN(+v) ? v : +v); g.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); }));
   el.querySelectorAll('[data-tog]').forEach(c => c.onchange = () => setSetting(c.dataset.tog, c.checked));
@@ -979,19 +982,16 @@ function openSheet(kind, arg) {
     const bo = el.querySelector('#bOut'); if (bo) bo.onclick = () => { S.livesIn = -1; toast('You now live elsewhere'); openSheet('home'); };
   } else if (kind === 'loan') {
     const loans = [S.loan && S.loan.balance > 0 ? Object.assign({ key: 'main', label: 'Main loan' }, S.loan) : null].concat(L.xloans(S).map(lo => Object.assign({ key: lo.id }, lo))).filter(Boolean);
-    const card = lo => { const left = Math.max(0, lo.years * 12 - (lo.paid || 0)); const pct = Math.round((1 - lo.balance / lo.amount) * 100);
-      return `<div class="pcard"><div class="rh">${ic('bank', 'in')} <b>${esc(lo.label)}</b><span class="grow"></span><span class="small mute">${lo.rate}% · ${lo.years} yrs</span></div>
-      <div class="kv">${tile('bank', L.fmt(S, lo.balance), 'Left to pay')}${tile('cal', L.fmt(S, lo.payment), 'Per month')}</div>
-      <div class="small mute">${ic('clock', 'in')} ${Math.floor(left / 12)}y ${left % 12}m left · paid off ${pct}%</div><div class="bar"><i style="width:${pct}%;background:var(--mint)"></i></div>
-      <div class="seg" style="margin-top:8px">${[5000, 25000].map(v => `<button data-pay="${v}" data-l="${lo.key}" ${S.cash < v || lo.balance < 1 ? 'disabled' : ''}><b>${L.fmt(S, v)}</b><span>Pay extra</span></button>`).join('')}<button data-pay="all" data-l="${lo.key}" ${S.cash < lo.balance ? 'disabled' : ''}><b>${L.fmt(S, lo.balance)}</b><span>Pay off</span></button></div></div>`; };
-    mount(el, `${shHead('Loans', loans.length ? `${loans.length} loan${loans.length > 1 ? 's' : ''} · ${L.fmt(S, L.loanPayments(S))}/month` : 'No loans', 'bank')}
-    ${S.loan && S.loan.missed ? `<p class="bad">${ic('bolt')} Missed payments: ${S.loan.missed} / 3</p>` : ''}
-    <div class="provlist">${loans.length ? loans.map(card).join('') : `<p class="empty-note">${ic('check')}<br>You're debt-free!</p>`}</div>
-    <div class="lbl">${ic('plus', 'in')} New loan</div>
-    <div class="offers">${L.NEW_LOANS.map((o, k) => o.skill && !L.sk(S, o.skill) ? '' : `<button class="offer" data-new="${k}"><span class="tier">${esc(o.label)}</span><b>${L.fmt(S, o.amount)}</b><small>${o.rate}% fixed · ${o.years} years</small><span class="op">${L.fmt(S, L.loanPayment(o.amount, o.rate, o.years))}/month</span></button>`).join('')}</div>
+    const row = lo => { const pct = Math.round((1 - lo.balance / lo.amount) * 100); return `<button class="lnrow" data-lo="${lo.key}">${ic('bank')}<span class="grow"><b>${esc(lo.label)}</b><i class="bar"><i style="width:${pct}%"></i></i><small>${lo.rate}% · ${L.fmt(S, lo.payment)}/mo</small></span><b class="lnbal">${L.fmt(S, lo.balance)}</b></button>`; };
+    mount(el, `${shHead('Loans', loans.length ? `${L.fmt(S, L.loanPayments(S))}/month` : 'No loans', 'bank')}
+    <button class="lntrust" id="lnTrust">${ic('bank', 'in')} <span>Bank trust</span><span class="grow"></span>${lnStars(L.trustStars(S))}</button>
+    ${S.loan && S.loan.missed ? `<p class="bad">${ic('bolt')} ${S.loan.missed} / 3</p>` : ''}
+    <div class="lnlist">${loans.length ? loans.map(row).join('') : `<p class="empty-note">${ic('check')}<br>Debt-free!</p>`}</div>
+    <button class="pri" id="lnNew" style="width:100%;margin-top:12px">${ic('plus')} New loan</button>
     ${backBtn('money')}`);
-    el.querySelectorAll('[data-pay]').forEach(b => b.onclick = () => { const lo = L.findLoan(S, b.dataset.l); const v = b.dataset.pay === 'all' ? lo.balance : +b.dataset.pay; ask(b.dataset.pay === 'all' ? 'Pay off this loan?' : 'Pay back extra?', b.dataset.pay === 'all' ? `Pay the remaining ${L.fmt(S, v)} and close the loan. No more monthly payments on it.` : `Pay ${L.fmt(S, v)} now. The monthly payment goes down, but that cash is gone from your buffer.`, ['Pay', 'Cancel'], c => { closeModal(); if (c === 0) { L.payLoan(S, b.dataset.l, v); snd('coin'); } openSheet('loan'); }); });
-    el.querySelectorAll('[data-new]').forEach(b => b.onclick = () => { const o = L.NEW_LOANS[+b.dataset.new]; ask(`Take a ${o.label.toLowerCase()}?`, `You get ${L.fmt(S, o.amount)} now and pay ${L.fmt(S, L.loanPayment(o.amount, o.rate, o.years))} a month for ${o.years} years (${o.rate}% fixed). Missing three payments costs you the building.`, ['Take the loan', 'Cancel'], c => { closeModal(); if (c === 0) { L.newLoan(S, +b.dataset.new); snd('coin'); toast('Loan paid out'); } openSheet('loan'); }); });
+    el.querySelectorAll('[data-lo]').forEach(b => b.onclick = () => loanPay(S, b.dataset.lo));
+    el.querySelector('#lnNew').onclick = () => loanOffers(S);
+    el.querySelector('#lnTrust').onclick = e => trBubble(e.currentTarget, 'trust', { icon: 'bank', n: 'Bank trust', d: 'Pay on time and pay off loans to earn better offers. Missed payments cost a lot of trust.' });
   } else if (kind === 'inbox') {
     S.inbox = S.inbox || [];
     if (arg) return mailView(arg);
@@ -1528,6 +1528,42 @@ function negoFlow(S, ui, q, st, reqs, done) {
   });
   draw(); setTimeout(() => tour('nego'), 300);
 }
+// ---------- loans: pay back any amount, and three offers that change every 6 months ----------
+function lnStars(n) { return `<span class="lnstars">${[0, 1, 2, 3, 4].map(k => ic('star', 'in ' + (k < n ? 'on' : 'off'))).join('')}</span>`; }
+function loanPay(S, id) {
+  const lo = L.findLoan(S, id); if (!lo) return; const max = Math.floor(Math.min(lo.balance, S.cash)); const step = Math.max(100, Math.round(lo.balance / 200 / 100) * 100);
+  let amt = Math.min(max, Math.round(lo.balance * .1 / step) * step);
+  const draw = () => {
+    const pv = L.payPreview(S, id, amt); const all = amt >= lo.balance - .5;
+    modal(`<div class="evh" style="--c:var(--mint)"><span class="evi">${ic('bank')}</span></div><h2>${esc(id === 'main' ? 'Main loan' : lo.label)}</h2>
+      <div class="lnamt"><b class="px">${L.fmt(S, amt)}</b></div>
+      <input type="range" class="lnslide" id="lpR" min="0" max="${max}" step="${step}" value="${amt}" ${max <= 0 ? 'disabled' : ''} aria-label="Amount">
+      <div class="lnchips">${[[.1, '10%'], [.25, '25%'], [.5, '50%'], [1, 'All']].map(([f, t]) => { const v = f === 1 ? lo.balance : Math.round(lo.balance * f / step) * step; return `<button data-f="${f}" class="${Math.abs(v - amt) < 1 ? 'on' : ''}" ${v > S.cash ? 'disabled' : ''}>${t}</button>`; }).join('')}</div>
+      <div class="kv">${tile('bank', L.fmt(S, pv.balance), 'Left to pay')}${tile('cal', L.fmt(S, pv.payment), pv.payment < lo.payment - .5 ? `was ${L.fmt(S, lo.payment)}` : 'Per month')}</div>
+      <div class="ch"><button class="pri" id="lpGo" ${amt <= 0 ? 'disabled' : ''}>${ic('coins')} ${all ? 'Pay off' : 'Pay back'}</button><button class="ghost" id="lpNo">Cancel</button></div>`, b => {
+      const r = b.querySelector('#lpR'); r.oninput = () => { amt = +r.value; const pv2 = L.payPreview(S, id, amt); b.querySelector('.lnamt b').textContent = L.fmt(S, amt); const t = b.querySelectorAll('.kv .t b'); t[0].textContent = L.fmt(S, pv2.balance); t[1].textContent = L.fmt(S, pv2.payment); b.querySelectorAll('.kv .t span')[1].textContent = pv2.payment < lo.payment - .5 ? `was ${L.fmt(S, lo.payment)}` : 'Per month'; b.querySelector('#lpGo').disabled = amt <= 0; b.querySelectorAll('[data-f]').forEach(x => x.classList.remove('on')); };
+      r.onchange = () => draw();
+      b.querySelectorAll('[data-f]').forEach(x => x.onclick = () => { const f = +x.dataset.f; amt = f === 1 ? lo.balance : Math.round(lo.balance * f / step) * step; draw(); });
+      b.querySelector('#lpNo').onclick = () => { closeModal(); openSheet('loan'); };
+      b.querySelector('#lpGo').onclick = () => { L.payLoan(S, id, amt); snd('coin'); closeModal(); openSheet('loan'); };
+    });
+  };
+  draw();
+}
+function loanOffers(S) {
+  const off = L.loanOffers(S); const left = Math.max(0, off.until - S.day); const mo = Math.ceil(left / 30);
+  const perks = L.NEW_LOANS.filter(o => o.skill && L.sk(S, o.skill));
+  const card = (o, key) => `<button class="lnoff ${o.special ? 'spec' : ''}" data-off="${key}" ${o.taken ? 'disabled' : ''}><span class="tier">${o.special ? ic('sparkle', 'in') + ' ' : ''}${esc(o.label)}</span><b>${L.fmt(S, o.amount)}</b><small>${o.rate}% · ${o.years} yrs</small><span class="op">${o.taken ? ic('check', 'in') : L.fmt(S, L.loanPayment(o.amount, o.rate, o.years)) + '/mo'}</span></button>`;
+  modal(`<div class="evh" style="--c:var(--sky)"><span class="evi">${ic('bank')}</span></div><h2>New loan</h2>
+    <div class="lnhead">${lnStars(L.trustStars(S))}<span class="grow"></span><span class="small mute">${ic('clock', 'in')} ${mo} mo</span></div>
+    <div class="lnoffs">${off.list.map((o, k) => card(o, k)).join('')}${perks.map(o => card(o, o.skill)).join('')}</div>
+    <div class="ch"><button class="ghost" id="loNo">Close</button></div>`, b => {
+    b.querySelector('#loNo').onclick = () => { closeModal(); openSheet('loan'); };
+    b.querySelectorAll('[data-off]').forEach(x => x.onclick = () => { const k = x.dataset.off; const o = /^\d$/.test(k) ? off.list[+k] : L.NEW_LOANS.find(q => q.skill === k);
+      ask(`Take a ${o.label.toLowerCase()}?`, `You get ${L.fmt(S, o.amount)} now and pay ${L.fmt(S, L.loanPayment(o.amount, o.rate, o.years))} a month for ${o.years} years (${o.rate}% fixed). Missing three payments costs you the building.`, ['Take the loan', 'Cancel'], c => { closeModal(); if (c === 0) { L.newLoan(S, /^\d$/.test(k) ? +k : k); snd('coin'); toast('Loan paid out'); openSheet('loan'); } else loanOffers(S); }); });
+  });
+  setTimeout(() => tour('loanoff'), 300);
+}
 function leaseSel(q) { const w = L.leaseWish(q); return `<select data-ls="${q.id}" aria-label="Lease length">${L.LEASES.map(m => `<option value="${m}" ${m === w ? 'selected' : ''}>${m}-month lease${m === w ? ' (their wish)' : ''}</option>`).join('')}</select>`; }
 function sg(v) { v = Math.round(v); return `<b class="${v > 0 ? 'good' : v < 0 ? 'bad' : ''}">${v > 0 ? '+' : ''}${v}</b>`; }
 
@@ -1716,6 +1752,7 @@ const TOURS = {
   biz_open: [['.bizopt', 'Businesses', 'Ground-floor apartments can become a business: a café, pub, bakery, arcade and many more.'], ['#aConv', 'A business space', 'Convert it first. Then rent it out to a business owner, or run a business yourself.']],
   biz: [['#sheet .who', 'The owner', 'Owners have moods and personalities, like tenants. Chat and gifts work on them too.'], ['.bizc', 'Business health', 'Good health means more customers and more money for you. When it drops, the owner asks for help.'], ['#sheet .pills', 'Rent', 'Fixed rent, your share of this month\'s sales and the opening hours.'], ['#sheet .btrs', 'Traits', 'Every business has its own strengths and weaknesses. Tap one to see what it does.'], ['#sheet .ups', 'Upgrades', 'Three for each business. The owner asks before adding one, and you can see it in the building.']],
   apt_tenant: [['#sheet .who', 'Tenant card', 'Who lives here, their rent and lease.'], ['.moodbars', 'Why they feel this way', 'Neighbours, the home itself, rent and how you treat them all add up to their happiness.'], ['.acts', 'Interact', 'Chat, give a gift, remind about rent or offer a discount. Each has a cool-down.'], ['.contract', 'The lease', 'Length, notice period and the house rules you agreed on.']],
+  loanoff: [['.lnoffs', 'Loan offers', 'The bank makes three offers. They change every 6 months.'], ['.lnhead', 'Bank trust', 'Pay on time to earn better rates. Missed payments cost trust.']],
   nego: [['.nreq', 'Their requests', 'Applicants may ask for changes to your terms. Accept or refuse each one.'], ['.nb.nn', 'Refusing', 'Refuse too much and they may walk away. Saying yes makes them happier.']],
   sign: [['#sLease', 'Lease length', 'The ♥ marks what they wished for. Matching their wish makes them happier.'], ['#sNotice', 'Notice period', 'Three months makes tenants feel secure — but your own notice also takes three months.'], ['.rule', 'House rules', 'Pick rules for this lease. Strict rules prevent trouble, but tenants who clash with them may break them.']],
   dream: [['.dreamc', 'Dreams', 'Every tenant has a life goal. It unfolds as three stories months apart, and your answers move the bar up or down. Tap it to see your choices so far.'], ['.dreamc', 'A dream come true', 'Help it all the way and they celebrate, leave a 5-star review and stay at least a year.']],

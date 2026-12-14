@@ -72,6 +72,11 @@ canvas.pt{image-rendering:pixelated;background:linear-gradient(180deg,#e9e1ff,#f
 #nShop{display:block;width:240px;height:128px;margin:6px auto 4px;image-rendering:pixelated;border-radius:12px}.nlist{display:flex;flex-direction:column;gap:8px;margin-top:8px}.nrow{display:flex;align-items:center;gap:10px;background:#fff;border-radius:14px;padding:8px 10px;box-shadow:0 2px 0 var(--line)}.nrow .di{width:34px;height:34px;border-radius:11px;background:var(--bc);color:#fff;display:grid;place-items:center;flex:none}.nrow .di .ic{width:20px;height:20px}
 .blist button.lockd{opacity:.55}
 .nego{display:flex;flex-direction:column;gap:8px;margin:10px 0}.nreq{background:#fff;border-radius:16px;padding:10px 12px;box-shadow:0 2px 0 var(--line);border:2px solid transparent}.nreq.yes{border-color:#5ac87a;background:#f0fbf3}.nreq.no{border-color:#ff8a8a;background:#fff4f4}.nreq p{margin:0 0 8px;font-weight:700}.nrow2{display:flex;align-items:center;gap:8px}.nwhat{flex:1;font-weight:800;font-size:14px}.nwhat s{opacity:.5;font-weight:600;margin-left:4px}.nb{min-width:44px;padding:6px;border-radius:12px}.nreq.yes .ny{background:#5ac87a;color:#fff}.nreq.no .nn{background:#ff6a6a;color:#fff}
+.lntrust{display:flex;align-items:center;gap:8px;width:100%;background:#fff;border-radius:16px;padding:10px 14px;box-shadow:0 2px 0 var(--line);font-weight:800;margin:4px 0 10px}.lnstars{display:inline-flex;gap:2px}.lnstars .on{color:#ffb020}.lnstars .off{opacity:.25}
+.lnlist{display:flex;flex-direction:column;gap:8px}.lnrow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#fff;border-radius:16px;padding:12px 14px;box-shadow:0 2px 0 var(--line)}.lnrow>svg{width:26px;height:26px;color:var(--acc);flex:none}.lnrow .grow{display:flex;flex-direction:column;gap:4px;min-width:0}.lnrow small{color:var(--mute);font-weight:700}.lnrow .bar{display:block;height:6px;border-radius:4px;background:#eee6f4;overflow:hidden}.lnrow .bar i{display:block;height:100%;background:var(--mint)}.lnbal{font-size:17px;font-weight:900;white-space:nowrap}
+.lnamt{text-align:center;margin:6px 0 2px}.lnamt b{font-size:30px}.lnslide{width:100%;accent-color:var(--acc);height:32px;padding:0;background:transparent;box-shadow:none;border:0}.lnchips{display:flex;gap:6px;margin:4px 0 10px}.lnchips button{flex:1;padding:8px 4px;border-radius:12px;font-weight:800}.lnchips button.on{background:var(--acc);color:#fff}
+.lnhead{display:flex;align-items:center;gap:8px;margin:4px 0 8px}.lnoffs{display:flex;flex-direction:column;gap:8px}.lnoff{display:grid;grid-template-columns:1fr auto;grid-template-areas:'t t' 'b o' 's o';text-align:left;background:#fff;border-radius:16px;padding:10px 14px;box-shadow:0 2px 0 var(--line);border:2px solid transparent}.lnoff .tier{grid-area:t;font-size:11px;font-weight:900;text-transform:uppercase;color:var(--acc)}.lnoff b{grid-area:b;font-size:20px}.lnoff small{grid-area:s;color:var(--mute);font-weight:700}.lnoff .op{grid-area:o;align-self:center;font-weight:900}.lnoff.spec{border-color:#ffc040;background:#fffaf0}.lnoff:disabled{opacity:.45}
+.chg h3{margin:14px 0 6px;font-size:13px;color:var(--mute)}.chg .ci{display:flex;align-items:center;gap:10px;padding:7px 0;font-weight:700}.chg .ci svg{width:20px;height:20px;color:var(--acc);flex:none}
 </style>
 </head>
 <body>
@@ -139,7 +144,7 @@ canvas.pt{image-rendering:pixelated;background:linear-gradient(180deg,#e9e1ff,#f
 #zoom button{min-height:44px;min-width:44px;padding:0;border-radius:15px;box-shadow:0 3px 10px rgba(20,10,50,.25);display:flex;align-items:center;justify-content:center;color:var(--ink)}#zoom .ic{width:20px;height:20px}
 #pz{position:absolute;top:122px;left:50%;transform:translateX(-50%);font-weight:800;font-size:14px;padding:6px 16px;color:var(--mute);pointer-events:none;animation:pop .3s var(--spring);z-index:4}
 #toast{position:absolute;left:50%;top:122px;transform:translateX(-50%);z-index:8;display:flex;flex-direction:column;gap:6px;pointer-events:none;width:min(92vw,420px);align-items:center}
-.ver{color:var(--mute);font-size:11px;font-weight:700;opacity:.7;margin-top:18px}
+.ver{cursor:pointer;color:var(--mute);font-size:11px;font-weight:700;opacity:.7;margin-top:18px}
 #toast div.tap{pointer-events:auto;cursor:pointer}#toast div svg{vertical-align:-3px}
 #toast div{background:var(--ink);color:#fff;border-radius:999px;padding:8px 16px;font-weight:800;font-size:14px;animation:pop .35s var(--spring),fade 4s forwards;box-shadow:0 6px 18px rgba(20,10,50,.3)}
 @keyframes fade{0%,80%{opacity:1}100%{opacity:0}}
@@ -424,7 +429,7 @@ body.bgrun:has(#sheet.on) .clock{z-index:12;transform:scale(.8);transform-origin
 <script>
 // LL_VER is stamped by the publish workflow; each version loads fresh files instead of old cached ones
 window.LL_VER = 'dev';
-['data', 'logic', 'events', 'social', 'rules', 'upgrades', 'households', 'seasons', 'loans', 'stories', 'achievements', 'progression', 'lots', 'v3x', 'v4', 'biz', 'bizown','bizplay', 'art', 'facade', 'bizart', 'ui']
+['data', 'logic', 'events', 'social', 'rules', 'upgrades', 'households', 'seasons', 'loans', 'stories', 'achievements', 'progression', 'lots', 'v3x', 'v4', 'biz', 'bizown','bizplay', 'art', 'facade', 'bizart', 'changes', 'ui']
   .forEach(n => document.write('<script src="' + n + '.js?v=' + encodeURIComponent(LL_VER === 'dev' ? Date.now() : LL_VER) + '"><\/script>'));
 </script>
 </body>
