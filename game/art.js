@@ -123,14 +123,15 @@
     const mL = Math.ceil(g.maxL), mR = Math.ceil(g.maxR);
     const bw = mL + mR + WALL * 2, bh = g.floors * CH + WALL;
     const ext = g.stair === 'outside' ? 34 : 0, balc = (L.balconyList ? L.balconyList(S) : (B.balconies || [])).length ? 16 : 0;
-    const outN = A.yardKeys(S).length; const W = Math.max(bw + 2 * Math.max(ext, balc) + 36 + (outN ? 2 * Math.min(3, Math.ceil(outN / 2)) * 40 : 0), 200), roof = (A.roofH ? A.roofH(S) : 22) + ((S.building.works || []).some(w => w.k === 'floor') ? CH : 0), ground = 28;
+    const outN = A.yardKeys(S).length; const W = Math.max(bw + 2 * Math.max(ext, balc) + 36 + (outN ? 2 * Math.min(3, Math.ceil(outN / 2)) * 40 : 0), 200), roof = (A.roofH ? A.roofH(S) : 22) + ((S.building.works || []).some(w => w.k === 'floor') ? CH : 0), ground = A.hasBase(S) ? 60 : 28;
     const H = bh + roof + ground + 30;
     const bx = Math.floor((W - bw) / 2), by = H - ground - bh;
     const cx = bx + WALL + mL;
     const rects = g.cells.map(c => ({ x: Math.round(cx + c.x) + 1, y: by + (g.floors - 1 - c.f) * CH + WALL, w: c.w - 2, h: CH - 4, f: c.f }));
     return { W, H, bx, by, bw, bh, floors: g.floors, roof, ground, rects, g, mL, mR, stair: g.stair === 'inside' ? G.STAIR : 0, outside: g.stair === 'outside', cx };
   };
-  A.yardKeys = S => S.preview ? [] : Object.keys(S.building.out || {}).concat((S.building.works || []).filter(w => w.out).map(w => w.k + '*'), ['laundry', 'bikes'].filter(k => (S.building.up || {})[k]).map(k => k + '#'));
+  A.hasBase = S => !S.preview && !!L.baseOf && (!!L.baseOf(S) || (S.building.works || []).some(w => w.k === 'dig'));
+  A.yardKeys = S => S.preview ? [] : Object.keys(S.building.out || {}).concat((S.building.works || []).filter(w => w.out).map(w => w.k + '*'), ['laundry', 'bikes'].filter(k => (S.building.up || {})[k] && !(L.baseHas && L.baseHas(S, k))).map(k => k + '#'));
   A.unitRect = (lay, i) => lay.rects[i];
   A.unitAt = function (lay, x, y, n) {
     for (let i = 0; i < n; i++) { const r = lay.rects[i]; if (x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) return i; }
@@ -196,7 +197,8 @@
     // ground: grass strip, sidewalk, street
     ctx.fillStyle = N(SEA === 'winter' ? '#f0f4ff' : SEA === 'autumn' ? '#a8b050' : '#58c070'); ctx.fillRect(0, gy, W, 3);
     ctx.fillStyle = N('#c8c0d0'); ctx.fillRect(0, gy + 3, W, 8); ctx.fillStyle = N('#a8a0b8'); for (let x = 0; x < W; x += 10) ctx.fillRect(x, gy + 3, 1, 8);
-    ctx.fillStyle = N('#585068'); ctx.fillRect(0, gy + 11, W, lay.ground - 11); ctx.fillStyle = N('#f0e8c0'); for (let x = 4; x < W; x += 18) ctx.fillRect(x, gy + 19, 9, 1);
+    if (lay.ground > 28) { ctx.fillStyle = N('#7a5a3e'); ctx.fillRect(0, gy + 11, W, lay.ground - 11); for (let x = 3; x < W; x += 7) for (let y = gy + 14 + (x % 3) * 3; y < H; y += 9) { ctx.fillStyle = N((x + y) % 2 ? '#6a4a30' : '#8a6a4a'); ctx.fillRect(x, y, 2, 1); } }
+    else { ctx.fillStyle = N('#585068'); ctx.fillRect(0, gy + 11, W, lay.ground - 11); ctx.fillStyle = N('#f0e8c0'); for (let x = 4; x < W; x += 18) ctx.fillRect(x, gy + 19, 9, 1); }
     const shKey = [SEA, S.country, S.building.paint || 0, A.wear ? A.wear(S) : 0, S.building.type, S.building.name, A.facadeOn && A.facadeOn(S) ? 1 : 0, night ? 1 : 0, W, H, S.building.plants ? 1 : 0, Object.keys(S.building.up || {}).join(''), (L.balconyList ? L.balconyList(S) : (L.BUILDINGS[S.building.type].balconies || [])).map(i => { const u = S.building.units[i]; const q = L.tenantOf(S, u); return (u.problems.some(x => x.type === 'balcony' && !x.fix) ? 'b' : '') + (q && q.traits.includes('green') ? 'g' : ''); }).join(',')].join('|');
     let sh = SHC.get(shKey);
     if (!sh) {
@@ -234,8 +236,9 @@
     ctx.drawImage(sh, 0, 0);
     const FAC = A.facadeOn && A.facadeOn(S);
     if (L.season && !S.preview && !FAC) seasonFx(ctx, S, lay, t, night, SEA, N);
-    const bw0 = (S.building.works || []).find(w => w.u == null && !w.out);
+    const bw0 = (S.building.works || []).find(w => w.u == null && !w.out && !w.bas && w.k !== 'dig');
     if (!S.preview) drawOutdoor(ctx, S, lay, t, night, N);
+    if (lay.ground > 28) drawBasement(ctx, S, lay, t, night, N, A.facadeOn && A.facadeOn(S));
     if (bw0 && bw0.k === 'floor') { const fy = by - CH - 2, ph = Math.min(1, (S.day - bw0.start) / Math.max(1, bw0.until - bw0.start)); ctx.fillStyle = '#c89040'; for (let x = bx; x <= bx + bw; x += 12) ctx.fillRect(x, fy + Math.round(CH * (1 - ph)), 2, Math.round(CH * ph)); ctx.fillRect(bx, fy + Math.round(CH * (1 - ph)), bw, 2); ctx.fillStyle = '#ffd040'; ctx.fillRect(bx + bw - 30, fy - 30, 2, 30 + CH); ctx.fillRect(bx + bw - 60, fy - 30, 62, 2); ctx.fillStyle = '#2a2040'; ctx.fillRect(bx + bw - 58 + Math.round((Math.sin(t / 1500) * .5 + .5) * 40), fy - 28, 1, 10 + Math.floor(t / 300) % 4); }
     if (bw0) { ctx.fillStyle = '#c89040'; for (const sx of [bx - 6, bx + bw + 3]) { ctx.fillRect(sx, by - 6, 2, bh + 6); ctx.fillRect(sx + 3, by - 6, 1, bh + 6); for (let yy = by; yy < by + bh; yy += 12) ctx.fillRect(sx - 1, yy, 6, 1); } ctx.fillStyle = 'rgba(255,176,64,.9)'; const k = Math.floor(t / 400) % 2; ctx.fillRect(bx + bw / 2 - 2, by - 26 - k, 4, 4); ctx.fillStyle = '#2a2040'; ctx.fillRect(bx + bw / 2 - 1, by - 25 - k, 2, 2); }
     if (S.building.fx && S.building.fx.cat != null && lay.stair) drawCat(ctx, lay, t, N);
@@ -339,6 +342,79 @@
   }
   function drawCat(ctx, lay, t, N) { const x = Math.round(lay.cx - lay.stair / 2); const top = lay.by + WALL; const gy = top + (lay.floors - 1) * CH + CH - 4; const cy = gy; const cx = x + 2 + Math.round((Math.sin(t / 700) + 1) / 2 * 4); ctx.fillStyle = N('#6a6070'); ctx.fillRect(cx, cy - 4, 6, 3); ctx.fillRect(cx + 5, cy - 6, 3, 3); ctx.fillRect(cx + 5, cy - 7, 1, 1); ctx.fillRect(cx + 7, cy - 7, 1, 1); ctx.fillRect(cx - 2, cy - 6 + (Math.floor(t / 300) % 2), 2, 1); ctx.fillRect(cx, cy - 1, 1, 1); ctx.fillRect(cx + 4, cy - 1, 1, 1); ctx.fillStyle = '#ffd040'; ctx.fillRect(cx + 6, cy - 5, 1, 1); }
   // an outdoor stair tower: one landing per upper floor, flights zig-zag back and forth so any height stays tidy
+  // ---------- the basement: a cutaway under the street ----------
+  A.baseRooms = function (lay, S) {
+    const n = L.baseSlots(S); const y = lay.H - lay.ground + 13, h = 38; const x0 = lay.bx + WALL, x1 = lay.bx + lay.bw - WALL;
+    let segs = [[x0, x1]]; if (lay.stair) { const sx = Math.round(lay.cx - lay.stair / 2); segs = [[x0, sx - 1], [sx + lay.stair + 1, x1]]; }
+    const tw = segs.reduce((a, [p, q]) => a + q - p, 0); let left = n; const out = [];
+    segs.forEach(([p, q], k) => { const m = k === segs.length - 1 ? left : Math.max(1, Math.min(left - 1, Math.round(n * (q - p) / tw))); left -= m; const w = (q - p) / m; for (let j = 0; j < m; j++) out.push({ x: Math.round(p + j * w), y, w: Math.round(p + (j + 1) * w) - Math.round(p + j * w) - 1, h }); });
+    return out;
+  };
+  function drawBasement(ctx, S, lay, t, night, N, fac) {
+    if (!fac) { const N0 = N; N = (c, k) => (k != null ? N0(c, k) : c); }
+    const { bx, bw } = lay; const y = lay.H - lay.ground + 11, h = 42; const bs = L.baseOf(S);
+    const dig = (S.building.works || []).find(w => w.k === 'dig');
+    if (!bs && dig) { // digging: a growing hole and an excavator
+      const ph = Math.min(1, (S.day - dig.start) / Math.max(1, dig.until - dig.start)); const hw = Math.round((bw - 2 * WALL) * ph);
+      ctx.fillStyle = N('#3a2a20'); ctx.fillRect(bx + WALL, y + 2, hw, h - 4); ctx.fillStyle = '#ffd040'; for (let x = bx; x < bx + bw; x += 8) ctx.fillRect(x, y, 4, 2);
+      const ex = bx + WALL + hw - 4, ey = y + h - 6; const arm = Math.round(Math.sin(t / 400) * 2);
+      ctx.fillStyle = N('#2a2040'); ctx.fillRect(ex - 14, ey, 16, 4); ctx.fillStyle = N('#ffb020'); ctx.fillRect(ex - 13, ey - 8, 11, 8); ctx.fillStyle = N('#9ad0ff'); ctx.fillRect(ex - 6, ey - 7, 3, 4); ctx.fillStyle = N('#ffb020'); ctx.fillRect(ex - 2, ey - 10 + arm, 8, 2); ctx.fillRect(ex + 5, ey - 10 + arm, 2, 7); ctx.fillStyle = N('#5a5070'); ctx.fillRect(ex + 4, ey - 4 + arm, 4, 3);
+      return;
+    }
+    if (!bs) return;
+    // shell
+    ctx.fillStyle = N('#8a8494'); ctx.fillRect(bx, y, bw, h + 2); ctx.fillStyle = N('#6a6478'); ctx.fillRect(bx, y + h, bw, 2);
+    const rooms = A.baseRooms(lay, S); const bw1 = (S.building.works || []).find(w => w.bas);
+    if (fac) { // from outside: a concrete plinth with small cellar windows
+      ctx.fillStyle = N('#a8a2b0'); ctx.fillRect(bx, y, bw, h); ctx.fillStyle = N('#98929f'); for (let yy = y + 6; yy < y + h; yy += 7) ctx.fillRect(bx, yy, bw, 1);
+      rooms.forEach((r, k) => { const on = k < bs.rooms.length; const wx = r.x + Math.round(r.w / 2) - 7; ctx.fillStyle = N('#5a5070'); ctx.fillRect(wx - 1, y + 3, 16, 9); ctx.fillStyle = on ? '#ffe08a' : N('#3a3448'); ctx.fillRect(wx, y + 4, 14, 7); ctx.fillStyle = N('#5a5070'); ctx.fillRect(wx + 7, y + 4, 1, 7); });
+      return;
+    }
+    if (lay.stair) { const sx = Math.round(lay.cx - lay.stair / 2); ctx.fillStyle = N('#c8c0d8'); ctx.fillRect(sx, y, lay.stair, h); ctx.fillStyle = N('#9890a8'); for (let k = 0; k < 6; k++) ctx.fillRect(sx + 4 + k * 4, y + 6 + k * 6, 8, 2); }
+    rooms.forEach((r, k) => { const key = bs.rooms[k]; const wk = !key && bw1 && k === bs.rooms.length ? bw1.k : null; baseRoom(ctx, key, r, t, night, N, wk); });
+  }
+  function baseRoom(ctx, k, r, t, night, N, building) {
+    const { x, y, w, h } = r; const fl = y + h - 3;
+    ctx.fillStyle = N(k === 'sauna' ? '#d8a060' : k ? '#d8d2dc' : '#9a94a4'); ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = N(k === 'sauna' ? '#c08a50' : k ? '#c8c2cc' : '#8a8494'); if (k === 'sauna') { for (let yy = y + 4; yy < fl; yy += 4) ctx.fillRect(x, yy, w, 1); } else for (let xx = x + 3; xx < x + w; xx += 9) for (let yy = y + 3 + (xx % 2) * 4; yy < fl; yy += 8) ctx.fillRect(xx, yy, 4, 1);
+    ctx.fillStyle = N('#6a6478'); ctx.fillRect(x, fl, w, 3); ctx.fillRect(x + w, y, 1, h);
+    // bulb
+    const bxl = x + Math.round(w / 2); ctx.fillStyle = N('#4a4058'); ctx.fillRect(bxl, y, 1, 3); ctx.fillStyle = k ? '#ffe08a' : N('#c8c0a0'); ctx.fillRect(bxl - 1, y + 3, 3, 2);
+    if (building) { ctx.fillStyle = 'rgba(200,180,150,.4)'; ctx.fillRect(x, y, w, h); ctx.fillStyle = '#ffd040'; for (let xx = x; xx < x + w - 3; xx += 8) ctx.fillRect(xx, fl - 4, 4, 3); ctx.fillStyle = '#2a2040'; for (let xx = x + 4; xx < x + w - 3; xx += 8) ctx.fillRect(xx, fl - 4, 4, 3); ctx.fillStyle = N('#c89040'); ctx.fillRect(x + 4, y + 8, 2, fl - y - 12); ctx.fillRect(x + w - 6, y + 8, 2, fl - y - 12); ctx.fillRect(x + 4, y + 14, w - 8, 2); return; }
+    const cx = x + Math.round(w / 2);
+    if (!k) { // empty: a few old boxes and a cobweb
+      ctx.fillStyle = N('#a88860'); ctx.fillRect(x + 4, fl - 7, 8, 7); ctx.fillRect(x + 13, fl - 5, 6, 5); ctx.fillStyle = N('#8a6a48'); ctx.fillRect(x + 4, fl - 5, 8, 1);
+      ctx.fillStyle = N('#c8c2cc'); for (let q = 0; q < 5; q++) { ctx.fillRect(x + w - 2 - q, y + 1 + q, 1, 1); ctx.fillRect(x + w - 7 + q, y + 1, 1, 1); }
+      return;
+    }
+    if (k === 'laundry') {
+      ctx.fillStyle = N('#5a5070'); ctx.fillRect(x + 3, y + 7, w - 6, 1); [['#ff6a8a', 6], ['#29adff', 14], ['#ffd040', 22]].forEach(([c, dx]) => { if (dx + 6 < w) { ctx.fillStyle = N(c); ctx.fillRect(x + dx, y + 8, 5, 6); } });
+      for (let q = 0; q < Math.min(3, Math.floor((w - 4) / 14)); q++) { const wx = x + 3 + q * 14; ctx.fillStyle = N('#ffffff'); ctx.fillRect(wx, fl - 13, 12, 13); ctx.fillStyle = N('#c8c0d8'); ctx.fillRect(wx, fl - 13, 12, 2); ctx.fillStyle = N('#5a5070'); ctx.fillRect(wx + 3, fl - 10, 6, 6); ctx.fillStyle = N(q === 2 ? '#ff9a5a' : '#4cc3ff'); ctx.fillRect(wx + 4, fl - 9, 4, 4); const sp = Math.floor(t / 160 + q) % 4; ctx.fillStyle = '#ffffff'; ctx.fillRect(wx + 4 + (sp === 1 || sp === 2 ? 2 : 0), fl - 9 + (sp >= 2 ? 2 : 0), 2, 2); }
+    } else if (k === 'bikes') {
+      ctx.fillStyle = N('#5a5070'); ctx.fillRect(x + 2, fl - 1, w - 4, 1);
+      ['#ff6a4a', '#29adff', '#ffd040', '#40d878'].slice(0, Math.max(1, Math.floor((w - 4) / 12))).forEach((col, q) => { const bx = x + 3 + q * 12; ctx.fillStyle = N('#2a2040'); ctx.fillRect(bx, fl - 5, 4, 4); ctx.fillRect(bx + 6, fl - 5, 4, 4); ctx.fillStyle = N(col); ctx.fillRect(bx + 2, fl - 7, 7, 1); ctx.fillRect(bx + 5, fl - 7, 1, 3); ctx.fillRect(bx + 8, fl - 9, 1, 4); ctx.fillStyle = N('#2a2040'); ctx.fillRect(bx + 1, fl - 9, 3, 1); ctx.fillRect(bx + 7, fl - 10, 3, 1); });
+    } else if (k === 'storage') {
+      const cw = 13; for (let q = 0; q + cw <= w - 2; q += cw + 1) { const sx = x + 2 + q; ctx.fillStyle = N('#a88860'); ctx.fillRect(sx + 2, fl - 8, 7, 8); ctx.fillStyle = N('#c8a070'); ctx.fillRect(sx + 4, fl - 14, 6, 6); ctx.fillStyle = N(['#ff6a8a', '#29adff', '#40d878'][(q / 14 | 0) % 3]); ctx.fillRect(sx + 9, fl - 6, 3, 6);
+        ctx.fillStyle = N('#5a5070'); ctx.fillRect(sx, y + 6, cw, 1); ctx.fillRect(sx, y + 6, 1, fl - y - 6); ctx.fillRect(sx + cw - 1, y + 6, 1, fl - y - 6); ctx.fillStyle = 'rgba(90,80,112,.55)'; for (let xx = sx + 2; xx < sx + cw - 1; xx += 2) ctx.fillRect(xx, y + 7, 1, fl - y - 7); ctx.fillStyle = '#ffd040'; ctx.fillRect(sx + cw - 4, fl - 16, 2, 2); }
+    } else if (k === 'sauna') {
+      ctx.fillStyle = N('#b87a40'); ctx.fillRect(x + 2, fl - 6, w - 16, 3); ctx.fillRect(x + 2, fl - 14, Math.round((w - 16) / 2), 3); ctx.fillRect(x + 3, fl - 3, 2, 3); ctx.fillRect(x + w - 17, fl - 3, 2, 3);
+      const sx = x + w - 12; ctx.fillStyle = N('#3a3448'); ctx.fillRect(sx, fl - 12, 9, 12); ctx.fillStyle = N('#8a8494'); ctx.fillRect(sx + 1, fl - 15, 7, 3); ctx.fillStyle = '#ff6a3a'; ctx.fillRect(sx + 3, fl - 7, 3, 2);
+      for (let q = 0; q < 3; q++) { const ph = ((t / 1400) + q / 3) % 1; ctx.fillStyle = `rgba(255,255,255,${.6 * (1 - ph)})`; ctx.fillRect(sx + 2 + q * 2 + Math.round(Math.sin(ph * 6 + q) * 2), fl - 17 - Math.round(ph * 14), 3, 2); }
+      ctx.fillStyle = N('#8a5a2a'); ctx.fillRect(x + 6, fl - 18, 3, 4); ctx.fillStyle = N('#c08a50'); ctx.fillRect(x + 6, fl - 18, 3, 1);
+    } else if (k === 'gym') {
+      ctx.fillStyle = N('#bfe6ff'); ctx.fillRect(x + 3, y + 6, Math.min(16, w - 30), 18); ctx.fillStyle = N('#ffffff'); ctx.fillRect(x + 5, y + 8, 2, 8);
+      const tx = x + w - 22; ctx.fillStyle = N('#2a2040'); ctx.fillRect(tx, fl - 3, 18, 3); ctx.fillRect(tx + 14, fl - 14, 2, 11); ctx.fillRect(tx + 12, fl - 15, 6, 2); ctx.fillStyle = N('#5a5070'); for (let q = 0; q < 18; q += 3) ctx.fillRect(tx + ((q + Math.floor(t / 90)) % 18), fl - 3, 1, 1);
+      ctx.fillStyle = N('#5a5070'); ctx.fillRect(x + 4, fl - 8, 12, 1); ctx.fillRect(x + 4, fl - 8, 1, 8); ctx.fillRect(x + 15, fl - 8, 1, 8); ctx.fillStyle = N('#2a2040'); [6, 10, 13].forEach(dx => { ctx.fillRect(x + dx - 1, fl - 11, 3, 3); }); ctx.fillStyle = N('#e8455a'); ctx.fillRect(x + 5, fl - 4, 10, 2);
+    } else if (k === 'party') {
+      const cols = ['#ff4a4a', '#ffd040', '#40d878', '#29adff', '#ff7ab8']; for (let q = x + 2; q < x + w - 2; q += 4) { ctx.fillStyle = (Math.floor(t / 400) + q / 4 | 0) % 2 ? cols[(q / 4 | 0) % 5] : N('#8a8494'); ctx.fillRect(q, y + 5 + ((q / 4 | 0) % 2), 2, 2); }
+      ctx.fillStyle = N('#c8c0d8'); ctx.fillRect(cx - 1, y + 7, 1, 4); ctx.fillStyle = Math.floor(t / 250) % 2 ? '#ffffff' : N('#d8e0f0'); ctx.fillRect(cx - 3, y + 11, 5, 5);
+      ctx.fillStyle = N('#e86a8a'); ctx.fillRect(x + 3, fl - 7, 14, 4); ctx.fillRect(x + 3, fl - 10, 3, 7); ctx.fillStyle = N('#a87a4a'); ctx.fillRect(x + w - 18, fl - 8, 14, 2); ctx.fillRect(x + w - 17, fl - 6, 1, 6); ctx.fillRect(x + w - 6, fl - 6, 1, 6); ctx.fillStyle = N('#ffffff'); ctx.fillRect(x + w - 14, fl - 12, 6, 4); ctx.fillStyle = N('#ff7ab8'); ctx.fillRect(x + w - 14, fl - 12, 6, 1); ctx.fillStyle = '#ffd040'; ctx.fillRect(x + w - 11, fl - 14, 1, 2);
+    } else if (k === 'workshop') {
+      ctx.fillStyle = N('#c8a878'); ctx.fillRect(x + 3, y + 6, w - 6, 14); ctx.fillStyle = N('#a88860'); for (let xx = x + 5; xx < x + w - 4; xx += 3) for (let yy = y + 8; yy < y + 19; yy += 3) ctx.fillRect(xx, yy, 1, 1);
+      ctx.fillStyle = N('#5a5070'); ctx.fillRect(x + 6, y + 8, 1, 8); ctx.fillRect(x + 4, y + 8, 5, 2); ctx.fillStyle = N('#e8455a'); ctx.fillRect(x + 12, y + 9, 2, 7); ctx.fillStyle = N('#8a8494'); ctx.fillRect(x + 17, y + 8, 7, 3); ctx.fillRect(x + 22, y + 11, 2, 5);
+      ctx.fillStyle = N('#8a5a2a'); ctx.fillRect(x + 2, fl - 9, w - 4, 3); ctx.fillRect(x + 3, fl - 6, 2, 6); ctx.fillRect(x + w - 5, fl - 6, 2, 6); ctx.fillStyle = N('#3a3448'); ctx.fillRect(x + w - 12, fl - 12, 5, 3); ctx.fillStyle = N('#ffd040'); ctx.fillRect(x + 8, fl - 11, 6, 2);
+    }
+  }
   // the laundry room and the bike room: small buildings in the yard
   function shed(ctx, k, x, gy, t, night, N) {
     ctx.fillStyle = N('#a8a0b8'); ctx.fillRect(x - 2, gy - 1, 44, 4);

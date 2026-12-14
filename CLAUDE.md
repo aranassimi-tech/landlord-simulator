@@ -16,7 +16,7 @@ The full design and roadmap are in `docs/game-design.md`. Read the Roadmap secti
 - Saves go to localStorage keys `ll_slot1..3`, `ll_chars` and `ll_settings`. When the game runs as a claude.ai artifact, `initDb()` also mirrors them to the artifact db. Standalone, that part is skipped.
 
 ## Architecture (`game/`)
-- Scripts load in this order: data, logic, events, social, rules, upgrades, households, seasons, loans, stories, achievements, progression, lots, v3x, v4, biz, bizown, bizplay, reshape, art, facade, bizart, changes, ui. The list lives in `index.html`.
+- Scripts load in this order: data, logic, events, social, rules, upgrades, households, seasons, loans, stories, achievements, progression, lots, v3x, v4, biz, bizown, bizplay, reshape, basement, art, facade, bizart, changes, ui. The list lives in `index.html`.
 - Game logic sits on the global `LL` (`L`); drawing sits on `LL.art` (`A`). `ui.js` handles DOM, HUD, sheets, modals and the main loop.
 - Later modules extend earlier functions by wrapping them: `const old = L.x; L.x = function (...) { ...old... }`. Wrapped chains include tick, endMonth, happyParts, makeListings, buy, moveTo, magnet, letter, acceptApplicant, moveTenant, moveOut and choicePreview. Keep this pattern and don't break the chains.
 - Events:

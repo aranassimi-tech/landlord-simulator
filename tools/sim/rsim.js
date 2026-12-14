@@ -1,5 +1,5 @@
 // long "play-test": many full games with random but sensible choices, every system on
-['data','logic','events','social','rules','upgrades','households','seasons','loans','stories','achievements','progression','lots','v3x','v4','biz','bizown','bizplay','reshape'].forEach(f=>require(require('path').join(__dirname,'../../game/',f+'.js'))); const L=globalThis.LL;
+['data','logic','events','social','rules','upgrades','households','seasons','loans','stories','achievements','progression','lots','v3x','v4','biz','bizown','bizplay','reshape','basement'].forEach(f=>require(require('path').join(__dirname,'../../game/',f+'.js'))); const L=globalThis.LL;
 const R=Math.random; let errs=0; const xps=[]; const stats={over:0, nw:[], mood:[], ev:{}, maxPending:0};
 const types=['small','fixer','town','block','walkup','student','loft','tower','duplex','villa','courtyard','victorian']; const rs={c:0,s:0,bad:0,sizes:{}};
 for(let run=0;run<24;run++){

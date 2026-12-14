@@ -140,6 +140,7 @@
   // ---------- daily: finish work ----------
   function finish(S, w) {
     if (L.RESHAPE && L.RESHAPE[w.k]) { L.finishReshape(S, w); return; }
+    if (L.finishBase && (w.bas || w.k === 'dig')) { L.finishBase(S, w); return; }
     if (w.k === 'floor') {
       const B = L.BUILDINGS[S.building.type]; const rows = (S.building.rows || B.rows || [B.mix.length]).slice(); const sizes = L.floorUnits(S); const area = L.AREAS[S.building.area].mult;
       sizes.forEach(sz => { const rent = Math.round(L.SIZES[sz].rent * area * (B.rentMult || 1) / 10) * 10; S.building.units.push({ i: S.building.units.length, size: sz, rent, baseRent: rent, setRent: rent, cond: 100, tenant: null, notice: null, problems: [], cleanUntil: -1, up: {}, co: [] }); });

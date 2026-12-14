@@ -1,4 +1,4 @@
-['data','logic','events','social','rules','upgrades','households','seasons','loans','stories','achievements','progression','lots','v3x','v4','biz','bizown','bizplay','reshape'].forEach(f=>require(require('path').join(__dirname,'../../game/',f+'.js'))); const L=LL; const R=Math.random;
+['data','logic','events','social','rules','upgrades','households','seasons','loans','stories','achievements','progression','lots','v3x','v4','biz','bizown','bizplay','reshape','basement'].forEach(f=>require(require('path').join(__dirname,'../../game/',f+'.js'))); const L=LL; const R=Math.random;
 const C={}; let errs=0; const stat={babies:0,dreams:0,meet:0,awards:0,fines:0,warn:0,kidsMax:0,needspace:0,grown:0,fam:0, dreamFail:0};
 for(let run=0;run<16;run++){ try{
  const S=L.newGame({slot:1,country:run%2?'sweden':'usa',name:'P',avatar:L.randomAvatar(30),traits:['handy','charming']}); S.cash=3e6; L.buy(S,{type:['block','town','tower','courtyard'][run%4],area:'suburbs',cond:70,price:1}); L.prog(S).lvl=10;

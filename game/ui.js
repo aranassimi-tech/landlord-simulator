@@ -514,6 +514,7 @@ window.addEventListener('resize', () => { if (app.S) { app.z.fit = true; sizeCan
       const S = app.S; if (!S || !app.lay) return; const r = $('#cv').getBoundingClientRect();
       const x = (e.clientX - r.left) / r.width * app.lay.W, y = (e.clientY - r.top) / r.height * app.lay.H;
       const i = A.unitAt(app.lay, x, y, S.building.units.length); if (i >= 0) openApt(i);
+      else if (app.lay.ground > 28 && x >= app.lay.bx && x <= app.lay.bx + app.lay.bw && y > app.lay.H - app.lay.ground + 11 && y < app.lay.H - app.lay.ground + 54) { app.toBase = 1; openSheet('upgrades'); }
     }
     if (pts.size === 1) { const p = [...pts.values()][0]; start = { x: p.x, y: p.y, zx: app.z.x, zy: app.z.y }; }
   };
@@ -979,14 +980,19 @@ function openSheet(kind, arg) {
     const B = S.building; const ws = L.works(S); const items = Object.keys(L.BUILD_UP).map(k => ({ k, st: L.buildUpState(S, k) })).filter(x => !x.st.na);
     const unitDone = B.units.map((u, i) => ({ i, list: Object.keys(u.up || {}).filter(k => L.UNIT_UP[k]) })).filter(x => x.list.length);
     mount(el, `${shHead('Upgrades', L.fmt(S, S.cash) + ' in savings', 'wrench')}
-    ${ws.length ? `<div class="lbl">${ic('clock', 'in')} Under way</div><div class="list">${ws.map(w => { const d = L.UNIT_UP[w.k] || L.RESHAPE[w.k] || L.BUILD_UP[w.k] || (L.OUT_UP || {})[w.k] || { name: 'New floor', icon: 'plus' }; const pct = Math.round((S.day - w.start) / Math.max(1, w.until - w.start) * 100); return `<div class="li">${ic(d.icon)}<span class="grow"><b>${d.name}</b>${w.u != null ? ` · apt ${w.u + 1}${w.u2 != null ? ` + ${w.u2 + 1}` : ''}` : ''}<br><span class="mute small">Ready ${L.dateStr(w.until)}</span><span class="rbar prog"><i style="width:${pct}%"></i></span></span></div>`; }).join('')}</div>` : ''}
+    ${ws.length ? `<div class="lbl">${ic('clock', 'in')} Under way</div><div class="list">${ws.map(w => { const d = (w.bas && L.BASE_UP[w.k]) || (w.k === 'dig' && { name: 'Basement', icon: 'box' }) || L.UNIT_UP[w.k] || L.RESHAPE[w.k] || L.BUILD_UP[w.k] || (L.OUT_UP || {})[w.k] || { name: 'New floor', icon: 'plus' }; const pct = Math.round((S.day - w.start) / Math.max(1, w.until - w.start) * 100); return `<div class="li">${ic(d.icon)}<span class="grow"><b>${d.name}</b>${w.u != null ? ` · apt ${w.u + 1}${w.u2 != null ? ` + ${w.u2 + 1}` : ''}` : ''}<br><span class="mute small">Ready ${L.dateStr(w.until)}</span><span class="rbar prog"><i style="width:${pct}%"></i></span></span></div>`; }).join('')}</div>` : ''}
     <div class="lbl">${ic('home', 'in')} Whole building</div><div class="ups">${items.map(x => upBtn(L.BUILD_UP[x.k], x.st, L.buildCost(S, x.k), `data-bup="${x.k}"`)).join('')}</div>
+    ${L.BASE_UP ? baseHtml(S) : ''}
     ${L.OUT_UP ? `<div class="lbl">${ic('leaf', 'in')} Outdoor <span class="small">· ${L.outList(S).length + ws.filter(w => w.out).length} of ${L.outSlots(S)} spots used</span></div><div class="ups">${Object.keys(L.OUT_UP).map(k => { const st = L.outUpState(S, k); return upBtn(L.OUT_UP[k], st, st.cost || L.OUT_UP[k].cost, `data-oup="${k}"`); }).join('')}</div>
     <div class="lbl">${ic('home', 'in')} Build upwards <span class="small">· ${L.addedFloors(S)} of ${L.MAX_FLOORS} extra floors</span></div><div class="ups">${(st => upBtn({ name: 'Add a floor', icon: 'plus', days: 180 }, st, L.floorCost(S), 'data-floor="1"'))(L.floorState(S))}</div><p class="small mute" style="margin:4px 0 0">${L.floorUnits(S).length} new apartment${L.floorUnits(S).length > 1 ? 's' : ''} (${L.floorUnits(S).map(z => L.SIZES[z].name.toLowerCase()).join(', ')}) on top. About 6 months of building work.</p>` : ''}
     ${L.PAINTS ? `<div class="lbl">${ic('sparkle', 'in')} Facade colour <span class="small">· ${L.fmt(S, L.paintCost)}</span></div><div class="paints">${A.styles(S.country).map((st, k) => ({ key: k, c: k === 0 && A.typeStyle && A.typeStyle(S) ? A.typeStyle(S).main : st.main, name: ['Original', 'Second', 'Third'][k] })).concat(Object.keys(L.PAINTS).map(k => ({ key: k, c: L.PAINTS[k].main, name: L.PAINTS[k].name }))).map(o => { const un = L.paintUnlocked(S, o.key); const cur = String(S.building.paint || 0) === String(o.key); const ach = typeof o.key === 'string' ? L.ACH.find(a => a.reward.paint === o.key) : null; return `<button class="paint ${cur ? 'on' : ''} ${un ? '' : 'locked'}" data-paint="${o.key}" title="${esc(o.name)}${!un && ach ? ' — unlock: ' + esc(ach.name) : ''}"><i style="background:${o.c}"></i><small>${un ? esc(o.name) : ic('key', 'in') + ' ' + esc(ach ? ach.name : '')}</small></button>`; }).join('')}</div>` : ''}
     <div class="lbl">${ic('door', 'in')} Apartments</div>
     <div class="list">${B.units.map((u, i) => { const n = Object.keys(u.up || {}).filter(k => L.UNIT_UP[k]); const w = L.unitWork(S, i); return `<button class="li" data-a="${i}"><span class="num">${i + 1}</span><span class="grow">${n.length ? n.map(k => `<span class="chip">${esc(L.UNIT_UP[k].name)}</span>`).join(' ') : ''}${w ? ` <span class="small acc">${ic('clock', 'in')} ${esc(L.UNIT_UP[w.k].name)}</span>` : ''}</span><span class="mute small">${L.fmt(S, u.rent)}</span></button>`; }).join('')}</div>`);
     el.querySelectorAll('[data-bup]').forEach(b => b.onclick = () => askUpgrade(S, b.dataset.bup, null, () => openSheet('upgrades')));
+    el.querySelectorAll('[data-bas]').forEach(b => b.onclick = () => askBase(S, b.dataset.bas, () => openSheet('upgrades')));
+    if (el.querySelector('#bDig')) el.querySelector('#bDig').onclick = () => askBase(S, 'dig', () => openSheet('upgrades'));
+    if (app.toBase) { app.toBase = 0; const bl = el.querySelector('#basLbl'); if (bl) bl.scrollIntoView({ block: 'start' }); }
+    if (el.querySelector('#basLbl')) setTimeout(() => tour('basement'), 300);
     el.querySelectorAll('[data-oup]').forEach(b => b.onclick = () => askOutdoor(S, b.dataset.oup));
     el.querySelectorAll('[data-floor]').forEach(b => b.onclick = () => askFloor(S));
     el.querySelectorAll('[data-paint]').forEach(b => b.onclick = () => { const v = b.dataset.paint; const key = /^\d$/.test(v) ? +v : v; if (!L.paintUnlocked(S, key)) return toast('Locked — earn the achievement first'); if (String(S.building.paint || 0) === String(key) && !(A.wear && A.wear(S))) return; ask('Repaint the facade?', `Costs ${L.fmt(S, L.paintCost)}. Everyone likes a fresh look.`, ['Paint it', 'Cancel'], c => { closeModal(); if (c === 0) { const e = L.paintBuilding(S, key); if (e) toast(e); else snd('coin'); } openSheet('upgrades'); }); });
@@ -1247,6 +1253,22 @@ function aptSheet(i) {
   if (!p && !S.hints.apps && u.notice && u.notice.apps.length) { hint('apps', 'Choosing tenants', 'Tap a letter to read it. You only see age, job and looks — the words and the picture hint at the rest. You can ask each applicant one question.'); pump(); }
 }
 // ---------- V5: businesses ----------
+// ---------- basement ----------
+function baseHtml(S) {
+  const bs = L.baseOf(S); const dig = L.works(S).find(w => w.k === 'dig');
+  if (!bs) { const st = L.digState(S); if (st.na) return ''; return `<div class="lbl" id="basLbl">${ic('box', 'in')} Basement</div><div class="ups">${upBtn({ name: 'Dig a basement', icon: 'box', days: L.DIG_DAYS }, dig ? { busy: true, why: 'Ready ' + L.dateStr(dig.until) } : st, L.digCost(S), 'id="bDig"')}</div>`; }
+  return `<div class="lbl" id="basLbl">${ic('box', 'in')} Basement <span class="small">· ${bs.rooms.length} of ${L.baseSlots(S)} rooms</span></div><div class="ups">${L.BASE_KEYS.map(k => { const d = L.BASE_UP[k]; const st = L.baseUpState(S, k); return upBtn(d, st, L.baseCost(S, k), `data-bas="${k}"`); }).join('')}</div>`;
+}
+function askBase(S, k, done) {
+  const dig = k === 'dig'; const d = dig ? { name: 'Dig a basement', icon: 'box', days: L.DIG_DAYS } : L.BASE_UP[k]; const st = dig ? L.digState(S) : L.baseUpState(S, k);
+  if (st.done) return toast(d.name + ' is already done'); if (!st.ok) return toast(st.why || 'Not possible right now');
+  modal(`<div class="evh" style="--c:var(--acc)"><span class="evi">${ic(d.icon)}</span></div><h2>${d.name}</h2>
+    <div class="kv">${tile('coins', L.fmt(S, st.cost), 'Cost')}${tile('clock', d.days + ' days', 'Work time')}${dig ? tile('box', L.baseSlots(S), 'Rooms') : d.rent ? tile('chart', '+' + d.rent + '%', 'Market rent') : ''}${!dig && d.upkeep ? tile('bolt', L.fmt(S, d.upkeep), 'Per month') : ''}</div>
+    <div class="ch"><button class="pri" id="bGo">Start the work</button><button class="ghost" id="bNo">Not now</button></div>`, el => {
+    el.querySelector('#bNo').onclick = closeModal;
+    el.querySelector('#bGo').onclick = () => { const err = dig ? L.startDig(S) : L.startBaseUp(S, k); closeModal(); if (err) toast(err); else { toast('Builders booked'); snd('coin'); } if (done) done(); };
+  });
+}
 // ---------- combine and split ----------
 function reshapeHtml(S, i) {
   const u = S.building.units[i]; if (u.biz || u.bizConv) return '';
@@ -1814,6 +1836,7 @@ function updateRelMarks() {
 // ---------- tutorial: spotlight tours, shown the first time you meet each screen ----------
 const TOURS = {
   hud: [[null, 'Your first year', 'A quick tour of the screen. Tap Next, or Skip to explore on your own. You can restart tips in Settings.'], ['#hLv', 'You', 'Your level and XP. Tap here for your profile and trophies.'], ['#hSk', 'Skill tree', 'Each level gives a skill point. Spend them here; a badge shows when you have points.'], ['.clock', 'Time and speed', 'Days pass in real time; rent is collected at the end of each month. Pause any time, or speed up 2× or 4×.'], ['.bub.cb', 'Your cash', 'Savings pay for adverts, repairs and upgrades. Keep a buffer for bad months.'], ['#hMail', 'Mailbox', 'Letters that need an answer: applications and requests. A red flag means something is waiting for you.'], ['#hBell', 'Notifications', 'News, bills and updates — read-only, nothing to answer.'], ['#view', 'Your building', 'Tap an apartment to open it. Hold one for quick actions like chatting. Pinch or use + and − to zoom.'], ['#zView', 'Inside or outside', 'Switch between the rooms and the outside of your building.'], ['#zRel', 'Neighbour walls', 'Colours the walls between neighbours: green for friends, red for enemies.'], ['#bbar [data-s="building"]', 'Building', 'Rent, value, condition and upgrades for the whole building.'], ['#bbar [data-s="tenants"]', 'Tenants', 'Everyone living here, their mood, and their friendships and feuds.'], ['#bbar [data-s="money"]', 'Money', 'Cash, loan, monthly costs and your providers.'], ['#bbar [data-s="biz"]', 'Businesses', 'Shops, cafés and bars on your ground floor. Opens at level ' + L.bizLevel() + '.'], ['#bbar [data-s="menu"]', 'Menu', 'Save, settings and help.'], [null, 'First goal', 'Fill an empty apartment: tap it, set the rent, and post an advert.']],
+  basement: [['#basLbl', 'Basement', 'Shared rooms under the building. Each one makes tenants happier; wider buildings fit more.']],
   building: [['.bstrip', 'At a glance', 'Rent per month, building value and where you live. Tap any of them for more.'], ['.btiles', 'Your building', 'Condition, upgrades, the season and inspections. Each tile opens more.'], ['.aptlist', 'Apartments', 'Every home in the building. Tap one to manage it.'], ['#bMove', 'Move', 'Sell this building and move to a bigger one here.']],
   tenants: [['#sheet .list .li', 'A tenant', 'Name, job and apartment. The face and number on the right show their happiness; the arrow shows if it is rising or falling.'], ['#tTabs', 'Relations', 'Switch to Relations to see who are friends, who are dating and who can\'t stand each other.']],
   rel: [['.hosts', 'Bring people together', 'Host a building party or a cleaning day to improve everyone\'s relations.'], ['.relts', 'Relationships', 'Tap a tenant to see their web of relationships, from Enemies to Best friends. Friends make each other happier; enemies cause trouble. Mediate feuds before they boil over.']],
