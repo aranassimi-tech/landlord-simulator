@@ -1,6 +1,9 @@
 // Landlord Simulator — what's new: shown when you tap the version text. Newest first; keep lines short.
 LL.CHANGES = [
   { d: '14 Dec 2026', items: [
+    ['truck', 'Market has its own tab in the bottom bar'],
+    ['home', 'Tidier Building tab: quick stats, four tiles, apartments'],
+    ['gear', 'Settings moved to their own page in the menu'],
     ['truck', 'New market: compact list, tap a building for details'],
     ['coins', 'See your budget: cash plus what your building sells for'],
     ['key', 'Buy and sell yours in one go, or reserve for 30 days'],

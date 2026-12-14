@@ -20,7 +20,7 @@ async def main():
     await pg.reload(); await pg.wait_for_timeout(500); await pg.evaluate('() => { LL.xp = () => {}; }'); await pg.click('#mCont'); await pg.wait_for_timeout(900)
     await pg.click('#spd [data-v="0"]')
     await pg.click('#bbar [data-s="building"]'); await pg.wait_for_timeout(300); await shot(pg,'v3/m0.png')
-    await pg.click('[data-go="market"]'); await pg.wait_for_timeout(500); await shot(pg,'v3/m1.png')
+    await pg.click('#bbar [data-s="market"]'); await pg.wait_for_timeout(500); await shot(pg,'v3/m1.png')
     mi = await pg.evaluate("() => __app.S.listings.findIndex(x => !x.foreclosure)"); await pg.click(f'[data-mk="{mi}"]'); await pg.wait_for_timeout(300); await pg.click('#mdRes'); await pg.wait_for_timeout(500); await pg.evaluate("() => document.querySelectorAll('#cSkip').forEach(x => x.click())"); await pg.wait_for_timeout(400); await shot(pg,"v3/m2.png"); await pg.evaluate("() => document.querySelector('.mkrow.sel').scrollIntoView()")
     await pg.click('#mkNow'); await pg.wait_for_timeout(400); await shot(pg,'v3/m3.png')
     await pg.click('[data-inv] >> nth=0'); await pg.wait_for_timeout(300); await pg.evaluate("() => document.querySelector('#mvGo').scrollIntoView()"); await shot(pg,'v3/m4.png')

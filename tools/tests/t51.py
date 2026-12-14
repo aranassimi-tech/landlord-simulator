@@ -97,12 +97,13 @@ async def main():
       if await pg.is_visible('#modal.on'): await pg.click('#mbox button >> nth=0'); await pg.wait_for_timeout(150)
     await pg.evaluate("() => document.querySelector('#spd [data-v=\"0\"]').click()")
     # copy save code
-    await pg.evaluate("() => window.openSheet('menu')"); await pg.wait_for_timeout(300)
+    await pg.evaluate("() => window.openSheet('settings')"); await pg.wait_for_timeout(300)
     await pg.evaluate("() => document.querySelector('#setCopy').click()"); await pg.wait_for_timeout(500)
     code = await pg.evaluate("async () => { try { return await navigator.clipboard.readText(); } catch(e) { return 'ERR '+e; } }")
     ok('copy save code', len(code) > 1000 and not code.startswith('ERR'), str(len(code)))
     await pg.screenshot(path='rv/s_menu_ingame.png')
     # save & quit, then load the code into slot 3 from the main menu
+    await pg.evaluate("() => window.openSheet('menu')"); await pg.wait_for_timeout(300)
     await pg.evaluate("() => { const b=[...document.querySelectorAll('#sheet button')].find(x=>/Save and quit/.test(x.textContent)); b && b.click(); }"); await pg.wait_for_timeout(600)
     ok('save and quit returns to menu', await pg.is_visible('#menu.on') or await pg.is_visible('#menu'))
     await pg.evaluate("() => { const c=document.querySelector('#coach'); c&&c.classList.remove('on'); document.querySelector('#mSet').click(); }"); await pg.wait_for_timeout(300)
