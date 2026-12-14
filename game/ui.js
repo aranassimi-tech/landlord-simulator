@@ -1172,7 +1172,8 @@ function aptSheet(i) {
     else if (!u.notice) {
       h += `<div class="lbl">${ic('mega', 'in')} Advertise</div><div class="seg">${Object.entries(L.NOTICES).map(([k, n]) => `<button data-n="${k}" class="${app.adPick === k + ':' + i ? 'picked' : ''}" ${S.cash < n.cost ? 'disabled' : ''} aria-label="${n.name} advert"><span class="env">${ic('mail')}${n.n[0]}–${n.n[1]}</span><b>${L.fmt(S, n.cost)}</b><small>${n.name}</small></button>`).join('')}</div>${(pk => pk ? `<button class="pri" id="adSend" style="width:100%;margin-top:10px">${ic('mega')} Post ${L.NOTICES[pk].name.toLowerCase()} advert · ${L.fmt(S, L.NOTICES[pk].cost)} at ${L.fmt(S, u.setRent)}/month</button>` : ``)(app.adPick && app.adPick.endsWith(':' + i) ? app.adPick.split(':')[0] : null)}
       ${S.livesIn < 0 ? `<p><button id="aHome" class="ghost">${ic('key')} Move in yourself</button></p>` : ''}`;
-      if (L.BIZ && L.isGround(S, i) && L.prog(S).lvl >= L.bizLevel()) { const cs = L.convertState(S, i); h += `<div class="lbl bizopt">${ic('store', 'in')} Business</div><div class="ups bizt"><button class="upb ${cs.ok ? '' : 'cool'}" id="aConv">${ic('store')}<span><b>Make it a business space</b><small>${cs.ok ? L.fmt(S, cs.cost) + ' · ' + cs.days + ' d' : cs.why || ''}</small></span></button></div>`; }
+      if (L.BIZ && L.isGround(S, i) && L.prog(S).lvl < L.bizLevel()) { h += `<div class="lbl">${ic('store', 'in')} Business</div><div class="ups bizt"><button class="upb cool" data-lk="biz">${ic('lock')}<span><b>Make it a business space</b><small>${ic('star', 'in')} Level ${L.bizLevel()}</small></span></button></div>`; }
+      else if (L.BIZ && L.isGround(S, i)) { const cs = L.convertState(S, i); h += `<div class="lbl bizopt">${ic('store', 'in')} Business</div><div class="ups bizt"><button class="upb ${cs.ok ? '' : 'cool'}" id="aConv">${ic('store')}<span><b>Make it a business space</b><small>${cs.ok ? L.fmt(S, cs.cost) + ' · ' + cs.days + ' d' : cs.why || ''}</small></span></button></div>`; }
     } else {
       const apps = u.notice.apps; const open = app.openApp;
       h += `<div class="lbl">${ic('mail', 'in')} ${apps.length}${u.notice.arrivals.length ? ` <span class="small">· ${ic('clock', 'in')} ${u.notice.arrivals.length} on the way</span>` : ''}</div>`;
@@ -1196,6 +1197,7 @@ function aptSheet(i) {
   el.querySelectorAll('[data-uup]').forEach(b => b.onclick = () => askUpgrade(S, b.dataset.uup, i, again));
   el.querySelectorAll('[data-hh]').forEach(b => b.onclick = () => { app.aptPid = b.dataset.hh; aptSheet(i); });
   if (el.querySelector('#aConv')) el.querySelector('#aConv').onclick = () => askConvert(S, i, again);
+  el.querySelectorAll('[data-lk="biz"]').forEach(x => x.onclick = () => trBubble(x, 'lk_biz', { icon: 'lock', n: `Level ${L.bizLevel()}`, d: `Reach level ${L.bizLevel()} to turn a ground-floor apartment into a business.` }));
   if (!head) { ['#aNotice', '#aKick'].forEach(sel => { const x = el.querySelector(sel); if (x) x.remove(); }); }
   el.querySelectorAll('[data-nb]').forEach(b => b.onclick = () => openApt(+b.dataset.nb));
   el.querySelectorAll('[data-op]').forEach(b => b.onclick = () => { app.openApp = app.openApp === b.dataset.op ? null : b.dataset.op; again(); });
@@ -1314,9 +1316,9 @@ function ownStartFlow(S, i, ed, done) {
   const draw = () => {
     const T = L.bizDef(st.v); const LG = L.LOGO; const cost = L.ownSetupCost(S, i, st.v);
     if (page === 'pick') {
-      modal(`<h2>${ic('store', 'in')} Run it yourself</h2><div class="blist">${keys.map(k => { const D = L.bizDef(k); const ok = L.bizUnlockedV(S, k); return `<button data-ok="${k}" class="${st.v === k ? 'on' : ''}" ${ok ? '' : 'disabled'}><span class="di" style="--bc:${ok ? D.col : '#a8a0b8'}">${ic(ok ? D.icon : 'lock')}</span><span class="grow"><b>${D.name}</b><span class="btri">${ok ? D.traits.map(t => `<i class="${L.BIZ_TRAITS[t].bad ? 'bad' : ''}" data-btr="${t}">${ic(L.BIZ_TRAITS[t].icon)}</i>`).join('') : `${ic('star', 'in')} Level ${D.lv}`}</span></span>${ok ? `<small>${L.fmt(S, L.ownSetupCost(S, i, k))}</small>` : ''}</button>`; }).join('')}</div>
+      modal(`<h2>${ic('store', 'in')} Run it yourself</h2><div class="blist">${keys.map(k => { const D = L.bizDef(k); const ok = L.bizUnlockedV(S, k); return `<button ${ok ? `data-ok="${k}"` : `data-lk="b${k}"`} class="${st.v === k ? 'on' : ''} ${ok ? '' : 'lockd'}"><span class="di" style="--bc:${ok ? D.col : '#a8a0b8'}">${ic(ok ? D.icon : 'lock')}</span><span class="grow"><b>${D.name}</b><span class="btri">${ok ? D.traits.map(t => `<i class="${L.BIZ_TRAITS[t].bad ? 'bad' : ''}" data-btr="${t}">${ic(L.BIZ_TRAITS[t].icon)}</i>`).join('') : `${ic('star', 'in')} Level ${D.lv}`}</span></span>${ok ? `<small>${L.fmt(S, L.ownSetupCost(S, i, k))}</small>` : ''}</button>`; }).join('')}</div>
         <div class="ch"><button class="ghost" id="oNo">Cancel</button></div>`, m => {
-        bindTrs(m); tour('biz_pick'); m.querySelector('.blist').addEventListener('scroll', () => { const o = document.querySelector('.trbub'); if (o) o.remove(); });
+        bindTrs(m); tour('biz_pick'); m.querySelectorAll('[data-lk]').forEach(x => x.onclick = () => { const D = L.bizDef(x.dataset.lk.slice(1)); trBubble(x, x.dataset.lk, { icon: 'lock', n: D.name, d: `Unlocks at level ${D.lv}.` }); }); m.querySelector('.blist').addEventListener('scroll', () => { const o = document.querySelector('.trbub'); if (o) o.remove(); });
         m.querySelectorAll('[data-ok]').forEach(x => x.onclick = () => { const old = L.BIZD[st.v]; st.v = x.dataset.ok; const D = L.BIZD[st.v]; if (st.logo.icon === old.icon) st.logo.icon = D.icon; if (st.logo.c1 === old.col) st.logo.c1 = D.col; page = 'look'; draw(); });
         m.querySelector('#oNo').onclick = () => { closeModal(); done && done(); };
       });

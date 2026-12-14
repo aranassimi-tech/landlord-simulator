@@ -647,6 +647,7 @@ V5 was built on a work branch and play-tested through a private Claude preview, 
   - Your landlord traits matter (for example charming sells more, handy fixes the shop cheaper).
   - Tenants are customers: happy tenants spend more, and tenant discounts are a new way to make them happy.
   - You can sell your business, either to a new owner who then rents the space, or as a going concern.
+- Locked preview (14 Dec 2026): below the unlock level, ground-floor apartments show a greyed "Make it a business space" button with a lock and the level; tapping it shows a bubble explaining why. Businesses not yet unlocked in the "Run it yourself" list are greyed with a lock and an "Unlocks at level X" bubble.
 - Play-testing: during development the preview had a "Test save: businesses" button fed by `game/v5test.json` (written by `tools/sim/v5save.js`). The button and the file were removed at launch.
 
 **Later ideas**
