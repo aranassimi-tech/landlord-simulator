@@ -54,11 +54,18 @@ async def main():
     await rate(10)
     # pause-on important
     await pg.evaluate("() => { const o=JSON.parse(localStorage.getItem('ll_settings')); o.pauseOn='important'; localStorage.setItem('ll_settings', JSON.stringify(o)); }")
-    await pg.evaluate("() => { const S=__app.S; const p=LL.tenantsList(S)[0]||null; LL._ev(S,'plants','Plants','A tenant wants plants',['a','b'],{p: p&&p.id}); }")
+    # running time above may have opened real events (e.g. heating in winter); an open window pauses the game, so clear them
+    CLR = "() => { const S=__app.S; S.events=[]; S.achPop=[]; S.waiting=[]; __app.queue.length=0; if (typeof closeModal==='function') closeModal(); }"
+    await pg.evaluate("() => document.querySelector('#spd [data-v=\"0\"]').click()"); await pg.evaluate(CLR)
+    # a minor request needs a real tenant: advertise one apartment and let the first applicant move in
+    nt = await pg.evaluate("() => { const S=__app.S; const i=S.building.units.findIndex((u,k)=>!u.tenant&&S.livesIn!==k); LL.postNotice(S,i,'standard'); for(let d=0; d<60 && !LL.tenantsList(S).length; d++){ const u=S.building.units[i]; if(u.notice&&u.notice.apps.length&&!u.notice.arrivals.length) LL.acceptApplicant(S,i,u.notice.apps[0].id,12,{}); LL.tick(S); } S.events=[]; S.waiting=[]; S.achPop=[]; return LL.tenantsList(S).length; }")
+    ok('a tenant moves in for the request test', nt > 0, str(nt))
+    await pg.evaluate("() => { const S=__app.S; const p=LL.tenantsList(S)[0]; LL._ev(S,'plants','Plants','A tenant wants plants',['a','b'],{p: p.id}); }")
     await pg.wait_for_timeout(1500)
     w = await pg.evaluate("() => (__app.S.waiting||[]).some(e=>e.kind==='plants')"); ok('important only: minor request waits in mailbox', w)
     await pg.evaluate("() => { const o=JSON.parse(localStorage.getItem('ll_settings')); o.pauseOn='all'; localStorage.setItem('ll_settings', JSON.stringify(o)); document.querySelectorAll('#mbox button').forEach(b=>b.click()); }")
     # bgRun
+    await pg.evaluate(CLR); await pg.evaluate("() => document.querySelector('#spd [data-v=\"1\"]').click()")
     await pg.evaluate("() => { setSetting('bgRun', false); window.openSheet('menu'); }"); d0 = await pg.evaluate("() => __app.acc + __app.S.day*10000"); await pg.wait_for_timeout(1200); d1 = await pg.evaluate("() => __app.acc + __app.S.day*10000")
     ok('menus pause the game by default', abs(d1-d0) < 1, f'{d1-d0:.0f}')
     await pg.evaluate("() => { setSetting('bgRun', true); window.openSheet('building'); }"); d0 = await pg.evaluate("() => __app.acc + __app.S.day*10000"); await pg.wait_for_timeout(1200); d1 = await pg.evaluate("() => __app.acc + __app.S.day*10000")
@@ -81,7 +88,10 @@ async def main():
     # music
     await pg.evaluate("() => setSetting('music', true)"); await pg.wait_for_timeout(800); ok('music starts', await pg.evaluate("() => typeof MUS!=='undefined' ? !!__dbg.MUS.gain : 'nomus'")); await pg.evaluate("() => setSetting('music', false)"); await pg.wait_for_timeout(500); ok('music stops', await pg.evaluate("() => typeof MUS!=='undefined' ? !MUS.gain : 'nomus'"))
     # autosave every day
-    await pg.evaluate("() => setSetting('autosave','day')"); s0 = await pg.evaluate("() => (JSON.parse(localStorage.getItem('ll_slot'+__app.S.slot))||{}).day"); await pg.evaluate("() => document.querySelector('#spd [data-v=\"4\"]').click()"); await pg.wait_for_timeout(3500)
+    await pg.evaluate("() => setSetting('autosave','day')"); s0 = await pg.evaluate("() => (JSON.parse(localStorage.getItem('ll_slot'+__app.S.slot))||{}).day"); await pg.evaluate(CLR); await pg.evaluate("() => document.querySelector('#spd [data-v=\"4\"]').click()")
+    for k in range(14):
+      await pg.wait_for_timeout(250); await pg.evaluate(CLR)
+   
     s1 = await pg.evaluate("() => (JSON.parse(localStorage.getItem('ll_slot'+__app.S.slot))||{}).day"); ok('autosave every day', s1 is not None and (s0 is None or s1 > s0), f'{s0}->{s1}')
     for k in range(10):
       if await pg.is_visible('#modal.on'): await pg.click('#mbox button >> nth=0'); await pg.wait_for_timeout(150)
