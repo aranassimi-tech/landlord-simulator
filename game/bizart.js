@@ -126,7 +126,7 @@
     }
     inUps(ctx, b, v, X, W, r, fl, d, open, night, t, i, cx);
     // the owner behind the counter, customers in front
-    if (p && open) { const ox = v === 'laundromat' || v === 'arcade' ? X + W - 14 : b.t === 'studio' ? X + Math.round(W * .45) : cx + 2; A.sprite(ctx, p.avatar, Math.min(X + W - 13, ox), fl - 18, Math.floor(t / 400), 'stand', 'bizowner', p.age); }
+    if (p && open) { const ox = v === 'laundromat' || v === 'arcade' ? X + W - 14 : b.t === 'studio' ? X + Math.round(W * .45) : cx + 2; A.sprite(ctx, p.avatar, Math.min(X + W - 13, ox), fl - 18, Math.floor(t / 400), 'stand', 'bizowner', p.age); const q2 = L.ownStaff2 && L.ownStaff2(S, b); if (q2) { const x2 = Math.min(X + W - 13, ox) - 15; A.sprite(ctx, q2.avatar, x2 < X + 2 ? Math.min(X + W - 13, ox) + 13 : x2, fl - 18, Math.floor(t / 400) + 2, 'stand', 'bizowner', q2.age); } }
     const n = A.bizCustomers(S, b, hour);
     for (let k = 0; k < n; k++) { const span = Math.max(10, W - 30); const cx2 = X + 4 + Math.round(((k * 37 + i * 13 + Math.floor(t / 4000) * 11) % span)); A.sprite(ctx, cust(k + i * 3), cx2, fl - 18 - (Math.floor(t / 300 + k) % 2 && b.t === 'studio' && v === 'gym' ? 1 : 0), Math.floor(t / 260) + k, 'stand', null, 30); }
     // lamps

@@ -164,7 +164,7 @@ function ask(title, text, choices, cb, look) {
   const who = (look.people || []).length ? `<div class="evp">${look.people.map(p => `<span>${pt(p.avatar, 3)}<b>${esc(p.first)}</b></span>`).join('')}</div>` : '';
   modal(`${head}<h2>${esc(title)}</h2>${who}<p>${esc(text)}</p><div class="ch">${choices.map((c, i) => `<button data-i="${i}" class="${i === 0 ? 'pri' : 'ghost'}">${esc(c)}</button>`).join('')}</div>`, b => b.querySelectorAll('[data-i]').forEach(x => x.onclick = () => { A.highlight = -1; cb(+x.dataset.i); }));
 }
-const EVLOOK = { biz_upask: ['wrench', '#4c8cff'], biz_renew: ['book', '#4c8cff'], biz_late: ['coins', '#ff6a80'], own_raise: ['coins', '#ffb347'], own_sick: ['heart', '#ff6a80'], own_star: ['star', '#ffb020'], own_tired: ['bolt', '#ff6a80'], own_critic: ['star', '#7a5af0'], own_viral: ['sparkle', '#ff5aa8'], own_angry: ['bolt', '#ff6a80'], own_regular: ['heart', '#2fcf8f'], own_late: ['clock', '#ffb347'], own_deal: ['bag', '#2bb673'], own_price: ['coins', '#ff6a80'], own_spoil: ['trash', '#7a7aa0'], own_rival: ['store', '#b04a8a'], own_inspect: ['check', '#4c8cff'], own_festival: ['party', '#ff7ab8'], own_quit: ['door', '#ff6a80'], trumpet: ['music', '#b07ae0'], trumpet_concert: ['music', '#b07ae0'], pigeons: ['leaf', '#7a7aa0'], pigeon_mess: ['trash', '#7a7aa0'], wrongmail: ['mail', '#4cc3ff'], gnome: ['star', '#2bb673'], gnome_more: ['star', '#2bb673'], karaoke: ['music', '#ff7ab8'], nurse: ['moon', '#4cc3ff'], chef: ['heart', '#ff9a3c'], influencer: ['star', '#ff7ab8'], viral: ['star', '#ffb347'], exams: ['book', '#4cc3ff'], exam_result: ['book', '#4cc3ff'], lawyer: ['book', '#7a7aa0'], trades: ['wrench', '#ff9a3c'], dj: ['music', '#ff7ab8'], watch: ['key', '#4cc3ff'], retiree: ['leaf', '#2bb673'], parcels: ['box', '#ff9a3c'], parcels_again: ['box', '#ff5a6e'], smell: ['q', '#a8a050'], candles: ['moon', '#ffb347'], keys: ['key', '#ffb347'], elevator: ['bolt', '#ff5a6e'], straydog: ['paw', '#d8702a'], dog_vet: ['paw', '#d8702a'], newjob: ['star', '#2bb673'], longer_lease: ['cal', '#2bb673'], lostjob: ['coins', '#ff5a6e'], lostjob_end: ['coins', '#4cc3ff'], parents: ['people', '#ff9a3c'], puppy: ['paw', '#ff7ab8'], puppy_chew: ['door', '#ff9a3c'], puppy_class: ['paw', '#2bb673'], birthday: ['party', '#ff7ab8'], heartbreak: ['heart', '#7a7aa0'], graduation: ['party', '#2bb673'], snow: ['snow', '#29adff'], spring: ['sun', '#2bb673'], bbq: ['party', '#ff9a3c'], heatwave: ['sun', '#ff7a59'], leaves: ['leaf', '#d8702a'], storm: ['bolt', '#7a7aa0'], heatset: ['snow', '#29adff'], heatoff: ['sun', '#2bb673'], movein: ['heart', '#ff4f86'], split: ['bolt', '#ff9a3c'], rulebreak: ['book', '#ff9a3c'], feud: ['bolt', '#ff5a6e'], argue: ['bolt', '#ff9a3c'], partysuggest: ['party', '#ff7ab8'], cleaningsuggest: ['sparkle', '#2bb673'], noise: ['bolt', '#a98bff'], problem: ['wrench', '#ff5a6e'], late: ['coins', '#ff9a3c'], missed: ['bank', '#e8455a'], renew: ['cal', '#4cc3ff'], lowerrent: ['coins', '#ffb347'], partyask: ['party', '#ff7ab8'], plants: ['leaf', '#2fcf8f'], locked: ['key', '#7a5cff'], lostcat: ['paw', '#ffb347'], smoke: ['smoke', '#8a80a8'], pests: ['bolt', '#8a6a4a'], stairpests: ['bolt', '#8a6a4a'], paint: ['sparkle', '#4cc3ff'], leaving: ['door', '#ff9a3c'], bizhelp: ['store', '#ff9a3c'], biz_truck: ['truck', '#ff9a3c'], biz_queue: ['people', '#2bb673'], biz_tasting: ['cup', '#e8893a'], biz_noise: ['vol', '#b04a8a'], biz_smell: ['cup', '#e8893a'], bizs_contest: ['star', '#e8893a'], bizs_contest_res: ['star', '#ffb347'], bizs_band: ['music', '#b04a8a'], bizs_rival: ['bag', '#ff5a6e'], bizs_grow: ['chart', '#2bb673'], bizs_anniv: ['party', '#ff7ab8'], bizt_job: ['store', '#4c8cff'], bizt_rowdy: ['glass', '#ff5a6e'], bizt_regular: ['heart', '#ff7ab8'], bizt_deal: ['coins', '#2bb673'] };
+const EVLOOK = { own_perk: ['star', '#7a5af0'], biz_upask: ['wrench', '#4c8cff'], biz_renew: ['book', '#4c8cff'], biz_late: ['coins', '#ff6a80'], own_raise: ['coins', '#ffb347'], own_sick: ['heart', '#ff6a80'], own_star: ['star', '#ffb020'], own_tired: ['bolt', '#ff6a80'], own_critic: ['star', '#7a5af0'], own_viral: ['sparkle', '#ff5aa8'], own_angry: ['bolt', '#ff6a80'], own_regular: ['heart', '#2fcf8f'], own_late: ['clock', '#ffb347'], own_deal: ['bag', '#2bb673'], own_price: ['coins', '#ff6a80'], own_spoil: ['trash', '#7a7aa0'], own_rival: ['store', '#b04a8a'], own_inspect: ['check', '#4c8cff'], own_festival: ['party', '#ff7ab8'], own_quit: ['door', '#ff6a80'], trumpet: ['music', '#b07ae0'], trumpet_concert: ['music', '#b07ae0'], pigeons: ['leaf', '#7a7aa0'], pigeon_mess: ['trash', '#7a7aa0'], wrongmail: ['mail', '#4cc3ff'], gnome: ['star', '#2bb673'], gnome_more: ['star', '#2bb673'], karaoke: ['music', '#ff7ab8'], nurse: ['moon', '#4cc3ff'], chef: ['heart', '#ff9a3c'], influencer: ['star', '#ff7ab8'], viral: ['star', '#ffb347'], exams: ['book', '#4cc3ff'], exam_result: ['book', '#4cc3ff'], lawyer: ['book', '#7a7aa0'], trades: ['wrench', '#ff9a3c'], dj: ['music', '#ff7ab8'], watch: ['key', '#4cc3ff'], retiree: ['leaf', '#2bb673'], parcels: ['box', '#ff9a3c'], parcels_again: ['box', '#ff5a6e'], smell: ['q', '#a8a050'], candles: ['moon', '#ffb347'], keys: ['key', '#ffb347'], elevator: ['bolt', '#ff5a6e'], straydog: ['paw', '#d8702a'], dog_vet: ['paw', '#d8702a'], newjob: ['star', '#2bb673'], longer_lease: ['cal', '#2bb673'], lostjob: ['coins', '#ff5a6e'], lostjob_end: ['coins', '#4cc3ff'], parents: ['people', '#ff9a3c'], puppy: ['paw', '#ff7ab8'], puppy_chew: ['door', '#ff9a3c'], puppy_class: ['paw', '#2bb673'], birthday: ['party', '#ff7ab8'], heartbreak: ['heart', '#7a7aa0'], graduation: ['party', '#2bb673'], snow: ['snow', '#29adff'], spring: ['sun', '#2bb673'], bbq: ['party', '#ff9a3c'], heatwave: ['sun', '#ff7a59'], leaves: ['leaf', '#d8702a'], storm: ['bolt', '#7a7aa0'], heatset: ['snow', '#29adff'], heatoff: ['sun', '#2bb673'], movein: ['heart', '#ff4f86'], split: ['bolt', '#ff9a3c'], rulebreak: ['book', '#ff9a3c'], feud: ['bolt', '#ff5a6e'], argue: ['bolt', '#ff9a3c'], partysuggest: ['party', '#ff7ab8'], cleaningsuggest: ['sparkle', '#2bb673'], noise: ['bolt', '#a98bff'], problem: ['wrench', '#ff5a6e'], late: ['coins', '#ff9a3c'], missed: ['bank', '#e8455a'], renew: ['cal', '#4cc3ff'], lowerrent: ['coins', '#ffb347'], partyask: ['party', '#ff7ab8'], plants: ['leaf', '#2fcf8f'], locked: ['key', '#7a5cff'], lostcat: ['paw', '#ffb347'], smoke: ['smoke', '#8a80a8'], pests: ['bolt', '#8a6a4a'], stairpests: ['bolt', '#8a6a4a'], paint: ['sparkle', '#4cc3ff'], leaving: ['door', '#ff9a3c'], bizhelp: ['store', '#ff9a3c'], biz_truck: ['truck', '#ff9a3c'], biz_queue: ['people', '#2bb673'], biz_tasting: ['cup', '#e8893a'], biz_noise: ['vol', '#b04a8a'], biz_smell: ['cup', '#e8893a'], bizs_contest: ['star', '#e8893a'], bizs_contest_res: ['star', '#ffb347'], bizs_band: ['music', '#b04a8a'], bizs_rival: ['bag', '#ff5a6e'], bizs_grow: ['chart', '#2bb673'], bizs_anniv: ['party', '#ff7ab8'], bizt_job: ['store', '#4c8cff'], bizt_rowdy: ['glass', '#ff5a6e'], bizt_regular: ['heart', '#ff7ab8'], bizt_deal: ['coins', '#2bb673'] };
 Object.assign(EVLOOK, { lift_stuck: ['bolt', '#ff9a3d'], tailgater: ['key', '#7a7aa0'], tailgater_again: ['key', '#ff5a6e'], intercom: ['bolt', '#4cc3ff'], fire_drill: ['smoke', '#ff5a6e'], house_party: ['party', '#ff7ab8'], exam_week: ['book', '#4cc3ff'], chore_war: ['trash', '#ffb347'], gossip_chain: ['people', '#b07ae0'], flea_market: ['coins', '#2fcf8f'], fireplace: ['home', '#ff9a3d'], heritage: ['star', '#ffb347'], bingo: ['party', '#2fcf8f'], loud_tv: ['music', '#b07ae0'], photoshoot: ['sparkle', '#ff7ab8'], groceries: ['box', '#2fcf8f'], hedge: ['leaf', '#2fcf8f'], garden_party: ['leaf', '#2fcf8f'] });
 function evLook(S, e) {
   const d = e.data || {}; const ids = [d.a, d.b, d.p, d.o, d.q].filter(Boolean); const people = ids.map(id => L.person(S, id)).filter(Boolean);
@@ -662,6 +662,7 @@ function guideStep() {
 
 // ---------------- icons ----------------
 const ICONS = {
+  bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20.5a2 2 0 0 0 4 0"/><path d="M12 3v2"/>',
   truck: '<path d="M2 6h11v10H2z"/><path d="M13 9h4.5l3.5 4v3h-8"/><circle cx="6" cy="17.5" r="2"/><circle cx="17" cy="17.5" r="2"/>',
   tag: '<path d="M3 12.5V4h8.5l9 9-8.5 8.5z"/><circle cx="7.5" cy="8.5" r="1.5"/>',
   home: '<path d="M4 21V10l8-6 8 6v11"/><path d="M9 21v-6h6v6"/>',
@@ -791,7 +792,7 @@ function purgeNotes() { const S = app.S; if (!S || !app.noteSeen || !app.noteSee
 function shClose() { purgeNotes(); app.sheetKey = null; $('#sheet').classList.remove('on'); app.sel = -1; app.sheetLive = null; document.querySelectorAll('#bbar button').forEach(b => b.classList.remove('cur')); }
 function openSheet(kind, arg) {
   if (kind !== 'inbox' || app.inboxMode !== 'notes') purgeNotes();
-  setTimeout(() => { const S2 = app.S; if (!S2) return; const k2 = kind === 'money' && app.monTab === 'prov' ? 'prov' : kind === 'tenants' && app.tenTab === 'rel' ? 'rel' : kind === 'apt' ? (S2.building.units[arg].biz ? (S2.building.units[arg].biz.owner ? 'biz' : S2.building.units[arg].biz.ad && $('.pitches') ? 'biz_pitch' : null) : S2.building.units[arg].bizConv ? null : !L.tenantOf(S2, S2.building.units[arg]) && S2.hints.t_apt_empty && $('.bizopt') ? 'biz_open' : L.tenantOf(S2, S2.building.units[arg]) ? ['apt_tenant', $('.dreamc') && 'dream', $('.kidrow') && 'kids'].find(t => t && !S2.hints['t_' + t]) || 'apt_tenant' : 'apt_empty') : kind === 'building' && S2.hints.t_building && S2.insp ? 'insp_tile' : kind; if (TOURS[k2] && $('#sheet').classList.contains('on') && !modalOpen()) tour(k2); }, 350);
+  setTimeout(() => { const S2 = app.S; if (!S2) return; const k2 = kind === 'money' && app.monTab === 'prov' ? 'prov' : kind === 'tenants' && app.tenTab === 'rel' ? 'rel' : kind === 'apt' ? (S2.building.units[arg].biz ? (S2.building.units[arg].biz.owner ? 'biz' : S2.building.units[arg].biz.mine ? 'biz_own' : S2.building.units[arg].biz.ad && $('.pitches') ? 'biz_pitch' : null) : S2.building.units[arg].bizConv ? null : !L.tenantOf(S2, S2.building.units[arg]) && S2.hints.t_apt_empty && $('.bizopt') ? 'biz_open' : L.tenantOf(S2, S2.building.units[arg]) ? ['apt_tenant', $('.dreamc') && 'dream', $('.kidrow') && 'kids'].find(t => t && !S2.hints['t_' + t]) || 'apt_tenant' : 'apt_empty') : kind === 'building' && S2.hints.t_building && S2.insp ? 'insp_tile' : kind; if (TOURS[k2] && $('#sheet').classList.contains('on') && !modalOpen()) tour(k2); }, 350);
   if (kind === 'prov') { app.monTab = 'prov'; kind = 'money'; }
   const el = $('#sheet'); const key = kind + ':' + (arg == null ? '' : arg); if (!el.classList.contains('on') || app.sheetKey !== key) { el.classList.add('anim'); clearTimeout(app.animT); app.animT = setTimeout(() => el.classList.remove('anim'), 450); } if (app.sheetKey !== key) el.scrollTop = 0; app.sheetKey = key; el.classList.add('on'); app.sheetLive = null;
   document.querySelectorAll('#bbar button').forEach(b => b.classList.toggle('cur', b.dataset.s === ({ loan: 'money', costs: 'money', flow: 'money', worth: 'money', reviews: 'money', cond: 'building', home: 'building' }[kind] || kind)));
@@ -1329,14 +1330,19 @@ function ownHtml(S, i) {
   const b = S.building.units[i].biz; const m = b.mine; const f = L.ownForecast(S, i); const q = L.ownStaff(S, b); const o = L.bizHours(b);
   const seg = (k, lab, icon) => `<div class="oset"><span>${ic(icon, 'in')} ${lab}</span><div class="segc" data-os="${k}">${L.OWN_SET[k].map((x, v) => `<button data-v="${v}" class="${m[k] === v ? 'on' : ''} ${k === 'hours' && v === 2 && !q ? 'cool' : ''}">${x.n}</button>`).join('')}</div></div>`;
   const sp = m.special && m.special.until > S.day ? m.special : null;
+  L.ownEnsure(S, b); const lv = L.fameLv(b); const rt = L.ownRating(b); const q2 = L.ownStaff2(S, b);
   return `<button class="osign tap" id="oEdit">${logoHtml(m.logo, 44)}<b>${esc(b.name)}</b>${ic('edit', 'in')}</button>
+    <button class="ofame" id="oFame"><span class="flv">${ic('star')}<b>${lv}</b></span><span class="grow"><b>${L.FAME[lv - 1].n}</b><span class="hbar"><i style="width:${Math.round(L.fameProg(b) * 100)}%;background:#ffb020"></i></span></span><span class="orate">${stars(Math.round(rt))}<small>${rt.toFixed(1)}</small></span></button>
     <div class="bizc"><span class="di" style="--bc:${L.bizDef(b).col}">${ic(L.bizDef(b).icon)}</span><span class="grow"><b>${b.h >= 70 ? 'Booming' : b.h >= 50 ? 'Doing fine' : b.h >= 35 ? 'Slow' : 'Struggling'}</b>${hbar(b.h)}</span><b class="dp">${Math.round(b.h)}</b></div>${bizTrs(L.bizDef(b))}
     <div class="lbl">${ic('coins', 'in')} Month</div>
     <div class="omoney"><span>${ic('chart', 'in')}<b class="good">+${L.fmt(S, f.t)}</b><small>Takings</small></span><span>${ic('bag', 'in')}<b>−${L.fmt(S, f.g)}</b><small>Stock</small></span><span>${ic('people', 'in')}<b>−${L.fmt(S, f.w)}</b><small>Wages</small></span><span>${ic('bank', 'in')}<b>−${L.fmt(S, f.r)}</b><small>Running</small></span><span class="tot">${ic('coins', 'in')}<b class="${f.p >= 0 ? 'good' : 'bad'}">${f.p >= 0 ? '+' : '−'}${L.fmt(S, Math.abs(f.p))}</b><small>Profit</small></span></div>
     ${m.hist.length ? `<div class="ohist">${m.hist.slice(-6).map(x => { const mx = Math.max(1, ...m.hist.slice(-6).map(z => Math.abs(z.p))); return `<i class="${x.p >= 0 ? 'up' : 'dn'}" style="height:${Math.max(6, Math.round(Math.abs(x.p) / mx * 40))}px" title="${L.fmt(S, x.p)}"></i>`; }).join('')}</div>` : ''}
+    <div class="lbl">${ic('book', 'in')} Menu${m.trend ? ` <span class="small">· ${ic('sparkle', 'in')} ${esc(L.menuOf(b)[m.trend.k].n)}</span>` : ''}</div>
+    <div class="omenu">${m.menu.map((k, n) => menuCard(S, b, L.menuOf(b)[k], `data-ms="${n}"`)).join('')}</div>
     <div class="lbl">${ic('people', 'in')} Behind the counter</div>
-    ${q ? `<div class="who">${pt(q.avatar, 3)}<div class="grow"><b>${esc(q.first)} ${esc(q.last)}</b> ${stars(skillStars(q))}<br><span class="small mute">${L.fmt(S, L.ownWage(S, b))}/mo</span> <span class="small">${traitChips(q)}</span></div><div class="mood">${face(q.happy, 32)}</div></div>
-      <div class="row"><button class="ghost grow" id="oHire">${ic('people')} Replace</button><button class="ghost grow bad" id="oFire">${ic('x')} Let go</button></div>`
+    ${q ? `${staffRow(S, b, q)}
+      <div class="row"><button class="ghost grow" id="oHire">${ic('people')} Replace</button><button class="ghost grow bad" id="oFire">${ic('x')} Let go</button></div>
+      ${q2 ? `${staffRow(S, b, q2)}<div class="row"><button class="ghost grow" id="oHire2">${ic('people')} Replace</button><button class="ghost grow bad" id="oFire2">${ic('x')} Let go</button></div>` : lv >= 3 ? `<button class="ghost" id="oHire2" style="width:100%">${ic('plus')} ${ic('people')}</button>` : `<button class="ghost cool" disabled style="width:100%">${ic('lock')} ${ic('people')} ${L.FAME[2].n}</button>`}`
     : `<div class="who">${pt(S.landlord.avatar, 3)}<div class="grow"><b>You</b><br><span class="small mute">${ic('bolt', 'in')} Tired</span><span class="hbar"><i style="width:${Math.min(100, Math.round(m.tired || 0))}%;background:${(m.tired || 0) > 50 ? 'var(--bad)' : '#e8a010'}"></i></span></div></div>
       <button class="pri" id="oHire" style="width:100%">${ic('people')} Hire staff</button>`}
     <div class="lbl">${ic('wrench', 'in')} Run it</div>
@@ -1355,17 +1361,81 @@ function ownBind(S, i, el, again) {
   el.querySelectorAll('[data-osp]').forEach(x => x.onclick = () => { const k = x.dataset.osp; const D = L.OWN_SPECIAL[k]; const c = L.ownSpecialCost(S, i, k);
     ask(L.ownSpecialName(b, k), `${L.fmt(S, c)} · ${D.days} days`, ['Go', 'Cancel'], c2 => { closeModal(); if (c2 === 0) { const e = L.ownSpecial(S, i, k); if (e) toast(e); else snd('coin'); } again(); }, { icon: D.icon, color: '#ffb347' }); });
   q('#oHire').onclick = () => hireFlow(S, i, again);
+  if (q('#oHire2')) q('#oHire2').onclick = () => hireFlow(S, i, again, 2);
+  if (q('#oFire2')) q('#oFire2').onclick = () => { const p = L.ownStaff2(S, b); ask(`Let ${p.first} go?`, '', [`Let ${p.first} go`, 'Cancel'], c => { closeModal(); if (c === 0) L.ownFire(S, i, false, 2); again(); }); };
+  q('#oFame').onclick = () => reviewsPop(S, i);
+  el.querySelectorAll('[data-ms]').forEach(x => x.onclick = () => menuPick(S, i, +x.dataset.ms, again));
   if (q('#oFire')) q('#oFire').onclick = () => { const p = L.ownStaff(S, b); ask(`Let ${p.first} go?`, '', [`Let ${p.first} go`, 'Cancel'], c => { closeModal(); if (c === 0) L.ownFire(S, i); again(); }); };
   q('#oSell').onclick = () => { const amt = L.ownOffer(S, i); ask(`Sell ${b.name}?`, `${L.fmt(S, amt)}. The buyer rents the space from you on a 2-year lease.`, [`Sell · ${L.fmt(S, amt)}`, 'Keep it'], c => { closeModal(); if (c === 0) { const e = L.ownSell(S, i); if (e) toast(e); else { snd('coin'); toast(`${b.name} sold`); } } again(); pump(); }, { icon: 'coins', color: '#2fcf8f' }); };
   q('#oClose').onclick = () => ask(`Close ${b.name}?`, '', ['Close it', 'Cancel'], c => { closeModal(); if (c === 0) L.ownClose(S, i); again(); }, { icon: 'door', color: '#ff6a80' });
 }
-function hireFlow(S, i, again) {
+function hireFlow(S, i, again, slot) {
   const cs = L.ownCands(S, i);
   modal(`<div class="evh" style="--c:var(--sky)"><span class="evi">${ic('people')}</span></div><h2>Hire staff</h2>
     <div class="list">${cs.map(q => `<div class="li col"><div class="who">${pt(q.avatar, 3)}<div class="grow"><b>${esc(q.first)} ${esc(q.last)}</b>, ${q.age}<br>${stars(skillStars(q))}<br><span class="small">${traitChips(q)}</span></div><b>${L.fmt(S, q.wage)}<small class="mute">/mo</small></b></div><button class="pri" data-hire="${q.id}" style="width:100%">${ic('check')} Hire</button></div>`).join('')}</div>
     <div class="ch"><button class="ghost" id="hNo">Not now</button></div>`, m => {
     m.querySelector('#hNo').onclick = () => { closeModal(); again(); };
-    m.querySelectorAll('[data-hire]').forEach(x => x.onclick = () => { const e = L.ownHire(S, i, x.dataset.hire); closeModal(); if (e) toast(e); else { snd('coin'); toast(`${L.person(S, x.dataset.hire).first} starts tomorrow`); } again(); });
+    m.querySelectorAll('[data-hire]').forEach(x => x.onclick = () => { const e = L.ownHire(S, i, x.dataset.hire, slot); closeModal(); if (e) toast(e); else { snd('coin'); toast(`${L.person(S, x.dataset.hire).first} starts tomorrow`); } again(); });
+  });
+}
+function staffRow(S, b, q) {
+  const lv = L.staffLv(q); const pr = lv >= 5 ? 100 : Math.round((q.sxp || 0) / L.staffNeed(q) * 100);
+  return `<div class="who">${pt(q.avatar, 3)}<div class="grow"><b>${esc(q.first)} ${esc(q.last)}</b> ${stars(skillStars(q))}<br><span class="slv">${ic('star', 'in')}${lv}</span><span class="hbar sxp"><i style="width:${pr}%;background:#7a5af0"></i></span> <span class="small mute">${L.fmt(S, L.ownWage1(S, b, q))}/mo</span><br><span class="small">${(q.perks || []).map(k => `<span class="chip perk">${ic(L.PERKS[k].icon, 'in')} ${L.PERKS[k].n}</span>`).join('')}${traitChips(q)}</span></div><div class="mood">${face(q.happy, 32)}</div></div>`;
+}
+function menuCard(S, b, it, attr, locked) {
+  const k = L.menuItemK(S, b, it) - 1; const se = L.menuSeason(S, it); const tr = b.mine.trend && b.mine.trend.k === it.k;
+  return `<button class="mcard ${locked ? 'lock' : ''} ${tr ? 'trend' : ''}" ${attr}><span class="di" style="--bc:${locked ? '#a8a0b8' : it.col}">${ic(locked ? 'lock' : it.icon)}</span><b>${esc(it.n)}</b><small>${locked ? esc(L.FAME[it.lv - 1].n) : `<span class="${k >= 0 ? 'good' : 'bad'}">${k >= 0 ? '+' : '−'}${Math.abs(Math.round(k * 100))}%</span> ${'♥'.repeat(it.f)}`}</small>${tr ? `<i class="mt">${ic('sparkle')}</i>` : ''}${it.s ? `<i class="ms ${se > 0 ? 'on' : ''}">${ic({ summer: 'sun', winter: 'snow', spring: 'flower', autumn: 'leaf' }[it.s])}</i>` : ''}</button>`;
+}
+function menuPick(S, i, slot, again) {
+  const b = S.building.units[i].biz; const m = b.mine; const lv = L.fameLv(b);
+  modal(`<h2>${ic('book', 'in')} Menu</h2><div class="omenu pick">${L.menuOf(b).map(it => menuCard(S, b, it, `data-mk="${it.k}" ${it.lv > lv ? 'disabled' : ''}`, it.lv > lv).replace('class="mcard', `class="mcard ${m.menu.includes(it.k) ? 'on' : ''}`)).join('')}</div><div class="ch"><button class="ghost" id="mkNo">Cancel</button></div>`, x => {
+    x.querySelector('#mkNo').onclick = () => { closeModal(); again(); };
+    x.querySelectorAll('[data-mk]').forEach(y => y.onclick = () => { const e = L.menuSet(S, i, slot, +y.dataset.mk); closeModal(); if (e) toast(e); else snd('tap'); again(); });
+  });
+}
+function reviewsPop(S, i) {
+  const b = S.building.units[i].biz; const m = b.mine; const lv = L.fameLv(b); const rt = L.ownRating(b);
+  modal(`<div class="evh" style="--c:#ffb020"><span class="evi">${ic('star')}</span></div><h2>${esc(b.name)}</h2>
+    <div class="fladder">${L.FAME.map((F, n) => `<span class="${n < lv ? 'on' : ''}"><i>${ic(n < lv ? 'star' : 'lock')}</i><small>${esc(F.n)}</small></span>`).join('')}</div>
+    <div class="orate big">${stars(Math.round(rt))}<b>${rt.toFixed(1)}</b></div>
+    <div class="revs">${m.revs.slice().reverse().map(r => `<div class="rev"><i data-av="${m.revs.indexOf(r)}"></i><div class="grow"><b>${esc(r.n)}</b> ${stars(r.s)}<br><span class="small">${esc(r.t)}</span></div></div>`).join('') || `<p class="empty-note">${ic('star')}</p>`}</div>
+    <div class="ch"><button class="pri" id="mx">OK</button></div>`, x => {
+    x.querySelectorAll('[data-av]').forEach(z => { const r = m.revs[+z.dataset.av]; if (r && r.av) z.replaceWith(portrait(r.av, 3)); });
+    x.querySelector('#mx').onclick = closeModal;
+  });
+}
+// ---------- rush hour: serve the queue before they lose patience ----------
+function rushFlow(S, i) {
+  const b = S.building.units[i].biz; if (!b || !b.mine) return; const cfg = L.rushSetup(S, i);
+  const st = { t: cfg.t, q: [], served: 0, missed: 0, tips: 0, combo: 0, next: .3, help: 4, run: false, done: false };
+  const av = () => L.makePerson(S.country, {}).avatar;
+  modal(`<div class="rush"><div class="rtop"><span>${ic('clock', 'in')}<b id="rT">${cfg.t}</b></span><span>${ic('check', 'in')}<b id="rS">0</b></span><span>${ic('coins', 'in')}<b id="rC">${L.fmt(S, 0)}</b></span></div>
+    <div class="rq" id="rQ"></div>
+    <div class="rbtns">${cfg.items.map(it => `<button data-ri="${it.k}"><span class="di" style="--bc:${it.col}">${ic(it.icon)}</span><b>${esc(it.n)}</b></button>`).join('')}</div>
+    <div class="ch" id="rCh"><button class="pri" id="rGo">${ic('play')} ${ic('bell')}</button><button class="ghost" id="rNo">Not now</button></div></div>`, box => {
+    const Q = box.querySelector('#rQ');
+    const draw = () => { box.querySelector('#rT').textContent = Math.max(0, Math.ceil(st.t)); box.querySelector('#rS').textContent = st.served; box.querySelector('#rC').textContent = L.fmt(S, st.served * cfg.ticket + st.tips); };
+    const add = () => { if (st.q.length >= 4) return; const it = cfg.trend != null && cfg.items.some(x => x.k === cfg.trend) && Math.random() < .4 ? cfg.items.find(x => x.k === cfg.trend) : cfg.items[Math.floor(Math.random() * cfg.items.length)];
+      const el = document.createElement('div'); el.className = 'rcu in'; el.innerHTML = `<span class="rbub" style="--bc:${it.col}">${ic(it.icon)}<small>${esc(it.n)}</small></span><span class="rpat"><i></i></span>`; el.prepend(portrait(av(), 3)); Q.appendChild(el);
+      st.q.push({ it, left: cfg.pat, el }); };
+    const drop = (c, ok) => { st.q = st.q.filter(x => x !== c); c.el.classList.add(ok ? 'ok' : 'gone'); setTimeout(() => c.el.remove(), 350); };
+    const serve = c => { drop(c, true); st.served++; st.combo++; if (st.combo >= 3) { const tp = Math.max(1, Math.round(cfg.ticket * .3)); st.tips += tp; } snd('coin'); draw(); };
+    box.querySelectorAll('[data-ri]').forEach(x => x.onclick = () => { if (!st.run) return; const k = +x.dataset.ri; const c = st.q.filter(z => z.it.k === k).sort((a, z) => a.left - z.left)[0];
+      if (c) serve(c); else { st.combo = 0; x.classList.remove('no'); void x.offsetWidth; x.classList.add('no'); } });
+    const finish = () => { if (st.done) return; st.done = true; st.run = false; const r = L.rushEnd(S, i, { served: st.served, missed: st.missed, tips: st.tips });
+      modal(`<div class="evh" style="--c:#ffb020"><span class="evi">${ic('bell')}</span></div><h2>${esc(b.name)}</h2>
+        <div class="omoney" style="grid-template-columns:repeat(3,1fr)"><span>${ic('check', 'in')}<b class="good">${st.served}</b></span><span>${ic('x', 'in')}<b class="${st.missed ? 'bad' : ''}">${st.missed}</b></span><span class="tot">${ic('coins', 'in')}<b class="good">+${L.fmt(S, r.cash)}</b></span></div>
+        <div class="orate big">${stars(r.stars)}</div><div class="ch"><button class="pri" id="mx">OK</button></div>`, y => y.querySelector('#mx').onclick = () => { closeModal(); saveGame(); pump(); }); };
+    let last = 0;
+    const loop = now => { if (!st.run || !document.body.contains(Q)) return; const dt = last ? Math.min(.1, (now - last) / 1000) : 0; last = now;
+      st.t -= dt; st.next -= dt; st.help -= dt;
+      if (st.t > 0 && st.next <= 0) { add(); st.next = cfg.every * (.8 + Math.random() * .4); }
+      if (cfg.help && st.help <= 0 && st.q.length) { st.help = 4; serve(st.q.slice().sort((a, z) => a.left - z.left)[0]); }
+      st.q.slice().forEach(c => { c.left -= dt; c.el.querySelector('.rpat i').style.width = Math.max(0, c.left / cfg.pat * 100) + '%'; if (c.left <= 0) { drop(c, false); st.missed++; st.combo = 0; } });
+      draw(); if (st.t <= 0 && !st.q.length) return finish(); if (st.t <= -6) return finish(); requestAnimationFrame(loop); };
+    box.querySelector('#rGo').onclick = () => { box.querySelector('#rCh').remove(); st.run = true; add(); requestAnimationFrame(loop); };
+    box.querySelector('#rNo').onclick = () => closeModal();
+    tour('biz_rush');
   });
 }
 function qaHtml(a) { if (!a.asked) return ''; if (!a.answer) return '<p class="mute small">You asked a question — the answer arrives tomorrow.</p>'; return `<div class="note small"><b>You:</b> ${esc(a.answer.q)}<br><b>Them:</b> ${esc(a.answer.a)}</div>`; }
@@ -1588,7 +1658,8 @@ const TOURS = {
   prov: [['.provlist .pcard', 'A provider contract', 'Who you use, what it costs and when the contract ends. Cheap is cheap for a reason; premium keeps tenants happier.'], ['[data-pv]', 'Compare offers', 'Pick a contract length, choose an offer and try to haggle the price down. Push too hard and they walk away.']],
   inbox: [['#sheet', 'Mailbox', 'Applications, tenant news and bills. Tap a letter to read it; applications let you accept, ask a question or say no.']],
   apt_empty: [['.stepper', 'Set the rent', 'Market rent is a good start. Lower rent brings more applicants; higher rent fewer.'], ['#sheet .seg', 'Advertise', 'Bigger adverts cost more but bring more letters. Letters arrive over a few days.'], ['.ups', 'Upgrades', 'An empty apartment is the perfect time for a new kitchen, bathroom or floors.']],
-  biz_own: [['.osign', 'Your own business', 'You keep all the takings, but you pay for stock, staff and running costs. Tap the sign to change the name or logo.'], ['#oHire', 'Staff', 'Without staff you run it yourself and get tired. Good staff make customers happier.'], ['.oset', 'Run it', 'Prices, opening hours and stock change both the takings and how much customers like it.'], ['#sheet .btrs', 'Traits', 'Every business has its own strengths and weaknesses. Tap one to see what it does.'], ['#sheet .ups', 'Upgrades', 'Three for each business. They show in the building, inside and out on the street.']],
+  biz_own: [['.osign', 'Your own business', 'You keep all the takings, but you pay for stock, staff and running costs. Tap the sign to change the name or logo.'], ['#oHire', 'Staff', 'Without staff you run it yourself and get tired. Good staff make customers happier.'], ['.oset', 'Run it', 'Prices, opening hours and stock change both the takings and how much customers like it.'], ['#sheet .btrs', 'Traits', 'Every business has its own strengths and weaknesses. Tap one to see what it does.'], ['#sheet .ups', 'Upgrades', 'Three for each business. They show in the building, inside and out on the street.'], ['#oFame', 'Fame and stars', 'Customers leave reviews. Good stars and busy days make your business famous: New, Local spot, Popular, Hotspot, Famous.'], ['.omenu', 'Menu', 'Three things on the menu. Better ones unlock as you get famous. The sparkle marks this week\'s trend.']],
+  biz_rush: [['.rq', 'Rush hour!', 'Customers queue up, each wanting something. Their bar shows how long they will wait.'], ['.rbtns', 'Serve', 'Tap what they want. Serve three in a row for tips.']],
   biz_pick: [['.blist', 'Pick a business', 'Each one has its own traits. Tap a trait icon to see what it does. More unlock as you level up.']],
   biz_pitch: [['.pitches', 'Business plans', 'Each plan has a business idea, its owner and a rent offer: a fixed rent plus a share of sales. Read between the lines, ask one question, or haggle before you choose.'], ['#sheet .btrs', 'Traits', 'What kind of business it is: busy in summer, loud at night, good for the tenants above. Tap one to see.']],
   biz_open: [['.bizopt', 'Businesses', 'Ground-floor apartments can become a business: a café, pub, bakery, arcade and many more.'], ['#aConv', 'A business space', 'Convert it first. Then rent it out to a business owner, or run a business yourself.']],
@@ -1676,6 +1747,7 @@ $('#sheet').addEventListener('scroll', () => $('#pop').classList.remove('on'), {
 $('#mbox').addEventListener('scroll', () => $('#pop').classList.remove('on'), { passive: true });
 // problem markers over the building
 function updateMarks() {
+  updateBells();
   const S = app.S, box = $('#marks'); if (!S || !app.lay) return; const z = app.z; const want = [];
   S.building.units.forEach((u, i) => { u.problems.forEach((pr, k) => want.push({ i, k, pr })); });
   const key = want.map(w => w.i + ':' + w.pr.type + ':' + !!w.pr.fix).join(',') + '|' + z.s.toFixed(3) + z.x.toFixed(0) + z.y.toFixed(0);
@@ -1683,6 +1755,14 @@ function updateMarks() {
   const ICON = { plumbing: 'drip', electrical: 'bolt', wood: 'door', appliance: 'box', heating: 'snow', balcony: 'door' };
   box.insertAdjacentHTML('beforeend', want.map(({ i, k, pr }) => { const r = app.lay.rects[i]; const x = z.x + (r.x + r.w - 6 - k * 16) * z.s, y = z.y + (r.y + 2) * z.s; const sz = Math.max(24, Math.min(36, 9 * z.s)); return `<button class="mark ${pr.fix ? 'fixing' : ''}" data-a="${i}" style="left:${x}px;top:${y}px;width:${sz}px;height:${sz}px" aria-label="${L.PROBLEMS[pr.type].name} in apartment ${i + 1}">${ic(pr.fix ? 'clock' : (ICON[pr.type] || 'wrench'))}</button>`; }).join(''));
   box.querySelectorAll('[data-a]').forEach(b => b.onclick = () => openApt(+b.dataset.a));
+}
+function updateBells() {
+  const S = app.S, box = $('#marks'); if (!S || !app.lay || !L.rushReady) return; const z = app.z; const hour = Math.floor(app.acc / DAY_MS * 24);
+  const want = L.bizList(S).filter(i => L.rushReady(S, i, hour));
+  const key = want.join(',') + '|' + z.s.toFixed(3) + z.x.toFixed(0) + z.y.toFixed(0);
+  if (box.dataset.bkey === key) return; box.dataset.bkey = key; box.querySelectorAll('.bell').forEach(m => m.remove());
+  box.insertAdjacentHTML('beforeend', want.map(i => { const r = app.lay.rects[i]; const x = z.x + (r.x + 8) * z.s, y = z.y + (r.y + 4) * z.s; const sz = Math.max(28, Math.min(40, 10 * z.s)); return `<button class="mark bell" data-rush="${i}" style="left:${x}px;top:${y}px;width:${sz}px;height:${sz}px" aria-label="Rush hour">${ic('bell')}</button>`; }).join(''));
+  box.querySelectorAll('[data-rush]').forEach(b => b.onclick = () => rushFlow(S, +b.dataset.rush));
 }
 applySettings();
 showMenu();

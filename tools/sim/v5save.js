@@ -1,7 +1,7 @@
 // Writes game/v5test.json: a level-8 city-centre block, full of tenants, with a bakery already open and an empty
 // ground-floor apartment ready to become a business. The title screen shows a "Test save" button when this file exists.
 // Don't ship it to main.
-['data','logic','events','social','rules','upgrades','households','seasons','loans','stories','achievements','progression','lots','v3x','v4','biz','bizown'].forEach(f=>require(require('path').join(__dirname,'../../game/',f+'.js'))); const L=LL; const R=Math.random;
+['data','logic','events','social','rules','upgrades','households','seasons','loans','stories','achievements','progression','lots','v3x','v4','biz','bizown','bizplay'].forEach(f=>require(require('path').join(__dirname,'../../game/',f+'.js'))); const L=LL; const R=Math.random;
 const fs=require('fs'); const path=require('path');
 const S=L.newGame({slot:3,country:'usa',name:'Alex',avatar:L.randomAvatar(34),traits:['handy','charming'],customs:[]});
 L.takeLoan(S,2); const price=Math.round(L.BUILDINGS.block.price*L.AREAS.centre.mult*1.02/1000)*1000; L.buy(S,{type:'block',area:'centre',cond:82,price});
@@ -16,6 +16,16 @@ for(let d=0; d<130; d++){
   if(d>=100){ const u=S.building.units[0]; if(u.notice) L.cancelNotice(S,0); }
   L.tick(S); answer();
 }
+// your own café in another ground-floor unit, a while in: staff hired, some reviews, Local spot
+const fill=()=>S.building.units.forEach((u,i)=>{ if(i===0||u.biz||u.bizConv||S.livesIn===i) return; if(!u.tenant&&!u.notice&&u.cleanUntil<=S.day) L.postNotice(S,i,'standard'); if(u.notice&&!u.notice.arrivals.length&&u.notice.apps.length){ try{ L.acceptApplicant(S,i,u.notice.apps[0].id,12,{}); }catch(x){} } });
+const g=L.geom(S).cells.filter(c=>c.f===0).map(c=>c.i).filter(i=>i!==0&&i!==2);
+if(g.length){ const oi=g[0]; const uo=S.building.units[oi]; if(uo.notice) L.cancelNotice(S,oi); if(uo.tenant) L.moveOut(S,oi,'moved away'); uo.cleanUntil=-1; S.cash+=40000;
+  const e=L.startConvert(S,oi); if(e) throw new Error('convert own: '+e);
+  for(let d=0; d<60 && !(uo.biz&&!uo.bizConv); d++){ fill(); L.tick(S); answer(); if(S.building.units[0].notice) L.cancelNotice(S,0); }
+  const e2=L.ownStart(S,oi,{v:'cafe',name:'Bean There',logo:{icon:'cup',shape:'round',c1:'#ff7a59',c2:'#ffffff'}}); if(e2) throw new Error('own: '+e2);
+  L.ownHire(S,oi,L.ownCands(S,oi)[0].id);
+  for(let d=0; d<45; d++){ fill(); L.tick(S); answer(); if(S.building.units[0].notice) L.cancelNotice(S,0); }
+  uo.biz.mine.fame=Math.max(uo.biz.mine.fame,170); uo.biz.mine.rushDay=-1; for(let d=0; d<40 && S.building.units.some((u,i)=>i&&!u.biz&&!u.bizConv&&!u.tenant&&S.livesIn!==i); d++){ fill(); L.tick(S); answer(); if(S.building.units[0].notice) L.cancelNotice(S,0); } uo.biz.mine.rushDay=-1; }
 const u0=S.building.units[0]; u0.cleanUntil=-1; u0.notice=null;
 const b=S.building.units[2].biz; if(!b||!b.owner) throw new Error('bakery not open');
 S.cash=180000; S.events=[]; S.waiting=[]; S.toasts=[]; S.achPop=[]; S.xpPop=[]; S.storyQ=[]; S.bizQ=[];

@@ -87,6 +87,8 @@
   L.bizHours = b => { const o = L.bizDef(b).open; if (!b.mine) return o; const x = L.OWN_SET.hours[b.mine.hours].o; return [o[0] + x[0], o[1] + x[1]]; };
   L.ownSetupCost = (S, i, v) => Math.round(base(S, unit(S, i)) * L.OWN.setup * (v ? L.bizDef(v).setup : 1) / 100) * 100;
   L.ownStaff = (S, b) => b && b.mine && b.mine.staff ? L.person(S, b.mine.staff) : null;
+  L.ownStaff2 = (S, b) => b && b.mine && b.mine.staff2 ? L.person(S, b.mine.staff2) : null;
+  L.ownCrew = (S, b) => [L.ownStaff(S, b), L.ownStaff2(S, b)].filter(Boolean);
   L.ownStart = function (S, i, o) {
     const u = unit(S, i); const b = u.biz; if (!b || b.t || u.bizConv) return 'Not possible'; if (b.ad) return 'Cancel the advert first';
     if (!L.BIZD[o.v] || !L.bizUnlockedV(S, o.v)) return 'Locked'; o.t = L.BIZD[o.v].f; const c = L.ownSetupCost(S, i, o.v); if (S.cash < c) return 'Not enough savings';
@@ -106,7 +108,8 @@
     const g = vol * Math.max(.05, L.OWN.cogs[b.t] + L.bizDef(b).cogs) * P.g * St.g * (m.cogsUntil > S.day ? m.cogsK : 1) * (L.hasLT && L.hasLT(S, 'negotiator') ? .92 : 1);
     return { t: Math.round(t), g: Math.round(g) };
   };
-  L.ownWage = (S, b) => { const q = L.ownStaff(S, b); return q ? Math.round((q.wage || 0) * L.OWN_SET.hours[b.mine.hours].w / 10) * 10 : 0; };
+  L.ownWage = (S, b) => L.ownCrew(S, b).reduce((a, q) => a + Math.round((q.wage || 0) * L.OWN_SET.hours[b.mine.hours].w / 10) * 10, 0);
+  L.ownWage1 = (S, b, q) => Math.round((q.wage || 0) * L.OWN_SET.hours[b.mine.hours].w / 10) * 10;
   L.ownRun = (S, i) => Math.round(base(S, unit(S, i)) * L.OWN.run / 10) * 10;
   // a whole month at today's health, for the overview
   L.ownForecast = function (S, i) { const b = unit(S, i).biz; const d = L.ownDayMoney(S, i); const t = d.t * 30, g = d.g * 30, w = L.ownWage(S, b), r = L.ownRun(S, i); return { t, g, w, r, p: t - g - w - r }; };
@@ -115,6 +118,7 @@
     const m = b.mine; let t = L.OWN_SET.price[m.price].h + L.OWN_SET.hours[m.hours].h + L.OWN_SET.stock[m.stock].h;
     if (m.special && m.special.until > S.day) t += L.OWN_SPECIAL[m.special.k].h;
     const q = L.ownStaff(S, b);
+    const q2 = L.ownStaff2(S, b); if (q2) t += 3 + (q2.skill || 0) * .3;
     if (q) t += (q.skill || 0) * .6; else { t -= 3; if (L.hasLT) { if (L.hasLT(S, 'charming')) t += 5; if (L.hasLT(S, 'easygoing')) t += 2; if (L.hasLT(S, 'strict')) t -= 2; } t -= Math.min(8, (m.tired || 0) / 10); }
     return t;
   };
@@ -128,16 +132,17 @@
     if (!m.cands || (m.candDay || 0) < S.day - 30) { (m.cands || []).forEach(id => { const q = L.person(S, id); if (q && q.status === 'cand') S.pool = S.pool.filter(z => z !== q); }); m.cands = [makeCand(S, i), makeCand(S, i), makeCand(S, i)]; m.candDay = S.day; }
     return m.cands.map(id => L.person(S, id)).filter(Boolean);
   };
-  L.ownHire = function (S, i, id) {
+  L.ownHire = function (S, i, id, slot) {
     const b = unit(S, i).biz; const m = b.mine; const q = L.person(S, id); if (!m || !q || q.status !== 'cand') return 'Not possible';
-    if (m.staff) L.ownFire(S, i, true);
+    const key = slot === 2 ? 'staff2' : 'staff'; if (m[key]) L.ownFire(S, i, true, slot);
     m.cands.filter(x => x !== id).forEach(x => { const z = L.person(S, x); if (z && z.status === 'cand') S.pool = S.pool.filter(y => y !== z); }); m.cands = null;
-    q.status = 'staff'; q.biz = i; q.moveIn = S.day; q.landMood = 4; q.happy = 65; q.hist = q.hist || []; q.hist.push({ d: S.day, t: `Started at ${b.name}` }); m.staff = q.id; m.tired = 0;
+    q.status = 'staff'; q.biz = i; q.moveIn = S.day; q.landMood = 4; q.happy = 65; q.hist = q.hist || []; q.hist.push({ d: S.day, t: `Started at ${b.name}` }); m[key] = q.id; if (key === 'staff') m.tired = 0;
     return null;
   };
-  L.ownFire = function (S, i, quiet) {
-    const m = unit(S, i).biz.mine; const q = L.person(S, m && m.staff); if (!q) return; q.status = 'free'; q.unit = -1; q.biz = null; q.hist.push({ d: S.day, t: 'Left the job' }); m.staff = null;
-    if (m.hours === 2) m.hours = 1; if (!quiet) L.note(S, `${q.first} no longer works at ${unit(S, i).biz.name}.`, 'info');
+  L.ownFire = function (S, i, quiet, slot) {
+    const key = slot === 2 ? 'staff2' : 'staff'; const m = unit(S, i).biz.mine; const q = L.person(S, m && m[key]); if (!q) return; q.status = 'free'; q.unit = -1; q.biz = null; q.hist.push({ d: S.day, t: 'Left the job' }); m[key] = null;
+    if (key === 'staff' && m.staff2) { m.staff = m.staff2; m.staff2 = null; }
+    if (m.hours === 2 && !m.staff) m.hours = 1; if (!quiet) L.note(S, `${q.first} no longer works at ${unit(S, i).biz.name}.`, 'info');
   };
   L.ownSet = function (S, i, k, v) {
     const b = unit(S, i).biz; const m = b.mine; if (!m) return 'Not possible';
@@ -162,7 +167,7 @@
   };
   L.ownSell = function (S, i) {
     const u = unit(S, i); const b = u.biz; const m = b.mine; if (!m) return 'Not possible'; const amt = L.ownOffer(S, i);
-    const x = L.makePitch(S, i, b.t, b.v); const p = L.person(S, x.id); L.ownFire(S, i, true);
+    const x = L.makePitch(S, i, b.t, b.v); const p = L.person(S, x.id); L.ownFire(S, i, true, 2); L.ownFire(S, i, true);
     S.cash += amt; S.ledger.rent += amt; S.stats.bizSold = (S.stats.bizSold || 0) + 1;
     const name = b.name; b.mine = null;
     Object.assign(b, { owner: p.id, rent: Math.round(base(S, u) * L.bizDef(b).fixed / 10) * 10, share: L.BIZ_SHARE, skill: x.skill, lease: 24, leaseEnd: S.day + 720, owed: 0, since: S.day, low: 0 });
@@ -170,7 +175,7 @@
     L.mail(S, { cat: 'building', from: p.first + ' ' + p.last, ref: p.id, subject: `You sold ${name}`, body: `${p.first} bought ${name} for ${L.fmt(S, amt)} and now rents the space from you: ${L.fmt(S, b.rent)} a month plus ${Math.round(b.share * 100)}% of sales, on a 2-year lease.` });
     L.xp && L.xp(S, 60, 'business'); return null;
   };
-  L.ownClose = function (S, i) { const b = unit(S, i).biz; if (!b || !b.mine) return; L.ownFire(S, i, true); const n = b.name; L.bizClose(S, i, 'quiet'); L.note(S, `You closed ${n}.`, 'info'); };
+  L.ownClose = function (S, i) { const b = unit(S, i).biz; if (!b || !b.mine) return; L.ownFire(S, i, true, 2); L.ownFire(S, i, true); const n = b.name; L.bizClose(S, i, 'quiet'); L.note(S, `You closed ${n}.`, 'info'); };
 
   L.ownDay = function (S, i) {
     const u = unit(S, i); const b = u.biz; const m = b.mine; const T = L.bizDef(b);
@@ -179,9 +184,9 @@
     const d = L.ownDayMoney(S, i); S.cash += d.t - d.g; m.mT += d.t; m.mG += d.g; m.today = d.t; S.stats.bizTake = (S.stats.bizTake || 0) + d.t;
     if (m.special && m.special.until <= S.day) m.special = null;
     const q = L.ownStaff(S, b);
-    if (q) { q.landMood = (q.landMood || 0) * .985; q.happy = clamp(Math.round(60 + clamp(q.landMood || 0, -30, 20) + (b.h - 50) / 5 + (has(q, 'easygoing') ? 6 : 0) - (has(q, 'complainer') ? 6 : 0)), 0, 100); m.tired = 0;
-      if (q.happy < 20 && R() < .03 && !S.events.some(e => e.kind === 'own_quit')) L._ev(S, 'own_quit', `${q.first} quits`, `${q.first} hands in their apron. "I can't keep doing this. I'm leaving ${b.name}."`, ['a', 'b'], { bu: i, own: 1, s: q.id }); }
-    else m.tired = (m.tired || 0) + (m.hours === 0 ? .3 : 1);
+    L.ownCrew(S, b).forEach(q => { q.landMood = (q.landMood || 0) * .985; q.happy = clamp(Math.round(60 + clamp(q.landMood || 0, -30, 20) + (b.h - 50) / 5 + (has(q, 'easygoing') ? 6 : 0) - (has(q, 'complainer') ? 6 : 0) + (L.ownPerk && L.ownPerk(q, 'steady') ? 10 : 0)), 0, 100);
+      if (q.happy < 20 && R() < .03 && !S.events.some(e => e.kind === 'own_quit')) L._ev(S, 'own_quit', `${q.first} quits`, `${q.first} hands in their apron. "I can't keep doing this. I'm leaving ${b.name}."`, ['a', 'b'], { bu: i, own: 1, s: q.id }); });
+    if (q) m.tired = 0; else m.tired = (m.tired || 0) + (m.hours === 0 ? .3 : 1);
     if (b.h < 25 && !(m.warnCd > S.day)) { m.warnCd = S.day + 45; L.mail(S, { cat: 'building', from: b.name, subject: `${b.name} is struggling`, body: `Customers are staying away and the takings are low. Try a special, better stock, lower prices or new staff.` }); (S.toasts = S.toasts || []).push(`${b.name} is struggling`); }
     u.cond = clamp(u.cond - .02, 5, 100);
   };
@@ -240,7 +245,8 @@
   };
   Object.keys(DEFS).forEach(k => { L.EV_EXTRA[k] = (S, d) => { const u = unit(S, d.bu); if (!u || !u.biz || !u.biz.mine) return null; return DEFS[k].c(S, d, u.biz, L.ownStaff(S, u.biz)); }; });
   L.EV_EXTRA.own_quit = (S, d) => { const u = unit(S, d.bu); if (!u || !u.biz || !u.biz.mine) return null; const b = u.biz; const s = L.person(S, d.s);
-    return [C('Work there yourself for now', [], () => { L.ownFire(S, d.bu, true); return `You take over the counter at ${b.name}.`; }), C('Offer a 15% raise to stay', E(s, 15), () => { if (R() < .6) { s.wage = Math.round(s.wage * 1.15 / 10) * 10; return `${s.first} stays.`; } L.ownFire(S, d.bu, true); return `${s.first} leaves anyway.`; }, { risk: true })]; };
+    const sl = b.mine.staff2 === d.s ? 2 : 1;
+    return [C(sl === 2 ? 'Let them go' : 'Work there yourself for now', [], () => { L.ownFire(S, d.bu, true, sl); return sl === 2 ? `${s.first} leaves ${b.name}.` : `You take over the counter at ${b.name}.`; }), C('Offer a 15% raise to stay', E(s, 15), () => { if (R() < .6) { s.wage = Math.round(s.wage * 1.15 / 10) * 10; return `${s.first} stays.`; } L.ownFire(S, d.bu, true, sl); return `${s.first} leaves anyway.`; }, { risk: true })]; };
   L.ownEvent = function (S, i) {
     const b = unit(S, i).biz; S.ownCd = S.ownCd || {};
     const opts = Object.keys(DEFS).filter(k => !(S.ownCd[k + i] > S.day) && (() => { try { return DEFS[k].when(S, b); } catch (e) { return false; } })()); if (!opts.length) return;
