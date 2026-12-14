@@ -2,6 +2,7 @@
 // commit count on main once the change is pushed), newest first; the date groups builds. Start each line with
 // Added, Fixed, Changed or Removed. Keep lines short.
 LL.CHANGES = [
+  { b: 63, d: '14 Dec 2026', items: ['Changed: laundry room and bike room are now buildings in the yard', 'Changed: the elevator has a moving cabin and a roof machine room', 'Changed: the security door has a camera'] },
   { b: 62, d: '14 Dec 2026', items: ['Added: Businesses tab in the bottom bar (from level 10)', 'Changed: Market moved back into the Building tab as a Move button'] },
   { b: 61, d: '14 Dec 2026', items: ['Added: combine two empty neighbouring apartments, or split one in two', 'Added: 3-bedroom and 4-bedroom apartments'] },
   { b: 60, d: '14 Dec 2026', items: ['Fixed: people and kids stand still while the game is paused'] },

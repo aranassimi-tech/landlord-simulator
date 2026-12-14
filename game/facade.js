@@ -348,7 +348,7 @@
       // houses with outside stairs: a door per ground-floor home
       // upper floors open onto the stair tower
       for (let f = 1; f < lay.floors; f++) { const ly = by + (lay.floors - 1 - f) * CH + WALL + CH - 4; const dx = bx + bw - 14; ctx.fillStyle = N(tr); ctx.fillRect(dx - 2, ly - 23, 15, 23); ctx.fillStyle = N('#7a4a2a'); ctx.fillRect(dx, ly - 21, 11, 21); ctx.fillStyle = N('#ffd040'); ctx.fillRect(dx + 2, ly - 11, 1, 2); }
-      S.building.units.forEach((u, i) => { const r = lay.rects[i]; if (!r || r.f !== 0) return; const dx = r.x + r.w - 18; const gy = by + bh - 3; ctx.fillStyle = N(tr); ctx.fillRect(dx - 2, gy - 22, 16, 22); ctx.fillStyle = N('#7a4a2a'); ctx.fillRect(dx, gy - 20, 12, 20); ctx.fillStyle = N('#ffd040'); ctx.fillRect(dx + 9, gy - 10, 1, 2); });
+      S.building.units.forEach((u, i) => { const r = lay.rects[i]; if (!r || r.f !== 0) return; const dx = r.x + r.w - 18; const gy = by + bh - 3; if ((S.building.up || {}).secdoor) { ctx.fillStyle = N('#3a3a48'); ctx.fillRect(dx - 7, gy - 15, 4, 6); ctx.fillStyle = '#40d878'; ctx.fillRect(dx - 6, gy - 14, 2, 1); } ctx.fillStyle = N(tr); ctx.fillRect(dx - 2, gy - 22, 16, 22); ctx.fillStyle = N('#7a4a2a'); ctx.fillRect(dx, gy - 20, 12, 20); ctx.fillStyle = N('#ffd040'); ctx.fillRect(dx + 9, gy - 10, 1, 2); });
     }
   };
 })();

@@ -123,13 +123,14 @@
     const mL = Math.ceil(g.maxL), mR = Math.ceil(g.maxR);
     const bw = mL + mR + WALL * 2, bh = g.floors * CH + WALL;
     const ext = g.stair === 'outside' ? 34 : 0, balc = (L.balconyList ? L.balconyList(S) : (B.balconies || [])).length ? 16 : 0;
-    const outN = S.preview ? 0 : Object.keys(S.building.out || {}).length + (S.building.works || []).filter(w => w.out).length; const W = Math.max(bw + 2 * Math.max(ext, balc) + 36 + (outN ? 2 * Math.min(2, Math.ceil(outN / 2)) * 40 : 0), 200), roof = (A.roofH ? A.roofH(S) : 22) + ((S.building.works || []).some(w => w.k === 'floor') ? CH : 0), ground = 28;
+    const outN = A.yardKeys(S).length; const W = Math.max(bw + 2 * Math.max(ext, balc) + 36 + (outN ? 2 * Math.min(3, Math.ceil(outN / 2)) * 40 : 0), 200), roof = (A.roofH ? A.roofH(S) : 22) + ((S.building.works || []).some(w => w.k === 'floor') ? CH : 0), ground = 28;
     const H = bh + roof + ground + 30;
     const bx = Math.floor((W - bw) / 2), by = H - ground - bh;
     const cx = bx + WALL + mL;
     const rects = g.cells.map(c => ({ x: Math.round(cx + c.x) + 1, y: by + (g.floors - 1 - c.f) * CH + WALL, w: c.w - 2, h: CH - 4, f: c.f }));
     return { W, H, bx, by, bw, bh, floors: g.floors, roof, ground, rects, g, mL, mR, stair: g.stair === 'inside' ? G.STAIR : 0, outside: g.stair === 'outside', cx };
   };
+  A.yardKeys = S => S.preview ? [] : Object.keys(S.building.out || {}).concat((S.building.works || []).filter(w => w.out).map(w => w.k + '*'), ['laundry', 'bikes'].filter(k => (S.building.up || {})[k]).map(k => k + '#'));
   A.unitRect = (lay, i) => lay.rects[i];
   A.unitAt = function (lay, x, y, n) {
     for (let i = 0; i < n; i++) { const r = lay.rects[i]; if (x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) return i; }
@@ -189,7 +190,7 @@
     // backdrop
     const area = S.building.area; const gy = H - lay.ground;
     if (area === 'centre') { [[0, 70, 26], [W - 30, 84, 30]].forEach(([x, hh, w]) => { ctx.fillStyle = N('#8a92c0', .45); ctx.fillRect(x, gy - hh, w, hh); ctx.fillStyle = night ? '#ffd84a' : '#c8d8f0'; for (let r = 0; r < hh / 10 - 1; r++) for (let c = 0; c < w / 8 - 1; c++) if (!night || (r * 3 + c * 5 + x) % 4) ctx.fillRect(x + 4 + c * 8, gy - hh + 5 + r * 10, 3, 4); }); }
-    const nOut = S.preview ? 0 : Object.keys(S.building.out || {}).length + (S.building.works || []).filter(w => w.out).length; const trees = (area === 'outskirts' ? [4, 20, W - 36, W - 20] : area === 'suburbs' ? [8, W - 24] : []).filter(x => !(nOut >= 1 && x < 50) && !(nOut >= 2 && x > W - 60));
+    const nOut = A.yardKeys(S).length; const trees = (area === 'outskirts' ? [4, 20, W - 36, W - 20] : area === 'suburbs' ? [8, W - 24] : []).filter(x => !(nOut >= 1 && x < 50) && !(nOut >= 2 && x > W - 60));
     const SEA = L.season && !S.preview ? L.season(S) : 'summer'; const LEAF = { winter: ['#8a7a6a', '#ffffff'], spring: ['#58c070', '#ffb8d8'], summer: ['#3fb06a', '#68d088'], autumn: ['#e8902a', '#d8502a'] }[SEA];
     trees.forEach(x => { ctx.fillStyle = N('#5a3a26'); ctx.fillRect(x + 6, gy - 9, 3, 9); ctx.fillStyle = N(LEAF[0]); if (SEA === 'winter') { ctx.fillRect(x + 7, gy - 28, 1, 19); ctx.fillRect(x + 3, gy - 22, 9, 1); ctx.fillRect(x + 4, gy - 16, 7, 1); ctx.fillStyle = N('#ffffff'); ctx.fillRect(x + 3, gy - 23, 9, 1); ctx.fillRect(x + 4, gy - 17, 7, 1); } else { ctx.fillRect(x, gy - 26, 15, 17); ctx.fillRect(x + 2, gy - 30, 11, 4); ctx.fillStyle = N(LEAF[1]); ctx.fillRect(x + 2, gy - 25, 5, 4); if (SEA === 'spring') { ctx.fillRect(x + 9, gy - 20, 3, 3); ctx.fillRect(x + 4, gy - 15, 3, 2); } } });
     // ground: grass strip, sidewalk, street
@@ -220,13 +221,11 @@
     if (lay.stair) drawStairs(ctx, lay, night, t, N);
     if (lay.outside) drawOutsideStairs(ctx, lay, night, N);
     (L.balconyList ? L.balconyList(S) : (L.BUILDINGS[S.building.type].balconies || [])).forEach(i => drawBalcony(ctx, lay, i, night, S, N));
-    const BU = S.building.up || {};
+    const BU = S.building.up || {}; S0u = BU;
     if (BU.solar && A.solarFx && A.solarFx(ctx, S, lay, N)) { }
     else if (BU.solar) { const pw = Math.min(60, bw / 3); for (let k = 0; k < 2; k++) { const sx = bx + 10 + k * (pw + 6), sy = by - (sw ? 12 : 13); ctx.fillStyle = N('#2a3a7a'); ctx.fillRect(sx, sy, pw, 6); ctx.fillStyle = N('#6a8ae0'); for (let gx = sx + 1; gx < sx + pw; gx += 5) ctx.fillRect(gx, sy + 1, 3, 2), ctx.fillRect(gx, sy + 4, 3, 1); ctx.fillStyle = N('#8a8098'); ctx.fillRect(sx + 2, sy + 6, 1, 3); ctx.fillRect(sx + pw - 3, sy + 6, 1, 3); } }
-    if (BU.elevator && lay.stair) { const ex = Math.round(lay.cx + lay.stair / 2) - 9; const top = by + WALL; ctx.fillStyle = N('#8a8aa0'); ctx.fillRect(ex, top, 8, bh - WALL); for (let f = 0; f < lay.floors; f++) { const y = top + (lay.floors - 1 - f) * CH + CH - 4; ctx.fillStyle = N('#c8c8d8'); ctx.fillRect(ex + 1, y - 18, 6, 18); ctx.fillStyle = N('#9898b0'); ctx.fillRect(ex + 4, y - 18, 1, 18); ctx.fillStyle = '#ffb040'; ctx.fillRect(ex + 3, y - 21, 2, 2); } }
-    if (BU.laundry && lay.stair) { const lx = Math.round(lay.cx - lay.stair / 2) + 2, fy = by + bh - 6; ctx.fillStyle = N('#ffffff'); ctx.fillRect(lx, fy - 10, 9, 10); ctx.fillStyle = N('#c8c0d8'); ctx.fillRect(lx, fy - 10, 9, 2); ctx.fillStyle = N('#4cc3ff'); ctx.fillRect(lx + 2, fy - 7, 5, 5); ctx.fillStyle = N('#ffffff'); ctx.fillRect(lx + 3, fy - 6, 3, 3); }
-    if (BU.bikes) { const gy2 = by + bh; const kx = bx + bw + 4; ctx.fillStyle = N('#5a5070'); ctx.fillRect(kx, gy2 - 1, 22, 1); [[kx + 2, '#ff6a4a'], [kx + 12, '#29adff']].forEach(([x0, col]) => { ctx.fillStyle = N('#2a2040'); ctx.fillRect(x0, gy2 - 5, 3, 3); ctx.fillRect(x0 + 6, gy2 - 5, 3, 3); ctx.fillStyle = N(col); ctx.fillRect(x0 + 2, gy2 - 7, 5, 1); ctx.fillRect(x0 + 4, gy2 - 8, 1, 3); }); }
-    if (BU.secdoor && lay.stair) { const gy3 = by + WALL + (lay.floors - 1) * CH + CH - 4; const dx = Math.round(lay.cx + lay.stair / 2) - 7; ctx.fillStyle = N('#3a3a48'); ctx.fillRect(dx, gy3 - 16, 3, 5); ctx.fillStyle = '#40d878'; ctx.fillRect(dx + 1, gy3 - 15, 1, 1); }
+    if (BU.elevator && lay.stair) { const ex = Math.round(lay.cx + lay.stair / 2) - 9; const top = by + WALL; ctx.fillStyle = N('#8a8aa0'); ctx.fillRect(ex, top, 8, bh - WALL); for (let f = 0; f < lay.floors; f++) { const y = top + (lay.floors - 1 - f) * CH + CH - 4; ctx.fillStyle = N('#c8c8d8'); ctx.fillRect(ex + 1, y - 18, 6, 18); ctx.fillStyle = N('#9898b0'); ctx.fillRect(ex + 4, y - 18, 1, 18); ctx.fillStyle = '#ffb040'; ctx.fillRect(ex + 3, y - 21, 2, 2); } const nf = lay.floors - 1; if (nf > 0) { const ph = (t / 7000) % (2 * nf); const fpos = ph < nf ? ph : 2 * nf - ph; const cy = top + (nf - Math.min(nf, fpos)) * CH + CH - 4 - 19; ctx.fillStyle = N('#5a5070'); ctx.fillRect(ex, cy, 8, 19); ctx.fillStyle = night ? '#ffe08a' : N('#ffd86a'); ctx.fillRect(ex + 1, cy + 1, 6, 17); ctx.fillStyle = N('#5a5070'); ctx.fillRect(ex + 4, cy + 1, 1, 17); } ctx.fillStyle = N('#8a8aa0'); ctx.fillRect(ex - 4, by - 9, 16, 9); ctx.fillStyle = N('#6a6a80'); ctx.fillRect(ex - 4, by - 10, 16, 1); for (let q = 0; q < 3; q++) ctx.fillRect(ex - 1 + q * 4, by - 6, 2, 3); }
+    if (BU.secdoor && lay.stair) { const gy3 = by + WALL + (lay.floors - 1) * CH + CH - 4; const dx = Math.round(lay.cx + lay.stair / 2) - 7; ctx.fillStyle = N('#3a3a48'); ctx.fillRect(dx, gy3 - 16, 3, 5); ctx.fillStyle = '#40d878'; ctx.fillRect(dx + 1, gy3 - 15, 1, 1); ctx.fillStyle = N('#3a3a48'); ctx.fillRect(dx - 2, gy3 - 30, 6, 4); ctx.fillRect(dx + 3, gy3 - 29, 2, 2); ctx.fillStyle = Math.floor(t / 600) % 2 ? '#ff4a4a' : N('#7a2a2a'); ctx.fillRect(dx - 1, gy3 - 29, 1, 1); }
     if (S.building.plants) { for (let x = bx + 8; x < bx + bw - 8; x += 14) { ctx.fillStyle = N('#c86a3a'); ctx.fillRect(x, by + bh - 7, 5, 4); ctx.fillStyle = N('#3fb06a'); ctx.fillRect(x - 1, by + bh - 11, 7, 4); } }
     if (A.frameFx) A.frameFx(ctx, S, lay, style, N, sw, night, SEA);
       })(sh.getContext('2d'));
@@ -275,9 +274,9 @@
   }
   // outdoor areas on the lot: slots left and right of the building
   function drawOutdoor(ctx, S, lay, t, night, N) {
-    const keys = Object.keys(S.building.out || {}).concat((S.building.works || []).filter(w => w.out).map(w => w.k + '*')); if (!keys.length) return;
-    const { W, H } = lay; const gy = H - lay.ground; const slots = [8, W - 48, 48, W - 88];
-    keys.forEach((k0, n) => { const x = slots[n] || slots[0]; const k = k0.replace('*', ''); const building = k0.endsWith('*');
+    const keys = A.yardKeys(S); if (!keys.length) return;
+    const { W, H } = lay; const gy = H - lay.ground; const slots = [8, W - 48, 48, W - 88, 88, W - 128];
+    keys.forEach((k0, n) => { const x = slots[n] || slots[0]; if (k0.endsWith('#')) return shed(ctx, k0.slice(0, -1), x, gy, t, night, N); const k = k0.replace('*', ''); const building = k0.endsWith('*');
       ctx.fillStyle = N('#58c070'); ctx.fillRect(x - 2, gy - 1, 42, 4);
       if (building) { ctx.fillStyle = '#ffd040'; for (let q = 0; q < 40; q += 8) ctx.fillRect(x + q, gy - 6, 4, 2); ctx.fillStyle = '#2a2040'; for (let q = 4; q < 40; q += 8) ctx.fillRect(x + q, gy - 6, 4, 2); ctx.fillStyle = '#a8a0b8'; ctx.fillRect(x + 14, gy - 4, 10, 4); return; }
       if (k === 'garden') { ctx.fillStyle = N('#2a8a4a'); ctx.fillRect(x, gy - 8, 10, 8); ctx.fillRect(x + 28, gy - 8, 10, 8); ['#ff6a8a', '#ffd040', '#b07ae0', '#ffffff', '#ff8a2a'].forEach((c, q) => { ctx.fillStyle = N('#3fb06a'); ctx.fillRect(x + 12 + q * 3, gy - 3, 1, 3); ctx.fillStyle = N(c); ctx.fillRect(x + 11 + q * 3, gy - 5, 3, 2); }); }
@@ -321,6 +320,7 @@
     ctx.fillStyle = N('#7a4a2a'); ctx.fillRect(x + 8, gy - 26, w - 16, 26); ctx.fillStyle = night ? '#ffd84a' : '#c8e8f8'; ctx.fillRect(x + 10, gy - 24, w - 20, 8); ctx.fillStyle = '#ffc040'; ctx.fillRect(x + w - 12, gy - 12, 1, 3);
     ctx.fillStyle = N('#f0e0c0'); ctx.fillRect(x + 6, gy - 28, w - 12, 2);
   }
+  let S0u = {};
   function utility(ctx, x, y, w, h, f, side, N, night) {
     const fl = y + h - 4;
     ctx.fillStyle = N('#d8d0e4'); ctx.fillRect(x, y, w, h); ctx.fillStyle = N('#c8c0d8'); for (let yy = y + 3; yy < fl; yy += 5) ctx.fillRect(x, yy, w, 1);
@@ -330,8 +330,8 @@
     if (w < 20) return;
     if (f === 0) { // lobby: mailboxes + bike
       for (let k = 0; k + 6 <= Math.min(w - 4, 30); k += 7) { ctx.fillStyle = N('#4cc3ff'); ctx.fillRect(x + 3 + k, y + 14, 6, 5); ctx.fillStyle = N('#2a8fd0'); ctx.fillRect(x + 4 + k, y + 16, 4, 1); }
-      if (w > 34) { const bx = x + w - 18; ctx.fillStyle = N('#2d2346'); ctx.fillRect(bx, fl - 6, 5, 5); ctx.fillRect(bx + 10, fl - 6, 5, 5); ctx.fillStyle = N('#ff7a59'); ctx.fillRect(bx + 2, fl - 8, 11, 1); ctx.fillRect(bx + 6, fl - 11, 1, 4); }
-    } else if (f % 2) { // laundry
+      if (w > 34 && S0u.bikes) { const bx = x + w - 18; ctx.fillStyle = N('#2d2346'); ctx.fillRect(bx, fl - 6, 5, 5); ctx.fillRect(bx + 10, fl - 6, 5, 5); ctx.fillStyle = N('#ff7a59'); ctx.fillRect(bx + 2, fl - 8, 11, 1); ctx.fillRect(bx + 6, fl - 11, 1, 4); }
+    } else if (f % 2 && (S0u.laundry)) { // laundry
       for (let k = 0; k + 13 <= w - 2; k += 14) { ctx.fillStyle = N('#ffffff'); ctx.fillRect(x + 2 + k, fl - 14, 12, 14); ctx.fillStyle = N('#c8c0d8'); ctx.fillRect(x + 2 + k, fl - 14, 12, 3); ctx.fillStyle = N('#4cc3ff'); ctx.fillRect(x + 5 + k, fl - 9, 6, 6); ctx.fillStyle = N('#ffffff'); ctx.fillRect(x + 7 + k, fl - 7, 2, 2); }
     } else { // storage
       for (let k = 0; k + 11 <= w - 2; k += 12) { ctx.fillStyle = N('#d8a868'); ctx.fillRect(x + 2 + k, fl - 10, 10, 10); ctx.fillStyle = N('#b8884a'); ctx.fillRect(x + 2 + k, fl - 6, 10, 1); ctx.fillStyle = N('#e8c088'); ctx.fillRect(x + 4 + k, fl - 18, 7, 8); }
@@ -339,6 +339,22 @@
   }
   function drawCat(ctx, lay, t, N) { const x = Math.round(lay.cx - lay.stair / 2); const top = lay.by + WALL; const gy = top + (lay.floors - 1) * CH + CH - 4; const cy = gy; const cx = x + 2 + Math.round((Math.sin(t / 700) + 1) / 2 * 4); ctx.fillStyle = N('#6a6070'); ctx.fillRect(cx, cy - 4, 6, 3); ctx.fillRect(cx + 5, cy - 6, 3, 3); ctx.fillRect(cx + 5, cy - 7, 1, 1); ctx.fillRect(cx + 7, cy - 7, 1, 1); ctx.fillRect(cx - 2, cy - 6 + (Math.floor(t / 300) % 2), 2, 1); ctx.fillRect(cx, cy - 1, 1, 1); ctx.fillRect(cx + 4, cy - 1, 1, 1); ctx.fillStyle = '#ffd040'; ctx.fillRect(cx + 6, cy - 5, 1, 1); }
   // an outdoor stair tower: one landing per upper floor, flights zig-zag back and forth so any height stays tidy
+  // the laundry room and the bike room: small buildings in the yard
+  function shed(ctx, k, x, gy, t, night, N) {
+    ctx.fillStyle = N('#a8a0b8'); ctx.fillRect(x - 2, gy - 1, 44, 4);
+    if (k === 'laundry') {
+      ctx.fillStyle = N('#bfe0f4'); ctx.fillRect(x + 1, gy - 27, 38, 27); ctx.fillStyle = N('#9cc8e4'); for (let yy = gy - 24; yy < gy; yy += 4) ctx.fillRect(x + 1, yy, 38, 1);
+      ctx.fillStyle = N('#4a4058'); ctx.fillRect(x - 1, gy - 30, 42, 3); ctx.fillRect(x + 1, gy - 27, 1, 27); ctx.fillRect(x + 38, gy - 27, 1, 27);
+      ctx.fillStyle = N('#ffffff'); ctx.fillRect(x + 11, gy - 26, 18, 6); ctx.fillStyle = N('#29adff'); [[13, 3], [17, 2], [21, 3], [25, 2]].forEach(([dx, dy]) => ctx.fillRect(x + dx, gy - 26 + dy, 2, 2));
+      ctx.fillStyle = N('#4a4058'); ctx.fillRect(x + 3, gy - 19, 34, 17); ctx.fillStyle = night ? '#ffe08a' : N('#eaf6ff'); ctx.fillRect(x + 4, gy - 18, 32, 15);
+      [x + 6, x + 22].forEach((wx, q) => { ctx.fillStyle = N('#ffffff'); ctx.fillRect(wx, gy - 15, 12, 12); ctx.fillStyle = N('#c8c0d8'); ctx.fillRect(wx, gy - 15, 12, 2); ctx.fillStyle = N('#5a5070'); ctx.fillRect(wx + 3, gy - 12, 6, 6); ctx.fillStyle = N('#4cc3ff'); ctx.fillRect(wx + 4, gy - 11, 4, 4); const sp = Math.floor(t / 180 + q) % 4; ctx.fillStyle = N('#ffffff'); ctx.fillRect(wx + 4 + (sp === 1 || sp === 2 ? 2 : 0), gy - 11 + (sp >= 2 ? 2 : 0), 2, 2); ctx.fillStyle = '#40d878'; ctx.fillRect(wx + 9, gy - 14, 1, 1); });
+    } else {
+      ctx.fillStyle = N('#d8c8a8'); ctx.fillRect(x + 2, gy - 21, 36, 21); ctx.fillStyle = N('#c0b090'); for (let xx = x + 6; xx < x + 38; xx += 6) ctx.fillRect(xx, gy - 21, 1, 21);
+      ctx.fillStyle = N('#3a8a5a'); for (let i = 0; i < 44; i++) ctx.fillRect(x - 2 + i, gy - 26 + Math.floor(i / 11), 1, 3);
+      ctx.fillStyle = N('#6a5a4a'); ctx.fillRect(x, gy - 23, 2, 23); ctx.fillRect(x + 38, gy - 21, 2, 21);
+      [[x + 4, '#ff6a4a'], [x + 15, '#29adff'], [x + 26, '#ffd040']].forEach(([bx, col]) => { ctx.fillStyle = N('#2a2040'); ctx.fillRect(bx, gy - 5, 4, 4); ctx.fillRect(bx + 6, gy - 5, 4, 4); ctx.fillStyle = N('#d8d0e4'); ctx.fillRect(bx + 1, gy - 4, 2, 2); ctx.fillRect(bx + 7, gy - 4, 2, 2); ctx.fillStyle = N(col); ctx.fillRect(bx + 2, gy - 7, 7, 1); ctx.fillRect(bx + 2, gy - 6, 1, 2); ctx.fillRect(bx + 5, gy - 7, 1, 3); ctx.fillRect(bx + 8, gy - 9, 1, 4); ctx.fillStyle = N('#2a2040'); ctx.fillRect(bx + 1, gy - 9, 3, 1); ctx.fillRect(bx + 7, gy - 10, 3, 1); });
+    }
+  }
   function drawOutsideStairs(ctx, lay, night, N) {
     const x0 = lay.bx + lay.bw, gy = lay.by + lay.bh; const steel = N('#8a80a8'), rail = N('#5a5070'), TW = 28;
     const landY = f => lay.by + (lay.floors - 1 - f) * CH + WALL + CH - 4;
