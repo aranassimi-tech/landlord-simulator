@@ -64,15 +64,15 @@
   // ---------- reviews ----------
   L.ownRating = b => { const r = (b.mine && b.mine.revs) || []; if (!r.length) return 3.5; return r.reduce((a, x) => a + x.s, 0) / r.length; };
   const LINES = {
-    5: ['Best {item} in town!', 'Perfect. I\'ll be back tomorrow.', 'The {item} is amazing!', 'My new favourite place.', 'Lovely staff, lovely {item}.'],
-    4: ['Really good {item}.', 'Nice place, friendly service.', 'Great value.', 'Solid. The {item} hits the spot.'],
+    5: ['Best {item} in town!', 'Perfect. I\'ll be back tomorrow.', 'Amazing {item}!', 'My new favourite place.', 'Lovely staff, lovely {item}.'],
+    4: ['Really good {item}.', 'Nice place, friendly service.', 'Great value.', 'Solid. Loved the {item}.'],
     3: ['It was fine.', 'OK {item}, nothing special.', 'Decent, but a bit of a wait.', 'Not bad.'],
-    2: ['Too slow.', 'The {item} was cold.', 'A bit pricey for what you get.', 'Expected more.'],
+    2: ['Too slow.', 'Cold {item}, sadly.', 'A bit pricey for what you get.', 'Expected more.'],
     1: ['Never again.', 'Rude service and a long wait.', 'Way too expensive.', 'They ran out of everything.']
   };
   L.ownReview = function (S, i, extra, line) {
     const b = unit(S, i).biz; const m = ensure(S, b); const crew = L.ownCrew(S, b);
-    let s = 1 + b.h / 25 + (m.price === 0 ? .3 : m.price === 2 ? -.4 : 0) + (m.stock === 2 ? .3 : m.stock === 0 ? -.4 : 0) + (crew.some(q => L.ownPerk(q, 'charm')) ? .4 : 0) + (!crew.length && (m.tired || 0) > 50 ? -.6 : 0) + (m.trend && m.menu.includes(m.trend.k) ? .2 : 0) + (extra || 0) + (R() - .5) * 1.6;
+    let s = extra && extra.rush != null ? 1 + extra.rush * 4 + (b.h - 50) / 100 + (R() - .5) * .6 : 1 + b.h / 25 + (m.price === 0 ? .3 : m.price === 2 ? -.4 : 0) + (m.stock === 2 ? .3 : m.stock === 0 ? -.4 : 0) + (crew.some(q => L.ownPerk(q, 'charm')) ? .4 : 0) + (!crew.length && (m.tired || 0) > 50 ? -.6 : 0) + (m.trend && m.menu.includes(m.trend.k) ? .2 : 0) + (R() - .5) * 1.6;
     s = clamp(Math.round(s), 1, 5); const it = L.menuOf(b)[pick(m.menu)] || L.menuOf(b)[0];
     const p = L.makePerson(S.country, {}); const t = line || pick(LINES[s]).replace('{item}', it.n.toLowerCase());
     m.revs.push({ d: S.day, s, n: p.first, av: p.avatar, t }); if (m.revs.length > 12) m.revs.shift(); return s;
@@ -114,15 +114,15 @@
   L.rushStock = (S, i) => { const d = L.ownDayMoney(S, i); return d.t ? d.g / d.t : 0; };
   L.rushSetup = function (S, i) {
     const b = unit(S, i).biz; const crew = L.ownCrew(S, b); ensure(S, b);
-    return { t: 20, every: crew.length > 1 ? 1.15 : 1.35, pat: 6.5 * (crew.some(q => L.ownPerk(q, 'fast')) ? 1.35 : 1) * (crew.length > 1 ? 1.15 : 1), items: b.mine.menu.map(k => L.menuOf(b)[k]), ticket: L.rushTicket(S, i), trend: b.mine.trend && b.mine.trend.k, help: crew.length > 1 };
+    return { t: 20, every: crew.length > 1 ? 1.15 : 1.35, pat: 6.5 * (crew.some(q => L.ownPerk(q, 'fast')) ? 1.35 : 1) * (crew.length > 1 ? 1.15 : 1), items: b.mine.menu.map(k => L.menuOf(b)[k]), ticket: L.rushTicket(S, i), net: Math.max(1, Math.round(L.rushTicket(S, i) * (1 - L.rushStock(S, i)))), trend: b.mine.trend && b.mine.trend.k, help: crew.length > 1 };
   };
   L.rushEnd = function (S, i, r) {
     const b = unit(S, i).biz; const m = ensure(S, b); m.rushDay = S.day; const tot = r.served + r.missed;
     const sale = r.served * L.rushTicket(S, i); const cash = sale + (r.tips || 0); const stock = Math.round(sale * L.rushStock(S, i)); S.cash += cash - stock; m.mT += cash; m.mG += stock; S.stats.bizTake = (S.stats.bizTake || 0) + cash;
     L.fameAdd(S, i, Math.round(r.served * .6 + (r.missed === 0 && r.served > 4 ? 4 : 0)));
-    const ratio = tot ? r.served / tot : 0; const st = L.ownReview(S, i, ratio > .9 ? 1.2 : ratio > .7 ? .5 : ratio < .4 ? -1 : 0, ratio > .9 ? 'Busy as anything, but they served everyone fast!' : ratio < .4 ? 'Waited forever at rush hour and gave up.' : null);
+    const ratio = tot ? r.served / tot : 0; const st = L.ownReview(S, i, { rush: ratio }, ratio > .9 ? 'Busy as anything, but they served everyone fast!' : ratio < .4 ? 'Waited forever at rush hour and gave up.' : null);
     S.stats.rush = (S.stats.rush || 0) + 1; L.xp && L.xp(S, 5 + r.served, 'business');
-    return { cash, stars: st };
+    return { cash: cash - stock, stars: st };
   };
 
   // ---------- hooking into the business day ----------
