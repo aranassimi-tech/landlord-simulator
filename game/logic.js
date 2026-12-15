@@ -362,9 +362,11 @@
     p.hist.push({ d: S.day, t: 'Given notice by landlord' });
     L.note(S, `You gave ${p.first} notice. They leave on ${L.dateStr(S.day + nd)}.`);
   };
+  // unpaid rent is a valid reason to evict: a month's rent owed, or any debt after a final warning
+  L.canEvict = (S, p, u) => (p.owed || 0) > 0 && ((p.owed || 0) >= u.tenantRent || !!p.finalWarn);
   L.kickOut = function (S, ui) {
     const u = S.building.units[ui]; const p = L.tenantOf(S, u); if (!p) return;
-    if ((p.owed || 0) >= u.tenantRent) { L.moveOut(S, ui, 'evicted for unpaid rent'); return; }
+    if (L.canEvict(S, p, u)) { L.moveOut(S, ui, 'evicted for unpaid rent'); return; }
     S.rep = clamp(S.rep - .3, 1, 5);
     L.moveOut(S, ui, 'kicked out');
   };

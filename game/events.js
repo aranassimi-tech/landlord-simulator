@@ -198,6 +198,10 @@
     discount: { label: 'Offer a discount', cd: 180 }
   };
   L.actionReady = (S, p, k) => !p.cd || !p.cd[k] || p.cd[k] <= S.day;
+  L.LATE_FEE = 50;
+  // which reminder comes next: 1 friendly, 2 formal notice + late fee, 3 final warning (only while rent is owed)
+  L.remindStep = (S, p) => { if (!(p.owed > 0)) return 1; const prev = p.rLast != null && S.day - p.rLast <= 60 ? (p.rStep || 0) : 0; return Math.min(3, prev + 1); };
+  L.REMIND_STEP = { 1: 'Friendly reminder', 2: 'Formal notice + late fee', 3: 'Final warning' };
   L.doAction = function (S, p, k, arg) {
     p.cd = p.cd || {}; p.cd[k] = S.day + L.ACTIONS[k].cd; const m = v => { p.landMood = (p.landMood || 0) + v; L.react(S, p.id, v > 1 ? 1 : v < -1 ? -1 : 0); };
     if (k === 'chat') {
@@ -212,9 +216,14 @@
       return { text: v >= 8 ? `${p.first} loves it!` : v <= 2 ? `${p.first}: "Hm. Thanks, I guess."` : `${p.first} smiles and thanks you.` };
     }
     if (k === 'remind') {
-      m(has(p, 'rights') ? -6 : -3); p.reminded = S.day + 35;
-      if (p.owed > 0 && R() < .6) { const amt = p.owed; S.cash += amt; S.ledger.rent += amt; S.stats.rent += amt; p.owed = 0; return { text: `${p.first} paid the ${L.fmt(S, amt)} they owed.` }; }
-      return { text: `${p.first} got the message.${p.owed > 0 ? ' The debt is still open.' : ''}` };
+      // owing rent, reminders escalate: friendly, then a formal notice with a late fee, then a final warning
+      const step = L.remindStep(S, p); const r2 = has(p, 'rights');
+      p.reminded = S.day + 35; p.rStep = step; p.rLast = S.day;
+      const paid = () => { const amt = p.owed; S.cash += amt; S.ledger.rent += amt; S.stats.rent += amt; p.owed = 0; p.rStep = 0; p.finalWarn = false; return amt; };
+      if (step <= 1) { m(r2 ? -6 : -3); if (p.owed > 0 && R() < .6) { const amt = paid(); return { text: `${p.first} paid the ${L.fmt(S, amt)} they owed.` }; } return { text: `${p.first} got the message.${p.owed > 0 ? ' The debt is still open.' : ''}` }; }
+      if (step === 2) { m(r2 ? -12 : -8); p.cd.remind = S.day + 7; const fee = L.LATE_FEE; if (R() < .85) { const amt = paid(); S.cash += fee; S.ledger.rent += fee; return { text: `${p.first} paid the ${L.fmt(S, amt)} plus a ${L.fmt(S, fee)} late fee. They look sour.` }; } p.owed += fee; return { text: `${p.first} still hasn't paid. A ${L.fmt(S, fee)} late fee is added to the debt.` }; }
+      m(r2 ? -16 : -12); p.cd.remind = S.day + 7; if (R() < .7) { const amt = paid(); return { text: `${p.first} paid the ${L.fmt(S, amt)} at the last minute.` }; }
+      p.finalWarn = true; return { text: `${p.first} ignored the final warning. You can now evict them for unpaid rent.` };
     }
     if (k === 'discount') {
       const pct = arg || 10; p.discount = { pct, until: S.day + 90 }; m(pct >= 10 ? 14 : 8); envy(S, p, 'rent', pct >= 10 ? .5 : .3);
