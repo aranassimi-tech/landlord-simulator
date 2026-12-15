@@ -354,7 +354,7 @@
   // the rooms as drawn: a room n slots wide covers its slots and the walls between them
   A.baseSpans = function (lay, S) {
     const R = A.baseRooms(lay, S); const m = L.baseMap(S); const out = [];
-    for (let j = 0; j < R.length; j++) { const e = m[j]; if (e && e.s !== j) continue; const n = e ? e.n : 1; const a = R[j], z = R[Math.min(R.length - 1, j + n - 1)]; out.push({ x: a.x, y: a.y, w: z.x + z.w - a.x, h: a.h, s: j, n, k: e && !e.work ? e.k : null, work: e && e.work ? e.k : null }); }
+    for (let j = 0; j < R.length; j++) { const e = m[j]; if (e && e.s !== j) continue; const n = e ? e.n : 1; const a = R[j], z = R[Math.min(R.length - 1, j + n - 1)]; out.push({ x: a.x, y: a.y, w: z.x + z.w - a.x, h: a.h, s: j, n, k: e && !e.work ? e.k : null, work: e && e.work ? e.k : null, lv: e && !e.work ? L.baseLv(S, e.k) : 1 }); }
     return out;
   };
   // outside view: the basement stays hidden, only low cellar windows show at the foot of the wall
@@ -394,11 +394,25 @@
       return;
     }
     if (!r.part) {
-    ctx.fillStyle = N(k === 'sauna' ? '#d8a060' : k ? '#d8d2dc' : '#9a94a4'); ctx.fillRect(x, y, w, h);
-    ctx.fillStyle = N(k === 'sauna' ? '#c08a50' : k ? '#c8c2cc' : '#8a8494'); if (k === 'sauna') { for (let yy = y + 4; yy < fl; yy += 4) ctx.fillRect(x, yy, w, 1); } else for (let xx = x + 3; xx < x + w; xx += 9) for (let yy = y + 3 + (xx % 2) * 4; yy < fl; yy += 8) ctx.fillRect(xx, yy, 4, 1);
-    ctx.fillStyle = N('#6a6478'); ctx.fillRect(x, fl, w, 3); ctx.fillRect(x + w, y, 1, h);
-    // bulb
-    const bxl = x + Math.round(w / 2); ctx.fillStyle = N('#4a4058'); ctx.fillRect(bxl, y, 1, 3); ctx.fillStyle = k ? '#ffe08a' : N('#c8c0a0'); ctx.fillRect(bxl - 1, y + 3, 3, 2);
+    const lv = k && !building ? (r.lv || 1) : 1; const sau = k === 'sauna';
+    // walls: Basic is bare concrete, Good is painted, Deluxe is panelled
+    const wall = !k ? ['#9a94a4', '#8a8494'] : sau ? [['#d8a060', '#c08a50'], ['#c88a50', '#b07440'], ['#a86a3a', '#8e5a30']][lv - 1] : [['#d8d2dc', '#c8c2cc'], ['#f0e2c8', '#e2d2b4'], ['#4a6478', '#40586a']][lv - 1];
+    ctx.fillStyle = N(wall[0]); ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = N(wall[1]);
+    if (sau) { for (let yy = y + 4; yy < fl; yy += 4) ctx.fillRect(x, yy, w, 1); }
+    else if (lv === 3) { for (let xx = x + 5; xx < x + w; xx += 10) ctx.fillRect(xx, y + 3, 1, fl - y - 3); ctx.fillRect(x, y + Math.round(h * .55), w, 1); }
+    else if (lv === 2) { for (let yy = y + 5; yy < fl - 3; yy += 6) ctx.fillRect(x, yy, w, 1); }
+    else for (let xx = x + 3; xx < x + w; xx += 9) for (let yy = y + 3 + (xx % 2) * 4; yy < fl; yy += 8) ctx.fillRect(xx, yy, 4, 1);
+    // floor: concrete, tiles, wood
+    if (lv === 2) { for (let xx = x; xx < x + w; xx += 3) { ctx.fillStyle = N((xx - x) / 3 % 2 ? '#c8c2cc' : '#5a5070'); ctx.fillRect(xx, fl, Math.min(3, x + w - xx), 3); } ctx.fillStyle = N('#8a6a9a'); ctx.fillRect(x, fl - 1, w, 1); }
+    else if (lv === 3) { ctx.fillStyle = N('#9a6a3a'); ctx.fillRect(x, fl, w, 3); ctx.fillStyle = N('#7a4a2a'); for (let xx = x + 4; xx < x + w; xx += 7) ctx.fillRect(xx, fl, 1, 3); ctx.fillStyle = N('#d8b050'); ctx.fillRect(x, fl - 1, w, 1); ctx.fillRect(x, y + 1, w, 1); }
+    else { ctx.fillStyle = N('#6a6478'); ctx.fillRect(x, fl, w, 3); }
+    ctx.fillStyle = N('#6a6478'); ctx.fillRect(x + w, y, 1, h);
+    // lights: one bare bulb, two bulbs, warm pendants
+    const lamps = lv === 1 ? [.5] : [.3, .7];
+    lamps.forEach(f => { const bxl = x + Math.round(w * f);
+      if (lv === 3) { ctx.fillStyle = 'rgba(255,214,120,.18)'; ctx.beginPath(); ctx.moveTo(bxl - 2, y + 6); ctx.lineTo(bxl + 3, y + 6); ctx.lineTo(bxl + 10, fl); ctx.lineTo(bxl - 9, fl); ctx.fill(); ctx.fillStyle = N('#2a2040'); ctx.fillRect(bxl, y + 1, 1, 3); ctx.fillStyle = N('#d8b050'); ctx.fillRect(bxl - 2, y + 4, 5, 2); ctx.fillStyle = '#ffe08a'; ctx.fillRect(bxl - 1, y + 6, 3, 1); }
+      else { ctx.fillStyle = N('#4a4058'); ctx.fillRect(bxl, y, 1, 3); ctx.fillStyle = k ? '#ffe08a' : N('#c8c0a0'); ctx.fillRect(bxl - 1, y + 3, 3, 2); } });
     }
     if (r.bgOnly && !building) return;
     if (building) { ctx.fillStyle = 'rgba(200,180,150,.4)'; ctx.fillRect(x, y, w, h); ctx.fillStyle = '#ffd040'; for (let xx = x; xx < x + w - 3; xx += 8) ctx.fillRect(xx, fl - 4, 4, 3); ctx.fillStyle = '#2a2040'; for (let xx = x + 4; xx < x + w - 3; xx += 8) ctx.fillRect(xx, fl - 4, 4, 3); ctx.fillStyle = N('#c89040'); ctx.fillRect(x + 4, y + 8, 2, fl - y - 12); ctx.fillRect(x + w - 6, y + 8, 2, fl - y - 12); ctx.fillRect(x + 4, y + 14, w - 8, 2); return; }
@@ -436,6 +450,8 @@
       ctx.fillStyle = N('#8a5a2a'); ctx.fillRect(x + 2, fl - 9, w - 4, 3); ctx.fillRect(x + 3, fl - 6, 2, 6); ctx.fillRect(x + w - 5, fl - 6, 2, 6); ctx.fillStyle = N('#3a3448'); ctx.fillRect(x + w - 12, fl - 12, 5, 3); ctx.fillStyle = N('#ffd040'); ctx.fillRect(x + 8, fl - 11, 6, 2);
     }
   }
+  // one basement room on its own, for the room screen
+  A.drawBaseRoom = (ctx, k, r, t) => baseRoom(ctx, k, r, t, false, c => c, null);
   // the laundry room and the bike room: small buildings in the yard
   function shed(ctx, k, x, gy, t, night, N) {
     ctx.fillStyle = N('#a8a0b8'); ctx.fillRect(x - 2, gy - 1, 44, 4);
@@ -658,7 +674,8 @@
     // number tag
     ctx.fillStyle = 'rgba(42,32,64,.7)'; ctx.fillRect(r.x + 1, r.y + 1, 9, 8); ctx.fillStyle = '#ffffff'; drawText(ctx, String(i + 1), r.x + 3, r.y + 2);
     if (selected) { ctx.strokeStyle = '#ffb040'; ctx.lineWidth = 2; ctx.strokeRect(r.x + 1, r.y + 1, r.w - 2, r.h - 2); }
-    if (A.highlight === i) { const a = .45 + .35 * Math.sin(t / 160); ctx.strokeStyle = `rgba(255,122,89,${a})`; ctx.lineWidth = 3; ctx.strokeRect(r.x - .5, r.y - .5, r.w + 1, r.h + 1); ctx.fillStyle = `rgba(255,200,120,${a * .25})`; ctx.fillRect(r.x, r.y, r.w, r.h); }
+    if (A.highlight === i) { const a = .45 + .35 * Math.sin(t / 160); ctx.strokeStyle = `rgba(255,122,89,${a})`; ctx.lineWidth = 3; ctx.strokeRect(r.x - .5, r.y - .5, r.w + 1, r.h + 1); ctx.fillStyle = `rgba(255,200,120,${a * .25})`; ctx.fillRect(r.x, r.y, r.w, r.h);
+      if (A.peek) { const px = Math.round(r.x + r.w / 2), py = r.y + 4 + Math.round(Math.abs(Math.sin(t / 220)) * -4); ctx.fillStyle = '#2a2040'; ctx.fillRect(px - 6, py - 1, 13, 7); ctx.fillRect(px - 4, py + 6, 9, 2); ctx.fillRect(px - 2, py + 8, 5, 2); ctx.fillRect(px - 1, py + 10, 3, 1); ctx.fillStyle = '#ff7a59'; ctx.fillRect(px - 5, py, 11, 6); ctx.fillRect(px - 3, py + 6, 7, 2); ctx.fillRect(px - 1, py + 8, 3, 2); } }
   }
   // tiny 3x5 font
   const F = { A: '010101111101101', D: '110101101101110', C: '011100100100011', E: '111100110100111', I: '111010010010111', M: '101111111101101', N: '110101101101101', O: '010101101101010', P: '110101110100100', T: '111010010010010', Y: '101101010010010', 0: '111101101101111', 1: '010110010010111', 2: '110001010100111', 3: '110001010001110', 4: '101101111001001', 5: '111100110001110', 6: '011100110101010', 7: '111001010010010', 8: '111101111101111', 9: '010101011001110', B: '110101110101110', F: '111100110100100', G: '011100101101011', H: '101101111101101', J: '001001001101010', K: '101101110101101', L: '100100100100111', Q: '010101101110011', R: '110101110101101', S: '011100010001110', U: '101101101101111', V: '101101101101010', W: '101101111111101', X: '101101010101101', Z: '111001010100111', "'": '010010000000000', '-': '000000111000000', '.': '000000000000010', '&': '010101010101011' };

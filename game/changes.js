@@ -2,6 +2,7 @@
 // commit count on main once the change is pushed), newest first; the date groups builds. Start each line with
 // Added, Fixed, Changed or Removed. Keep lines short.
 LL.CHANGES = [
+  { b: 74, d: '15 Dec 2026', items: ['Added: tap a built basement room to open it and upgrade it: Basic, Good, then Deluxe', 'Added: each level gives more rent and mood, and gets new walls, floor and lights', 'Added: an apartment button in the lease renewal chat shows the building with their home marked; tap to come back', 'Changed: the apartment chip on other events works the same way'] },
   { b: 73, d: '15 Dec 2026', items: ['Changed: the reminder envelope now shows in the tenant\'s own screen, not on the list cards'] },
   { b: 72, d: '15 Dec 2026', items: ['Changed: reminding a tenant who owes rent now escalates: a friendly reminder, then a formal notice with a late fee, then a final warning', 'Added: after an ignored final warning you can evict for unpaid rent, whatever the amount', 'Added: tenants you have reminded show an envelope on their card, with one mark per step', 'Added: the reminder button shows how many days until you can use it again'] },
   { b: 71, d: '15 Dec 2026', items: ['Fixed: after an update, phones could show the new game with an old layout (unstyled skill bubble, old buttons); the game now reloads itself once to get matching files'] },

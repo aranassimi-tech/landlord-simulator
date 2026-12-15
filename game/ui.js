@@ -163,7 +163,7 @@ function closeModalB() { const o = document.querySelector('.trbub'); if (o) o.re
 function closeModal() { closeModalB(); A.highlight = -1; $('#modal').classList.remove('on'); $('#mbox').innerHTML = ''; setTimeout(pump, 50); }
 function ask(title, text, choices, cb, look) {
   look = look || {};
-  const head = look.icon ? `<div class="evh" style="--c:${look.color || 'var(--acc)'}"><span class="evi">${ic(look.icon)}</span>${look.apt ? `<span class="evapt">${ic('home', 'in')} ${look.apt}</span>` : ''}</div>` : '';
+  const head = look.icon ? `<div class="evh" style="--c:${look.color || 'var(--acc)'}"><span class="evi">${ic(look.icon)}</span>${look.apt ? `<button class="evapt" data-peek="${A.highlight}">${ic('home', 'in')} ${look.apt}</button>` : ''}</div>` : '';
   const who = (look.people || []).length ? `<div class="evp">${look.people.map(p => `<span>${pt(p.avatar, 3)}<b>${esc(p.first)}</b></span>`).join('')}</div>` : '';
   modal(`${head}<h2>${esc(title)}</h2>${who}<p>${esc(text)}</p><div class="ch">${choices.map((c, i) => `<button data-i="${i}" class="${i === 0 ? 'pri' : 'ghost'}">${esc(c)}</button>`).join('')}</div>`, b => b.querySelectorAll('[data-i]').forEach(x => x.onclick = () => { A.highlight = -1; cb(+x.dataset.i); }));
 }
@@ -181,6 +181,14 @@ function hint(key, title, text) {
   const S = app.S; if (!S || S.hints[key]) return; S.hints[key] = 1; if (!settings().tips) return;
   app.queue.push({ hint: true, title, text });
 }
+// peek: the modal steps aside to show the building with the apartment lit up; any tap brings it back
+function peekApt(u) {
+  const m = $('#modal'); if (m.classList.contains('peek')) return; if (u >= 0) A.highlight = u; const hl = A.highlight;
+  const z0 = Object.assign({}, app.z); zoomFit(true); m.classList.add('peek'); document.body.classList.add('peeking'); A.peek = 1;
+  const back = e => { e.stopPropagation(); e.preventDefault(); m.classList.remove('peek'); document.body.classList.remove('peeking'); A.peek = 0; A.highlight = hl; app.z = z0; applyZoom(); };
+  setTimeout(() => m.addEventListener('click', back, { capture: true, once: true }), 0);
+}
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#modal [data-peek]'); if (!b || $('#modal').classList.contains('peek')) return; e.stopPropagation(); peekApt(+b.dataset.peek); }, true);
 function modalOpen() { return $('#modal').classList.contains('on'); }
 
 // ---------------- main menu ----------------
@@ -515,7 +523,7 @@ window.addEventListener('resize', () => { if (app.S) { app.z.fit = true; sizeCan
       const x = (e.clientX - r.left) / r.width * app.lay.W, y = (e.clientY - r.top) / r.height * app.lay.H;
       const nr = A.numRect; if (nr && x > nr.x - 8 && x < nr.x + nr.w + 8 && y > nr.y - 8 && y < nr.y + nr.h + 8) { const cr = $('#cv').getBoundingClientRect(), sx = cr.width / app.lay.W, sy = cr.height / app.lay.H; const at = { getBoundingClientRect: () => ({ left: cr.left + nr.x * sx, top: cr.top + nr.y * sy, width: nr.w * sx, height: nr.h * sy, bottom: cr.top + (nr.y + nr.h) * sy }) }; app.numAt = at; trBubble(at, 'bname', { icon: '', n: esc(S.building.name), d: '' }); { const b0 = document.querySelector('.trbub b'); if (b0) b0.innerHTML = esc(S.building.name); } { const bb = document.querySelector('.trbub'), ns = A.bubbleStyle(S); if (bb) { bb.classList.add('nb'); bb.style.cssText += `;--nbg:${ns.bg};--nfg:${ns.fg};--nrm:${ns.rim};--nr:${ns.round ? '16px' : '4px'}`; } } snd('tap'); return; }
       const i = A.unitAt(app.lay, x, y, S.building.units.length); if (i >= 0) openApt(i);
-      else if (app.lay.ground > 28 && x >= app.lay.bx && x <= app.lay.bx + app.lay.bw && y > app.lay.H - app.lay.ground + 11 && y < app.lay.H - app.lay.ground + 54) { const sp = A.baseSpans(app.lay, S).find(r => x >= r.x && x <= r.x + r.w); if (sp && !sp.k && !sp.work && L.baseOf(S)) askBaseSlot(S, sp.s); else { app.toBase = 1; openSheet('upgrades'); } }
+      else if (app.lay.ground > 28 && x >= app.lay.bx && x <= app.lay.bx + app.lay.bw && y > app.lay.H - app.lay.ground + 11 && y < app.lay.H - app.lay.ground + 54) { const sp = A.baseSpans(app.lay, S).find(r => x >= r.x && x <= r.x + r.w); if (sp && !sp.k && !sp.work && L.baseOf(S)) askBaseSlot(S, sp.s); else if (sp && sp.k) askBaseRoom(S, sp.k); else { app.toBase = 1; openSheet('upgrades'); } }
     }
     if (pts.size === 1) { const p = [...pts.values()][0]; start = { x: p.x, y: p.y, zx: app.z.x, zy: app.z.y }; }
   };
@@ -624,7 +632,7 @@ function showEvent(e) {
 function reactFace(r) { return face(r > 0 ? 80 : r < 0 ? 10 : 50, 18); }
 function askRich(e, pv, look) {
   const S = app.S;
-  const head = `<div class="evh" style="--c:${look.color}"><span class="evi">${ic(look.icon)}</span>${look.apt ? `<span class="evapt">${ic('home', 'in')} ${look.apt}</span>` : ''}</div>`;
+  const head = `<div class="evh" style="--c:${look.color}"><span class="evi">${ic(look.icon)}</span>${look.apt ? `<button class="evapt" data-peek="${A.highlight}">${ic('home', 'in')} ${look.apt}</button>` : ''}</div>`;
   const who = look.people.length ? `<div class="evp">${look.people.map(p => `<span>${pt(p.avatar, 3)}<b>${esc(p.first)}</b></span>`).join('')}</div>` : '';
   const btn = (c, i) => { const pe = c.people.filter(x => x.r); const ppl = pe.length > 5
       // a whole crowd: count reactions instead of showing every face
@@ -639,7 +647,7 @@ function renewChat(p) {
   const S = app.S; const st = L.renewStart(S, p); A.highlight = p.unit; let pct = 0, lease = L.leaseWish(p);
   const draw = () => {
     const last = st.log[st.log.length - 1];
-    modal(`<div class="chat-h">${pt(p.avatar, 3)}<div class="grow"><b>${esc(p.first)} ${esc(p.last)}</b><br><span class="mute small">Lease renewal · apt ${p.unit + 1} · now ${L.fmt(S, st.rent0)}</span></div><div class="mm"><span>${face(st.mood, 26)}</span><div class="bar"><i style="width:${st.mood}%;background:${moodCol(st.mood)}"></i></div></div></div>
+    modal(`<div class="chat-h">${pt(p.avatar, 3)}<div class="grow"><b>${esc(p.first)} ${esc(p.last)}</b> <button class="aptb" data-peek="${p.unit}">${ic('home', 'in')} ${p.unit + 1}</button><br><span class="mute small">Lease renewal · now ${L.fmt(S, st.rent0)}</span></div><div class="mm"><span>${face(st.mood, 26)}</span><div class="bar"><i style="width:${st.mood}%;background:${moodCol(st.mood)}"></i></div></div></div>
     <div class="chat" id="chatLog">${st.log.map(m => `<div class="msg ${m.who}">${esc(m.text)}</div>`).join('')}</div>
     ${st.done ? `<div class="ch"><button class="pri" id="cDone">${st.done.ok ? ic('check') + ' Sign' : 'Close'}</button></div>` : `
     <div class="lbl">${ic('coins', 'in')} Rent</div><div class="segc" id="cPct">${[-5, 0, 3, 5, 10].map(v => `<button data-v="${v}" class="${pct === v ? 'on' : ''}">${v === 0 ? 'Same' : (v > 0 ? '+' : '') + v + '%'}</button>`).join('')}</div>
@@ -997,7 +1005,7 @@ function openSheet(kind, arg) {
     el.querySelectorAll('[data-bup]').forEach(b => b.onclick = () => askUpgrade(S, b.dataset.bup, null, () => openSheet('upgrades')));
     el.querySelectorAll('[data-bas]').forEach(b => b.onclick = () => askBase(S, b.dataset.bas, () => openSheet('upgrades')));
     el.querySelectorAll('[data-bslot]').forEach(b => b.onclick = () => { app.toBase = 1; askBaseSlot(S, +b.dataset.bslot, () => openSheet('upgrades')); });
-    el.querySelectorAll('[data-bk]').forEach(b => b.onclick = e => { e.stopPropagation(); const d = L.BASE_UP[b.dataset.bk]; const n = L.baseSize(S, b.dataset.bk); trBubble(b, 'bk' + b.dataset.bk, { icon: d.icon, n: esc(d.name), d: '▮'.repeat(n) + (d.rent ? ' · +' + Math.round(d.rent * L.baseMult(n) * 10) / 10 + '%' : '') }); });
+    el.querySelectorAll('[data-bk]').forEach(b => b.onclick = e => { e.stopPropagation(); app.toBase = 1; askBaseRoom(S, b.dataset.bk, () => openSheet('upgrades')); });
     if (el.querySelector('#bDig')) el.querySelector('#bDig').onclick = () => askBase(S, 'dig', () => openSheet('upgrades'));
     if (app.toBase) { app.toBase = 0; const bl = el.querySelector('#basLbl'); if (bl) bl.scrollIntoView({ block: 'center' }); }
     if (el.querySelector('#basLbl')) setTimeout(() => tour('basement'), 300);
@@ -1276,9 +1284,34 @@ function baseHtml(S) {
   const col = j => j + 1 + (sg.length > 1 && j >= sg[0] ? 1 : 0);
   let cells = ''; for (let j = 0; j < m.length; j++) { const e = m[j]; if (e && e.s !== j) continue; const n = e ? e.n : 1; const pos = `grid-column:${col(j)} / span ${n}`;
     if (!e) cells += `<button class="bsl" data-bslot="${j}" style="${pos}" aria-label="Empty space">${ic('plus')}</button>`;
-    else { const d = L.BASE_UP[e.k]; cells += e.work ? `<button class="bsl wk" style="${pos}" data-bk="${e.k}">${ic(d.icon)}<small>${ic('clock', 'in')} ${Math.max(1, e.work.until - S.day)} d</small></button>` : `<button class="bsl on" style="${pos}" data-bk="${e.k}">${ic(d.icon)}<small>${esc(d.name)}</small></button>`; } }
+    else { const d = L.BASE_UP[e.k]; cells += e.work ? `<button class="bsl wk" style="${pos}" data-bk="${e.k}">${ic(d.icon)}<small>${ic('clock', 'in')} ${Math.max(1, e.work.until - S.day)} d</small></button>` : `<button class="bsl on lv${L.baseLv(S, e.k)}" style="${pos}" data-bk="${e.k}">${ic(d.icon)}<small>${esc(d.name)}</small><i class="blv">${'★'.repeat(L.baseLv(S, e.k))}</i></button>`; } }
   const cols = sg.length > 1 ? `repeat(${sg[0]},1fr) 10px repeat(${sg[1]},1fr)` : `repeat(${sg[0]},1fr)`;
   return `<div class="lbl" id="basLbl">${ic('box', 'in')} Basement <span class="small">· ${used} / ${m.length}</span></div><div class="bslots" style="grid-template-columns:${cols}">${cells}${sg.length > 1 ? `<i class="bstair" style="grid-column:${sg[0] + 1};grid-row:1"></i>` : ''}</div>`;
+}
+// a built basement room: its level, what it gives, and the next level
+function baseFx(S, k, lv) {
+  const d = L.BASE_UP[k], n = L.baseSize(S, k), m = L.baseMult(n) * L.baseLvMult(lv);
+  const rent = d.rent ? Math.round(d.rent * m * 10) / 10 : (L.BUILD_UP[k] ? L.BUILD_UP[k].rent : 0) + n - 1 + lv - 1;
+  return { rent, up: d.upkeep ? Math.round(d.upkeep * n * (1 + .5 * (lv - 1))) : 0, m: Math.round(m * 10) / 10 };
+}
+function askBaseRoom(S, k, done) {
+  const d = L.BASE_UP[k]; if (!d || !L.baseHas(S, k)) return;
+  const draw = () => {
+    const lv = L.baseLv(S, k), n = L.baseSize(S, k), st = L.baseLvState(S, k), nx = Math.min(3, lv + 1);
+    const a = baseFx(S, k, lv), b = baseFx(S, k, nx), mx = lv >= 3;
+    const stp = (v, w) => mx || v === w ? v : `${v} → ${w}`;
+    modal(`<div class="evh" style="--c:var(--acc)"><span class="evi">${ic(d.icon)}</span></div><h2>${esc(d.name)}</h2>
+    <div class="blvs">${L.BASE_LV.map((nm, j) => `<span class="${j < lv ? 'on' : ''} ${j === lv && !mx ? 'nx' : ''}">${'★'.repeat(j + 1)}<small>${nm}</small></span>`).join('')}</div>
+    <div class="bpv ${n > 1 && !mx ? 'col' : ''}"><canvas id="bpv0"></canvas>${mx ? '' : `${ic('play')}<canvas id="bpv1"></canvas>`}</div>
+    <div class="kv bkv">${a.rent ? tile('chart', '+' + stp(a.rent, b.rent) + '%', 'Market rent') : ''}${tile('heart', '×' + stp(a.m, b.m), 'Mood')}${a.up ? tile('bolt', mx ? L.fmt(S, a.up) : '+' + L.fmt(S, b.up - a.up), 'Per month') : ''}${mx ? '' : tile('clock', L.baseLvDays(S, k) + ' days', 'Work time')}</div>
+    <div class="ch">${mx ? '' : `<button class="pri" id="bLv" ${st.ok ? '' : 'disabled'}>${st.ok ? `${ic('wrench')} ${L.BASE_LV[nx - 1]} · ${L.fmt(S, st.cost)}` : esc(st.why || 'Not possible') + (st.cost ? ' · ' + L.fmt(S, st.cost) : '')}</button>`}<button class="ghost" id="bNo">${mx ? 'OK' : 'Not now'}</button></div>`, el => {
+      const pv = (id, l) => { const c = el.querySelector(id); if (!c) return; const W = Math.round(30 * n + 14 * (n - 1)) + 14, H = 38; c.width = W; c.height = H; c.style.width = Math.min(mx || n > 1 ? 300 : 130, W * 3) + 'px'; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; A.drawBaseRoom(g, k, { x: 0, y: 0, w: W - 1, h: H, n, lv: l }, performance.now()); };
+      pv('#bpv0', lv); pv('#bpv1', nx);
+      el.querySelector('#bNo').onclick = () => { closeModal(); if (done) done(); };
+      const go = el.querySelector('#bLv'); if (go) go.onclick = () => { const err = L.startBaseLv(S, k); closeModal(); if (err) toast(err); else { toast('Builders booked'); snd('coin'); } if (done) done(); };
+    });
+  };
+  draw();
 }
 // pick a room for an empty basement slot, and how wide it is
 function askBaseSlot(S, s, done) {

@@ -29,6 +29,11 @@
   L.BASE_MAXN = 3;
   L.baseMult = n => 1 + .5 * ((n || 1) - 1);
   L.baseSize = (S, k) => { const bs = L.baseOf(S); return bs && bs.at && bs.at[k] ? bs.at[k].n : 1; };
+  // quality levels: Basic, Good, Deluxe. Each level makes the room's effect stronger and changes its look.
+  L.BASE_LV = ['Basic', 'Good', 'Deluxe'];
+  L.baseLv = (S, k) => { const bs = L.baseOf(S); const a = bs && bs.at && bs.at[k]; return a && a.lv ? Math.max(1, Math.min(3, a.lv | 0)) : 1; };
+  L.baseLvMult = lv => [1, 1.5, 2][(lv || 1) - 1] || 1;
+  L.basePow = (S, k) => L.baseMult(L.baseSize(S, k)) * L.baseLvMult(L.baseLv(S, k));
   // what sits in each slot: built rooms and rooms being built
   L.baseMap = function (S) {
     const bs = L.baseOf(S); if (!bs) return []; const m = new Array(L.baseSlots(S)).fill(null);
@@ -79,6 +84,16 @@
     return { ok: true, cost: c, days: L.baseDays(k, n) };
   };
   const pay = (S, c) => { S.cash -= c; S.ledger.other += c; S.stats.upgrades = (S.stats.upgrades || 0) + 1; };
+  L.baseLvCost = (S, k) => Math.round(L.baseCost(S, k, L.baseSize(S, k)) * (L.baseLv(S, k) === 1 ? .7 : 1.1) / 100) * 100;
+  L.baseLvDays = (S, k) => Math.round(L.baseDays(k, L.baseSize(S, k)) * .8);
+  L.baseLvState = function (S, k) {
+    const bs = L.baseOf(S); if (!bs || !bs.rooms.includes(k)) return { na: true };
+    if (L.baseLv(S, k) >= 3) return { done: true };
+    const w = baseWork(S); if (w) return { busy: true, why: w.k === k ? 'Being built' : 'Builders busy downstairs' };
+    const c = L.baseLvCost(S, k); if (S.cash < c) return { locked: true, why: 'Not enough savings', cost: c };
+    return { ok: true, cost: c, days: L.baseLvDays(S, k) };
+  };
+  L.startBaseLv = function (S, k) { const st = L.baseLvState(S, k); if (!st.ok) return st.why || 'Not possible'; const a = L.baseOf(S).at[k]; pay(S, st.cost); L.works(S).push({ k, bas: true, lvUp: true, s: a.s, n: a.n, start: S.day, until: S.day + st.days, cost: st.cost }); return null; };
   L.startDig = function (S) { const st = L.digState(S); if (!st.ok) return st.why || 'Not possible'; pay(S, st.cost); L.works(S).push({ k: 'dig', start: S.day, until: S.day + L.DIG_DAYS, cost: st.cost }); return null; };
   L.startBaseUp = function (S, k, s, n) { n = n || 1; if (s == null) s = freeSlot(S); const st = L.baseUpState(S, k, s, n); if (!st.ok) return st.why || 'Not possible'; pay(S, st.cost); L.works(S).push({ k, bas: true, s, n, start: S.day, until: S.day + st.days, cost: st.cost }); return null; };
   // basement work doesn't block other building projects
@@ -89,7 +104,12 @@
   L.finishBase = function (S, w) {
     const b = B(S);
     if (w.k === 'dig') { b.base = { rooms: [] }; b.baseInit = 1; L.baseOf(S); L.mail(S, { cat: 'building', from: 'Builders', subject: 'Basement finished', body: `The basement is dug and dry, with room for ${L.baseSlots(S)} shared rooms.` }); (S.toasts = S.toasts || []).push('Basement finished'); return; }
-    const bs = L.baseOf(S); if (!bs) return; if (!bs.rooms.includes(w.k)) { const mp = L.baseMap(S), n = w.n || 1; let s0 = w.s; const okAt = s0 != null && s0 + n <= mp.length && mp.slice(s0, s0 + n).every(x => !x || x.work === w); if (!okAt) s0 = mp.findIndex(x => !x || x.work === w); if (s0 < 0) return; bs.at[w.k] = { s: s0, n: okAt ? n : 1 }; bs.rooms.push(w.k); }
+    const bs = L.baseOf(S); if (!bs) return;
+    if (w.lvUp) { const a = bs.at[w.k]; if (!a || !bs.rooms.includes(w.k)) return; a.lv = Math.min(3, (a.lv || 1) + 1); a.lvPaid = (a.lvPaid || 0) + (w.cost || 0);
+      L.tenantsList(S).forEach(p => { p.landMood = (p.landMood || 0) + 1; L.react(S, p.id, 1); });
+      const nm = `${L.BASE_UP[w.k].name} · ${L.BASE_LV[a.lv - 1]}`; L.mail(S, { cat: 'building', from: 'Builders', subject: `${nm} done`, body: `The ${L.BASE_UP[w.k].name.toLowerCase()} in the basement is now ${L.BASE_LV[a.lv - 1].toLowerCase()}.` });
+      (S.toasts = S.toasts || []).push(nm); if (L.refreshRents) L.refreshRents(S); return; }
+    if (!bs.rooms.includes(w.k)) { const mp = L.baseMap(S), n = w.n || 1; let s0 = w.s; const okAt = s0 != null && s0 + n <= mp.length && mp.slice(s0, s0 + n).every(x => !x || x.work === w); if (!okAt) s0 = mp.findIndex(x => !x || x.work === w); if (s0 < 0) return; bs.at[w.k] = { s: s0, n: okAt ? n : 1 }; bs.rooms.push(w.k); }
     if (L.BASE_UP[w.k].bup) (b.up = b.up || {})[w.k] = 1;
     L.tenantsList(S).forEach(p => { p.landMood = (p.landMood || 0) + 2; L.react(S, p.id, 1); });
     L.mail(S, { cat: 'building', from: 'Builders', subject: `${L.BASE_UP[w.k].name} done`, body: `The ${L.BASE_UP[w.k].name.toLowerCase()} in the basement is ready.` });
@@ -99,11 +119,11 @@
 
   // ---------- effects ----------
   const oldUR = L.upRent;
-  L.upRent = function (S, i) { let pct = oldUR(S, i); const bs = L.baseOf(S); if (bs) bs.rooms.forEach(k => { const d = L.BASE_UP[k]; const n = L.baseSize(S, k); if (d && d.rent) pct += d.rent * L.baseMult(n); else if (d && d.bup) pct += n - 1; }); return pct; };
+  L.upRent = function (S, i) { let pct = oldUR(S, i); const bs = L.baseOf(S); if (bs) bs.rooms.forEach(k => { const d = L.BASE_UP[k]; const n = L.baseSize(S, k); const lv = L.baseLv(S, k); if (d && d.rent) pct += d.rent * L.baseMult(n) * L.baseLvMult(lv); else if (d && d.bup) pct += n - 1 + (lv - 1); }); return pct; };
   const oldHP = L.happyParts;
   L.happyParts = function (S, ui) {
     const pr = oldHP(S, ui); if (!pr) return pr; const bs = L.baseOf(S); if (!bs || !bs.rooms.length) return pr;
-    const p = L._hp || L.tenantOf(S, S.building.units[ui]); if (!p) return pr; const R = k => bs.rooms.includes(k) ? L.baseMult(L.baseSize(S, k)) : 0;
+    const p = L._hp || L.tenantOf(S, S.building.units[ui]); if (!p) return pr; const R = k => bs.rooms.includes(k) ? L.basePow(S, k) : 0;
     let x = 0;
     if (R('storage')) x += R('storage') * (1 + (has(p, 'messy') || has(p, 'homebody') ? 2 : 0));
     if (R('sauna')) x += R('sauna') * (1 + (S.country === 'sweden' ? 1 : 0) + (has(p, 'quiet') || has(p, 'early_bird') || has(p, 'homebody') ? 2 : 0));
@@ -111,11 +131,11 @@
     if (R('party')) x += R('party') * (has(p, 'party') || has(p, 'social') || has(p, 'loud_music') ? 3 : has(p, 'quiet') ? 1 : 0);
     if (R('workshop')) x += R('workshop') * (has(p, 'handy') ? 4 : has(p, 'neat') ? 1 : 0);
     ['laundry', 'bikes'].forEach(k => { if (R(k) > 1) x += (R(k) - 1) * 2; });
-    pr.extra = (pr.extra || 0) + Math.min(12, Math.round(x)); return pr;
+    pr.extra = (pr.extra || 0) + Math.min(16, Math.round(x)); return pr;
   };
   const oldRC = L.runningCosts;
-  L.runningCosts = function (S) { const rc = oldRC(S); const bs = L.baseOf(S); if (bs) bs.rooms.forEach(k => { const d = L.BASE_UP[k]; if (d && d.upkeep) rc.utilities += d.upkeep * L.baseSize(S, k); }); return rc; };
+  L.runningCosts = function (S) { const rc = oldRC(S); const bs = L.baseOf(S); if (bs) bs.rooms.forEach(k => { const d = L.BASE_UP[k]; if (d && d.upkeep) rc.utilities += Math.round(d.upkeep * L.baseSize(S, k) * (1 + .5 * (L.baseLv(S, k) - 1))); }); return rc; };
   const oldBV = L.buildingValue;
-  L.buildingValue = S => { let v = oldBV(S); const b = B(S); if (b.base && b.dug) v += Math.round(b.dug * .6 / 1000) * 1000; if (b.base) b.base.rooms.forEach(k => { const d = L.BASE_UP[k]; if (d && !d.bup) v += Math.round(L.baseCost(S, k, L.baseSize(S, k)) * .7 / 1000) * 1000; }); return v; };
+  L.buildingValue = S => { let v = oldBV(S); const b = B(S); if (b.base && b.dug) v += Math.round(b.dug * .6 / 1000) * 1000; if (b.base) b.base.rooms.forEach(k => { const d = L.BASE_UP[k]; if (d && !d.bup) v += Math.round(L.baseCost(S, k, L.baseSize(S, k)) * .7 / 1000) * 1000; const a = b.base.at && b.base.at[k]; if (a && a.lvPaid) v += Math.round(a.lvPaid * .6 / 1000) * 1000; }); return v; };
   const oldFB = L.finishBase; L.finishBase = function (S, w) { if (w.k === 'dig') B(S).dug = w.cost; return oldFB(S, w); };
 })();
