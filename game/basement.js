@@ -138,4 +138,110 @@
   const oldBV = L.buildingValue;
   L.buildingValue = S => { let v = oldBV(S); const b = B(S); if (b.base && b.dug) v += Math.round(b.dug * .6 / 1000) * 1000; if (b.base) b.base.rooms.forEach(k => { const d = L.BASE_UP[k]; if (d && !d.bup) v += Math.round(L.baseCost(S, k, L.baseSize(S, k)) * .7 / 1000) * 1000; const a = b.base.at && b.base.at[k]; if (a && a.lvPaid) v += Math.round(a.lvPaid * .6 / 1000) * 1000; }); return v; };
   const oldFB = L.finishBase; L.finishBase = function (S, w) { if (w.k === 'dig') B(S).dug = w.cost; return oldFB(S, w); };
+
+  // ---------- perks: each room does its own thing, stronger at higher levels ----------
+  // laundry: fewer mess fights · bikes: commuters stay · storage: tenants stay · sauna: neighbours bond
+  // gym: active tenants get fitter and happier · party room: fewer noise complaints upstairs · workshop: handy tenants fix small breaks
+  const PERK = { laundry: ['sparkle', 'Less mess'], bikes: ['key', 'Commuters stay'], storage: ['home', 'Tenants stay'], sauna: ['people', 'Neighbours bond'], gym: ['heart', 'Fit and happy'], party: ['vol', 'Quieter homes'], workshop: ['wrench', 'Free fixes'] };
+  L.BASE_KEYS.forEach(k => { L.BASE_UP[k].perk = PERK[k]; });
+  const lvOf = (S, k) => L.baseHas(S, k) ? L.baseLv(S, k) : 0;
+  L.baseRoomLv = lvOf;
+  const commuter = p => p && !['unemployed', 'retiree', 'rhandyman', 'it', 'bizowner'].includes(p.job);
+  const active = p => p && (p.age < 45 || (p.fit || 0) > 0);
+  // laundry: mess events (trash, smells, pests, chore fights) happen less
+  const MESS = ['trash', 'smell', 'pests', 'chore_war'];
+  const oldSO = L.storyOpts;
+  if (oldSO) L.storyOpts = function (S, p, opts) {
+    oldSO.apply(this, arguments); const lv = lvOf(S, 'laundry');
+    if (lv) for (let i = opts.length - 1; i >= 0; i--) if (MESS.includes(opts[i]) && Math.random() < .25 + .2 * lv) opts.splice(i, 1);
+  };
+  // party room: parties happen downstairs, so fewer noise complaints
+  const oldRF = L.ruleFactor;
+  if (oldRF) L.ruleFactor = function (S, what, p) { const f = oldRF.apply(this, arguments); const lv = what === 'noise' ? lvOf(S, 'party') : 0; return lv ? f * (1 - .2 * lv) : f; };
+  // storage: tenants with their things stored downstairs are slower to give up and easier to keep
+  const oldRS = L.renewStart;
+  if (oldRS) L.renewStart = function (S, p) { const st = oldRS.apply(this, arguments); const lv = lvOf(S, 'storage') + (commuter(p) ? lvOf(S, 'bikes') : 0); if (st && lv && !st._bs) { st._bs = 1; st.mood = Math.min(100, st.mood + 3 * lv); } return st; };
+  const oldTk = L.tick;
+  L.tick = function (S) {
+    const bs = !S.preview && B(S) && B(S).base; if (!bs || !bs.rooms || !bs.rooms.length) return oldTk.apply(this, arguments);
+    const ts = L.tenantsList(S); const st = lvOf(S, 'storage'), bk = lvOf(S, 'bikes');
+    // storage and bikes: unhappy days pile up slower, so fewer tenants give up and leave
+    ts.forEach(p => { const lv = st + (commuter(p) ? bk : 0); if (lv && p.lowDays > 0 && Math.random() < .15 * lv) p.lowDays--; });
+    const r = oldTk.apply(this, arguments); if (S.over) return r;
+    // sauna: once a week, two tenants get to know each other a little better
+    const sa = lvOf(S, 'sauna'); if (sa && S.day % 7 === 0 && ts.length >= 2) { const a = ts[Math.floor(Math.random() * ts.length)], o = ts.filter(q => q !== a); const b = o[Math.floor(Math.random() * o.length)]; if (a && b) L.addRel(S, a, b, sa); }
+    // gym: active tenants get fitter month by month (a mood bonus that grows to 2 per level)
+    const gy = lvOf(S, 'gym'); if (gy && S.day % 30 === 0) ts.forEach(p => { if (active(p)) p.fit = Math.min(2 * gy, (p.fit || 0) + 1); });
+    // workshop: a handy tenant who likes you fixes a fresh small break for free
+    const ws = lvOf(S, 'workshop');
+    if (ws) { const hs = ts.filter(q => q.traits.includes('handy') && q.happy >= 50);
+      if (hs.length) B(S).units.forEach((u, i) => u.problems.forEach(pr => { if (pr.fix || pr.day !== S.day || pr.wsTry || !['wood', 'appliance', 'balcony'].includes(pr.type)) return; pr.wsTry = 1; if (Math.random() > .25 + .2 * ws) return;
+        const h = hs[Math.floor(Math.random() * hs.length)]; pr.fix = { until: S.day + 1, how: 'tenant' }; S.stats.freeFix = (S.stats.freeFix || 0) + 1; h.landMood = (h.landMood || 0) + 1; L.reveal(S, h, 'handy', 'fixed things in the workshop');
+        S.events = (S.events || []).filter(e => !(e.kind === 'problem' && e.data && e.data.u === i && e.data.type === pr.type));
+        L.mail(S, { cat: 'building', from: h.first, subject: 'Fixed it!', body: `${h.first} fixed the ${L.PROBLEMS[pr.type].name.toLowerCase()} in apartment ${i + 1} with tools from the workshop. No charge.` }); })); }
+    return r;
+  };
+  // gym fitness shows in mood
+  const oldHP2 = L.happyParts;
+  L.happyParts = function (S, ui) { const pr = oldHP2.apply(this, arguments); if (!pr) return pr; const p = L._hp || L.tenantOf(S, S.building.units[ui]); if (p && p.fit && lvOf(S, 'gym')) pr.extra = (pr.extra || 0) + Math.min(6, p.fit); return pr; };
+
+  // ---------- room events: good ones get likelier with level, bad ones rarer; Deluxe rooms have their own ----------
+  const K = L.storyKit; if (!K) return; const { C, all, has: hasT, pick, ts: tl, sens } = K; const R = Math.random;
+  const good = (S, k) => { const lv = lvOf(S, k); return lv && R() < [.35, .6, .9][lv - 1]; };
+  const bad = (S, k) => { const lv = lvOf(S, k); return lv && R() < [.8, .45, .2][lv - 1]; };
+  const lux = (S, k) => lvOf(S, k) === 3;
+  const other = (S, p) => { const o = tl(S).filter(q => q !== p); return o.length ? { o: pick(o).id } : null; };
+  const bond = (S, list, v) => list.forEach((a, i) => list.slice(i + 1).forEach(b => L.addRel(S, a, b, v)));
+  const earn = (S, v) => { S.cash += v; S.ledger.rent += v; };
+  L.addStories({
+    // laundry
+    laundry_queue: { cd: 240, when: (S, p) => tl(S).length >= 2 && bad(S, 'laundry'), data: other, t: 'Laundry room standoff', x: (S, p, d) => `${p.first} left wet laundry in the machine all day. ${K.P(S, d.o).first} had to pile it on the table and is furious.`,
+      c: (S, d, p) => { const o = K.P(S, d.o); return [C('Put up a booking board', all(S, 1), () => { bond(S, [p, o], 2); return 'Laundry times on a board. Fewer fights.'; }, { cost: 40 }), C(`Talk to ${p.first}`, [[p, -2], [o, 3]], () => `${p.first} promises to set a timer.`), C('Stay out of it', [[o, -3]], () => { L.addRel(S, p, o, -6); return 'They avoid each other in the laundry room.'; }, { risk: true })]; } },
+    laundry_socks: { cd: 300, when: (S, p) => good(S, 'laundry'), t: 'The lost sock board', x: (S, p) => `${p.first} started a lost-and-found board for single socks in the laundry room. It has become the building's favourite joke.`,
+      c: (S, d, p) => [C('Add a prize for most socks', all(S, 2), () => { bond(S, tl(S), 1); return 'A tiny trophy and a lot of laughs.'; }, { cost: 20 }), C('Love it', [[p, 3]], () => `${p.first} is quietly proud.`)] },
+    laundry_lounge: { cd: 400, when: (S, p) => lux(S, 'laundry') && R() < .5, t: 'Laundry lounge', x: (S, p) => `People have started staying in the deluxe laundry room while their washing runs. ${p.first} asks if there could be a coffee machine.`,
+      c: (S, d, p) => [C('Add a coffee machine', all(S, 3), () => { bond(S, tl(S), 3); return 'Laundry day is now coffee day.'; }, { cost: 150 }), C('Keep it simple', [[p, -1]], () => 'Folding, no coffee.')] },
+    // bikes
+    bike_stolen: { cd: 300, when: (S, p) => commuter(p) && bad(S, 'bikes'), t: 'Bike stolen', x: (S, p) => `${p.first}'s bike was stolen from the bike room overnight. They need it to get to work.`,
+      c: (S, d, p) => [C('Fit a better lock system', all(S, 2).concat([[p, 2]]), () => 'New locks and a camera sign. Everyone feels safer.', { cost: 250 }), C('Help pay for a new bike', [[p, 5]], () => `${p.first} rides to work again.`, { cost: 120 }), C('Bad luck, sorry', [[p, -4]], () => `${p.first} takes the bus, grumbling.`)] },
+    bike_fixday: { cd: 300, when: (S, p) => (hasT(p, 'handy') || hasT(p, 'social')) && good(S, 'bikes'), t: 'Bike fix day', x: (S, p) => `${p.first} offers to hold a bike fix day in the bike room on Saturday: tyres, brakes and chains for everyone.`,
+      c: (S, d, p) => [C('Buy the spare parts', [[p, 3]].concat(all(S, 2, q => q !== p)), () => { bond(S, tl(S), 2); return 'Squeaky brakes no more. Lots of chatting by the pump.'; }, { cost: 60 }), C('Go ahead', [[p, 2]].concat(all(S, 1, q => q !== p)), () => 'A small but cheerful crowd.')] },
+    bike_charge: { cd: 400, when: (S, p) => commuter(p) && lux(S, 'bikes') && R() < .5, t: 'E-bike chargers?', x: (S, p) => `${p.first} and a few others have e-bikes and ask for chargers in the bike room.`,
+      c: (S, d, p) => [C('Install chargers', all(S, 2, commuter), () => { B(S).ebike = 1; return 'Charging points by the racks. Commuters are thrilled.'; }, { cost: 400, rep: 1 }), C('Not right now', [[p, -2]], () => 'They charge at home.')] },
+    // storage
+    storage_breakin: { cd: 360, when: (S, p) => bad(S, 'storage'), t: 'Storage break-in', x: (S, p) => `Someone broke into the storage units. ${p.first}'s unit was opened and some things are missing.`,
+      c: (S, d, p) => [C('Fit a steel door', all(S, 2), () => 'A heavy new door. Nobody is getting in now.', { cost: 300 }), C(`Pay ${p.first} for the loss`, [[p, 5]], () => `${p.first} is grateful.`, { cost: 150 }), C('Tell them to get insurance', [[p, -4]], () => `${p.first} checks their home insurance, annoyed.`, { risk: true })] },
+    storage_treasure: { cd: 400, when: (S, p) => good(S, 'storage'), t: 'Something in the storage', x: (S, p) => `${p.first} found an old crate behind the storage units: vintage posters and a gramophone, left decades ago.`,
+      c: (S, d, p) => { const v = 200 + Math.round(R() * 6) * 100; return [C('Sell it', [[p, 1]], () => { earn(S, v); return `A collector pays ${L.fmt(S, v)}.`; }, { gain: v }), C(`Let ${p.first} keep it`, [[p, 6]], () => `${p.first} is over the moon.`), C('Display it in the stairwell', all(S, 2), () => 'The building has a little museum now.', { rep: 1 })]; } },
+    storage_swap: { cd: 400, when: (S, p) => lux(S, 'storage') && tl(S).length >= 3 && R() < .5, t: 'Swap day', x: (S, p) => `${p.first} wants to hold a swap day in the storage area: bring what you don't need, take what you like.`,
+      c: (S, d, p) => [C('Great idea', [[p, 3]].concat(all(S, 2, q => q !== p)), () => { bond(S, tl(S), 2); return 'Everyone leaves with something. The storage is tidier too.'; }), C('Too much hassle', [[p, -2]], () => 'The junk stays put.')] },
+    // sauna
+    sauna_heater: { cd: 300, when: (S, p) => bad(S, 'sauna'), t: 'Sauna heater broke', x: (S, p) => `${p.first} reports that the sauna heater won't turn on. The regulars are disappointed.`,
+      c: (S, d, p) => [C('Repair it now', all(S, 1), () => 'Warm again by Friday.', { cost: 180 }), C('Wait for the next service', all(S, q => hasT(q, 'quiet') || hasT(q, 'homebody') ? -3 : -1), () => 'A cold sauna for a few weeks.')] },
+    sauna_evening: { cd: 240, when: (S, p) => tl(S).length >= 3 && lvOf(S, 'sauna') && (hasT(p, 'social') || good(S, 'sauna')), t: 'Sauna evening', x: (S, p) => `${p.first} suggests a shared sauna evening for the building, with juice and a cold shower after.`,
+      c: (S, d, p) => [C('Bring snacks', [[p, 3]].concat(all(S, 2, q => q !== p)), () => { bond(S, tl(S), 4); return 'Red faces and new friendships.'; }, { cost: 40 }), C('Let them organise it', [[p, 2]], () => { bond(S, tl(S), 2); return 'A cosy evening downstairs.'; })] },
+    sauna_club: { cd: 400, when: (S, p) => lux(S, 'sauna') && R() < .5, t: 'The sauna club', x: (S, p) => `The deluxe sauna has a fan club. ${p.first} wants to make it a weekly thing and invite friends from the street.`,
+      c: (S, d, p) => [C('Open it to the street', [[p, 4]].concat(all(S, q => sens(q) ? -2 : 1, q => q !== p)), () => 'The building is known for its sauna nights.', { rep: 2 }), C('Tenants only', all(S, 2), () => { bond(S, tl(S), 2); return 'A cosy weekly club for the building.'; })] },
+    // gym
+    gym_broken: { cd: 300, when: (S, p) => active(p) && bad(S, 'gym'), t: 'Treadmill broke', x: (S, p) => `${p.first} says the treadmill in the gym stopped mid-run and smells of burnt rubber.`,
+      c: (S, d, p) => [C('Buy a new one', all(S, 1, active).concat([[p, 2]]), () => 'A shiny new treadmill.', { cost: 350 }), C('Repair it', [[p, 1]], () => 'It works again, a bit louder than before.', { cost: 120 }), C('Out of order sign', all(S, -2, active), () => 'The gym is a bit emptier.')] },
+    gym_challenge: { cd: 300, when: (S, p) => active(p) && good(S, 'gym'), t: 'Fitness challenge', x: (S, p) => `${p.first} wants to run a month-long fitness challenge in the gym, with a chart on the wall.`,
+      c: (S, d, p) => [C('Sponsor a prize', [[p, 3]].concat(all(S, 2, q => q !== p && active(q))), () => { tl(S).filter(active).forEach(q => { q.fit = Math.min(6, (q.fit || 0) + 1); }); bond(S, tl(S).filter(active), 2); return 'Everyone is a little fitter and very competitive.'; }, { cost: 50 }), C('Sure, go for it', [[p, 2]], () => { p.fit = Math.min(6, (p.fit || 0) + 1); return `${p.first} wins their own challenge.`; })] },
+    gym_classes: { cd: 400, when: (S, p) => lux(S, 'gym') && (p.age < 45) && R() < .5, t: 'Classes in the gym', x: (S, p) => `${p.first} wants to teach morning classes in the deluxe gym and charge outsiders a small fee.`,
+      c: (S, d, p) => [C('Share the fees', [[p, 3]], () => { earn(S, 200); return `Classes fill up. You get ${L.fmt(S, 200)}.`; }, { gain: 200 }), C('Free for tenants only', [[p, 1]].concat(all(S, 2, q => q !== p)), () => { tl(S).forEach(q => { q.fit = Math.min(6, (q.fit || 0) + 1); }); return 'Early yoga, building style.'; }), C('No strangers in the building', [[p, -3]], () => 'The gym stays quiet.')] },
+    // party room
+    party_mess: { cd: 280, when: (S, p) => (hasT(p, 'party') || hasT(p, 'messy') || hasT(p, 'social')) && bad(S, 'party'), t: 'Party room left messy', x: (S, p) => `After ${p.first}'s party, the party room is full of bottles, confetti and a sticky floor.`,
+      c: (S, d, p) => [C('Pay for a cleaner', all(S, 1, q => q !== p), () => 'Spotless again.', { cost: 80 }), C(`Make ${p.first} clean it`, [[p, -3]].concat(all(S, 1, q => q !== p)), () => `${p.first} mops, grumbling.`), C('Start a deposit rule', [[p, -1]], () => { B(S).partyDep = 1; return 'Bookings now need a deposit. Cleaner parties ahead.'; })] },
+    party_night: { cd: 260, when: (S, p) => tl(S).length >= 3 && good(S, 'party'), t: 'Building party', x: (S, p) => `${p.first} wants to throw a party for the whole building in the party room.`,
+      c: (S, d, p) => [C('Chip in for food', [[p, 3]].concat(all(S, q => sens(q) ? 0 : 2, q => q !== p)), () => { bond(S, tl(S), 3); return 'Dancing downstairs, quiet upstairs. Perfect.'; }, { cost: 80 }), C('Have fun', [[p, 2]], () => { bond(S, tl(S), 1); return 'A good night in the basement.'; })] },
+    party_rent: { cd: 400, when: (S, p) => lux(S, 'party') && R() < .5, t: 'A wedding party?', x: (S, p) => `${p.first}'s cousin is getting married and wants to rent the deluxe party room for the reception.`,
+      c: (S, d, p) => [C('Rent it out', [[p, 3]].concat(all(S, -1, q => sens(q) && q !== p)), () => { earn(S, 350); return `A lovely wedding. You earn ${L.fmt(S, 350)}.`; }, { gain: 350 }), C('Free, as a gift', [[p, 7]], () => `${p.first}'s family will never forget it.`, { rep: 1 }), C('Tenants only', [[p, -2]], () => 'They find another place.')] },
+    // workshop
+    workshop_noise: { cd: 280, when: (S, p) => tl(S).length >= 2 && bad(S, 'workshop'), t: 'Drilling at night', x: (S, p) => `Someone has been sawing and drilling in the workshop late at night. ${p.first} can't sleep.`,
+      c: (S, d, p) => [C('Workshop hours 8–20', [[p, 3]].concat(all(S, q => hasT(q, 'handy') ? -1 : 0, q => q !== p)), () => 'A sign on the door. Quiet nights again.'), C('Soundproof the door', all(S, 1), () => 'A heavy padded door. Problem solved.', { cost: 200 }), C('Ignore it', [[p, -3]], () => 'The drilling goes on.')] },
+    workshop_bench: { cd: 300, when: (S, p) => (hasT(p, 'handy') || K.job(p, 'carpenter') || K.job(p, 'apprentice')) && good(S, 'workshop'), t: 'Made in the workshop', x: (S, p) => `${p.first} built a set of benches and planters in the workshop and wants to put them in the yard.`,
+      c: (S, d, p) => [C('Pay for the wood', [[p, 4]].concat(all(S, 2, q => q !== p)), () => { L.reveal(S, p, 'handy', 'built benches'); return 'The yard looks lovely. People sit outside more.'; }, { cost: 70 }), C('Lovely, thank you', [[p, 2]].concat(all(S, 1, q => q !== p)), () => 'New benches in the yard.')] },
+    workshop_course: { cd: 400, when: (S, p) => lux(S, 'workshop') && R() < .5, t: 'Repair course', x: (S, p) => `${p.first} wants to teach a weekend repair course in the deluxe workshop for anyone in the building.`,
+      c: (S, d, p) => [C('Pay for materials', [[p, 3]].concat(all(S, 2, q => q !== p)), () => { B(S).units.forEach(u => { u.cond = Math.min(100, u.cond + 2); }); bond(S, tl(S), 2); return 'Squeaky doors and loose handles fixed all over the building.'; }, { cost: 100 }), C('Maybe later', [[p, -1]], () => 'The tools wait.')] }
+  });
 })();
