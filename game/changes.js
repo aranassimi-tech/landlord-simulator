@@ -2,6 +2,7 @@
 // commit count on main once the change is pushed), newest first; the date groups builds. Start each line with
 // Added, Fixed, Changed or Removed. Keep lines short.
 LL.CHANGES = [
+  { b: 73, d: '15 Dec 2026', items: ['Changed: the reminder envelope now shows in the tenant\'s own screen, not on the list cards'] },
   { b: 72, d: '15 Dec 2026', items: ['Changed: reminding a tenant who owes rent now escalates: a friendly reminder, then a formal notice with a late fee, then a final warning', 'Added: after an ignored final warning you can evict for unpaid rent, whatever the amount', 'Added: tenants you have reminded show an envelope on their card, with one mark per step', 'Added: the reminder button shows how many days until you can use it again'] },
   { b: 71, d: '15 Dec 2026', items: ['Fixed: after an update, phones could show the new game with an old layout (unstyled skill bubble, old buttons); the game now reloads itself once to get matching files'] },
   { b: 70, d: '15 Dec 2026', items: ['Fixed: tapping your player card opens your profile again; the tree icon opens the skill tree', 'Fixed: the X on the Providers tab in Money didn\'t close it', 'Fixed: every X now closes its page, even if something went wrong while opening it', 'Fixed: tapping an empty basement space while builders were busy downstairs did nothing; the room picker now always opens', 'Fixed: basement rooms with a broken position in old saves are put back in place', 'Changed: the rent hint under the price is now a slim meter from loved to too high'] },
