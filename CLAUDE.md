@@ -49,4 +49,5 @@ The full design and roadmap are in `docs/game-design.md`. Read the Roadmap secti
   - t51 and t52 cover every setting.
 
 ## Deploying
+The publish workflow stamps `LL_VER` into `index.html` and writes `game/version.txt`; at startup `ui.js` compares the two and reloads once with a fresh page if a phone kept an old `index.html`.
 The `game/` folder can go to Netlify Drop, Cloudflare Pages or GitHub Pages as it is. Don't ship `_save.json`.

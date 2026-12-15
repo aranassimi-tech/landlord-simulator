@@ -25,6 +25,7 @@ jobs:
           V="build $(git rev-list --count HEAD) · $(date -u '+%-d %b')"
           sed -i "s|window.LL_VER = 'dev';|window.LL_VER = '$V';|" game/index.html
           grep -q "window.LL_VER = '$V';" game/index.html
+          echo "$V" > game/version.txt
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -2,6 +2,7 @@
 // commit count on main once the change is pushed), newest first; the date groups builds. Start each line with
 // Added, Fixed, Changed or Removed. Keep lines short.
 LL.CHANGES = [
+  { b: 71, d: '15 Dec 2026', items: ['Fixed: after an update, phones could show the new game with an old layout (unstyled skill bubble, old buttons); the game now reloads itself once to get matching files'] },
   { b: 70, d: '15 Dec 2026', items: ['Fixed: tapping your player card opens your profile again; the tree icon opens the skill tree', 'Fixed: the X on the Providers tab in Money didn\'t close it', 'Fixed: every X now closes its page, even if something went wrong while opening it', 'Fixed: tapping an empty basement space while builders were busy downstairs did nothing; the room picker now always opens', 'Fixed: basement rooms with a broken position in old saves are put back in place', 'Changed: the rent hint under the price is now a slim meter from loved to too high'] },
   { b: 69, d: '15 Dec 2026', items: ['Added: a skill tree icon on your player card; it lights up with a badge when you have points'] },
   { b: 68, d: '15 Dec 2026', items: ['Changed: tap your level to open the skill tree; a red badge shows points to spend', 'Changed: tap a skill to read about it in a bubble and learn it from there', 'Changed: the skill tree fills the whole sheet', 'Changed: your profile moved to the Menu', 'Removed: the separate skill tree button'] },
