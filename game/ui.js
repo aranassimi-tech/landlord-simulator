@@ -541,7 +541,7 @@ document.querySelectorAll('#bbar button').forEach(b => b.onclick = () => { if (b
 $('#hMail').onclick = () => { app.inboxMode = 'mail'; openSheet('inbox'); };
 $('#hBell').onclick = () => { app.inboxMode = 'notes'; openSheet('inbox'); };
 { const hm = $('#hMail'); const o = hm.onclick; hm.onclick = e => { purgeNotes(); if (o) o.call(hm, e); }; }
-$('#hLv').onclick = () => { app.skSel = null; openSheet('skills'); };
+$('#hLv').onclick = e => { if (e.target.closest('.lvsk')) { app.skSel = null; openSheet('skills'); } else openSheet('profile'); };
 $('#hHol').onclick = () => openSheet('season');
 
 function walkersUpdate(dt) {
@@ -820,6 +820,8 @@ function holidayCard(S) { const x = holidayTodo(S); if (!x) return ''; const { h
   return `<button class="holcard" id="holCard"><span class="hi">${ic('party')}</span><span class="grow"><b>${esc(h.name)} ${h.today ? 'is today!' : 'in ' + h.left + ' day' + (h.left === 1 ? '' : 's')}</b><br><span class="small">${x.todo.includes('decorate') ? 'Decorate the building' : 'Celebrate with your tenants'}${x.todo.length > 1 ? ' and more' : ''}</span></span><span class="go">${ic('back', 'fwd')}</span></button>`; }
 function updHoliday() { const S = app.S; const b = $('#hHol'); if (!b || !S) return; const x = holidayTodo(S); b.style.display = x ? '' : 'none'; }
 function purgeNotes() { const S = app.S; if (!S || !app.noteSeen || !app.noteSeen.size) return; S.inbox = S.inbox.filter(m => isAct(m) || !(m.read && app.noteSeen.has(m.id))); app.noteSeen = new Set(); updBadge(); }
+// every sheet's X closes it, even if something went wrong while the sheet was being built
+document.addEventListener('click', e => { const x = e.target.closest && e.target.closest('#sheet #shX'); if (x && $('#sheet').classList.contains('on')) { e.stopPropagation(); shClose(); } }, true);
 function shClose() { purgeNotes(); app.sheetKey = null; $('#sheet').classList.remove('on'); app.sel = -1; app.sheetLive = null; document.querySelectorAll('#bbar button').forEach(b => b.classList.remove('cur')); }
 function openSheet(kind, arg) {
   if (kind !== 'inbox' || app.inboxMode !== 'notes') purgeNotes();
@@ -865,7 +867,7 @@ function openSheet(kind, arg) {
     const income = S.building.units.reduce((a2, u) => a2 + (u.tenant ? u.tenantRent : 0), 0);
     const mtab = L.PROV_KEYS ? (app.monTab || 'overview') : 'overview';
     const mtabs = L.PROV_KEYS ? `<div class="segc tabs" id="mTabs"><button data-v="overview" class="${mtab === 'overview' ? 'on' : ''}">${ic('coins', 'in')} Overview</button><button data-v="prov" class="${mtab === 'prov' ? 'on' : ''}">${ic('bolt', 'in')} Providers${L.PROV_KEYS.some(k => L.pcontract(S, k).end - S.day <= 30) ? ' <i class="dot"></i>' : ''}</button></div>` : '';
-    if (mtab === 'prov') { mount(el, `${shHead('Money', '', 'coins')}${mtabs}${providersHtml(S)}`); el.querySelectorAll('#mTabs [data-v]').forEach(b => b.onclick = () => { app.monTab = b.dataset.v; openSheet('money'); }); { const pc = el.querySelector('#pClean'); if (pc) pc.onclick = () => { const r = L.cleanStairs(S); if (r) toast(r); openSheet('money'); }; } el.querySelectorAll('[data-pv]').forEach(b => b.onclick = () => provOffers(S, b.dataset.pv)); return; }
+    if (mtab === 'prov') { mount(el, `${shHead('Money', '', 'coins')}${mtabs}${providersHtml(S)}`); el.querySelectorAll('#mTabs [data-v]').forEach(b => b.onclick = () => { app.monTab = b.dataset.v; openSheet('money'); }); { const pc = el.querySelector('#pClean'); if (pc) pc.onclick = () => { const r = L.cleanStairs(S); if (r) toast(r); openSheet('money'); }; } el.querySelectorAll('[data-pv]').forEach(b => b.onclick = () => provOffers(S, b.dataset.pv)); el.querySelector('#shX').onclick = shClose; return; }
     mount(el, `${shHead('Money', '', 'coins')}${mtabs}
     <div class="kv">${dtile('flow', 'coins', L.fmt(S, S.cash), 'Cash', 'hot')}${dtile('worth', 'chart', L.fmt(S, L.netWorth(S)), 'Net worth')}${dtile('loan', 'bank', L.fmt(S, L.loanTotal ? L.loanTotal(S) : lo.balance), L.allLoans && L.allLoans(S).length > 1 ? L.allLoans(S).length + ' loans' : 'Loan')}${dtile('costs', 'cal', L.fmt(S, monthly), 'Costs / month')}</div>
     <div class="net ${income - monthly < 0 ? 'neg' : ''}"><span>${ic('chart', 'in')} Expected each month</span><b>${income - monthly >= 0 ? '+' : ''}${L.fmt(S, income - monthly)}</b></div>
@@ -1277,8 +1279,9 @@ function baseHtml(S) {
 }
 // pick a room for an empty basement slot, and how wide it is
 function askBaseSlot(S, s, done) {
-  const fit = L.baseFit(S, s); if (!fit) return; if (L.works(S).some(w => w.bas)) return toast('Builders busy downstairs');
-  const free = L.BASE_KEYS.filter(k => L.baseUpState(S, k, s, 1).ok || L.baseUpState(S, k, s, 1).why === 'Not enough savings');
+  const fit = L.baseFit(S, s); if (!fit) return toast('No room there');
+  // the picker always opens; if builders are already busy downstairs, the button says so
+  const free = L.BASE_KEYS.filter(k => { const st = L.baseUpState(S, k, s, 1); return st.ok || st.why === 'Not enough savings' || (st.busy && st.why !== 'Being built'); });
   if (!free.length) return toast('Every room is built');
   const st0 = { k: free[0], n: 1 };
   const draw = () => {
@@ -1614,8 +1617,11 @@ function signLease(S, ui, q, done) {
 // rent mood chip: how the price feels to a tenant (market rent is neutral; a warning from 115%)
 function rentLv(v) { return v >= 10 ? 3 : v >= 4 ? 2 : v > 0 ? 1 : v === 0 ? 0 : v > -4 ? -1 : v > -15 ? -2 : -3; }
 const RENT_HINT = { 3: ['Very cheap', 'Tenants will love the price.'], 2: ['Cheap', 'Tenants like the price.'], 1: ['A bit cheap', 'A small boost to tenant mood.'], '-1': ['A bit pricey', 'Tenants may grumble.'], '-2': ['High rent', 'Tenants will be unhappy.'], '-3': ['Way too high', 'Tenants will be miserable and likely to leave.'] };
-function rentChip(S, i, rent) { const lv = rentLv(L.rentMood(S, i, rent, null)); if (!lv) return ''; const hi = rent / Math.max(1, S.building.units[i].rent) >= L.rentWarn; return `<small class="rmood ${lv > 0 ? 'lo' : hi ? 'hi' : 'mid'}" data-rm="${lv}">${ic(lv > 0 ? 'heart' : 'bolt', 'in').repeat(Math.abs(lv))}</small>`; }
-function bindRentChip(el, S) { el.querySelectorAll('[data-rm]').forEach(x => x.onclick = e => { e.stopPropagation(); const lv = +x.dataset.rm; const h = RENT_HINT[lv]; trBubble(x, 'rentmood', { icon: lv > 0 ? 'heart' : 'bolt', n: h[0], d: h[1] }); }); }
+function rentChip(S, i, rent) { const v = L.rentMood(S, i, rent, null); const lv = rentLv(v); const hi = rent / Math.max(1, S.building.units[i].rent) >= L.rentWarn;
+  // a slim meter from loved (left) to too high (right); the dot shows where this rent sits
+  const pos = Math.max(4, Math.min(96, 50 - v * (v > 0 ? 4 : 2.6))); const col = lv > 0 ? '#2fb86a' : lv === 0 ? '#9a8ab8' : hi || lv <= -2 ? '#e0404c' : '#e8a020';
+  return `<small class="rmeter ${hi ? 'rhi' : ''}" data-rm="${lv}" aria-label="${lv ? RENT_HINT[lv][0] : 'Fair rent'}">${ic('heart', 'in')}<span class="rtrack"><i style="left:${pos}%;--c:${col}"></i></span>${ic('bolt', 'in')}</small>`; }
+function bindRentChip(el, S) { el.querySelectorAll('[data-rm]').forEach(x => x.onclick = e => { e.stopPropagation(); const lv = +x.dataset.rm; const h = RENT_HINT[lv] || ['Fair rent', 'Tenants find the price fair.']; trBubble(x, 'rentmood', { icon: lv >= 0 ? 'heart' : 'bolt', n: h[0], d: h[1] }); }); }
 // the applicant's requests after you set the terms: accept or refuse each, then send your answer
 function negoFlow(S, ui, q, st, reqs, done) {
   const u = S.building.units[ui]; const acc = reqs.map(() => null);

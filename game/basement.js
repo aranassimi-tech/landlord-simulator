@@ -46,11 +46,12 @@
     const bs = b.base; if (!bs) return null;
     if (!bs.at) { bs.at = {}; bs.rooms.forEach((k, j) => { bs.at[k] = { s: j, n: 1 }; }); }
     if (bs._mig) return bs; const n0 = L.baseSlots(S);
-    if (!bs.rooms.some(k => !bs.at[k] || bs.at[k].s + bs.at[k].n > n0) && !['laundry', 'bikes'].some(k => (b.up || {})[k] && !bs.rooms.includes(k))) return bs;
+    const okA = a => a && Number.isInteger(a.s) && Number.isInteger(a.n) && a.s >= 0 && a.n >= 1 && a.s + a.n <= n0;
+    if (!bs.rooms.some(k => !okA(bs.at[k])) && !['laundry', 'bikes'].some(k => (b.up || {})[k] && !bs.rooms.includes(k))) return bs;
     bs._mig = 1;
     try {
       // older saves and odd shapes: rooms without a spot get the first free slot
-      const n = L.baseSlots(S); bs.rooms = bs.rooms.filter(k => { const a = bs.at[k]; if (a && a.s + a.n <= n) return true; delete bs.at[k]; const f = L.baseMap(S).findIndex(x => !x); if (f < 0) return false; bs.at[k] = { s: f, n: 1 }; return true; });
+      const n = L.baseSlots(S); bs.rooms = bs.rooms.filter(k => { const a = bs.at[k]; if (okA(a)) return true; delete bs.at[k]; const f = L.baseMap(S).findIndex(x => !x); if (f < 0) return false; bs.at[k] = { s: f, n: 1 }; return true; });
       // a laundry or bike room built in the yard before moves down when there's room
       ['laundry', 'bikes'].forEach(k => { if ((b.up || {})[k] && !bs.rooms.includes(k)) { const f = L.baseMap(S).findIndex(x => !x); if (f >= 0) { bs.rooms.push(k); bs.at[k] = { s: f, n: 1 }; } } });
     } finally { delete bs._mig; }
