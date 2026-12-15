@@ -23,7 +23,7 @@ async def main():
     await pg.click('#hMail'); await pg.wait_for_timeout(300); await shot(pg,'n_mail.png')
     await pg.click('#bbar [data-s="tenants"]'); await pg.wait_for_timeout(300); await pg.click('#tTabs [data-v="rel"]'); await pg.wait_for_timeout(300); await shot(pg,'n_rel.png')
     await pg.click('.relt summary >> nth=0'); await pg.wait_for_timeout(400); await shot(pg,'n_rel2.png')
-    await pg.click('#hSk'); await pg.wait_for_timeout(300);  await shot(pg,'n_tree.png')
+    await pg.click('#hLv'); await pg.wait_for_timeout(300);  await shot(pg,'n_tree.png')
     await shot(pg,'n_tree2.png')
     print('ERR', errs); await b.close()
 asyncio.run(main()); srv.kill()

@@ -2,6 +2,7 @@
 // commit count on main once the change is pushed), newest first; the date groups builds. Start each line with
 // Added, Fixed, Changed or Removed. Keep lines short.
 LL.CHANGES = [
+  { b: 68, d: '15 Dec 2026', items: ['Changed: tap your level to open the skill tree; a red badge shows points to spend', 'Changed: tap a skill to read about it in a bubble and learn it from there', 'Changed: the skill tree fills the whole sheet', 'Changed: your profile moved to the Menu', 'Removed: the separate skill tree button'] },
   { b: 67, d: '15 Dec 2026', items: ['Added: tenants who owe rent show the unpaid amount on their card in the Tenants and Building tabs'] },
   { b: 66, d: '14 Dec 2026', items: ['Added: pick where each basement room goes: tap an empty space in the basement', 'Added: basement rooms can be 1, 2 or 3 spaces wide; wider rooms cost more and do more', 'Added: redesign the house sign for a fee: plate style, colours, where it sits, and a name sign over the door, on the roof or lit up', 'Added: a neon plate that glows at night', 'Changed: the house number only shows in the outside view'] },
   { b: 65, d: '14 Dec 2026', items: ['Added: a house number by the main door, in each building\'s own style (above the door on classic buildings)', 'Added: tap the house number to see the building\'s name', 'Added: set the house number where you name the building', 'Changed: the name sign on the building is gone', 'Changed: the outside view shows the street again; a basement only shows as small cellar windows'] },

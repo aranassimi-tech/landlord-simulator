@@ -20,7 +20,7 @@ async def main():
     await pg.reload(); await pg.wait_for_timeout(500); await pg.evaluate('() => { LL.xp = () => {}; }'); await pg.click('#mCont'); await pg.wait_for_timeout(900)
     await pg.click('#spd [data-v="0"]')
     await pg.evaluate("() => { const S=__app.S; S.prog.pts=6; S.prog.sk={thrifty:3,adsavvy:2,rentsense:1,welcome:2,listener:1,curb:1}; }")
-    await pg.click('#hSk'); await pg.wait_for_timeout(500); await shot(pg,'v3/sk1.png')
+    await pg.click('#hLv'); await pg.wait_for_timeout(500); await shot(pg,'v3/sk1.png')
     await pg.click('[data-sk="insight"]'); await pg.wait_for_timeout(400); await shot(pg,'v3/sk2.png')
     await pg.click('#skLearn'); await pg.wait_for_timeout(400)
     await pg.click('#skOut'); await pg.click('#skOut'); await pg.wait_for_timeout(300); await shot(pg,'v3/sk3.png')

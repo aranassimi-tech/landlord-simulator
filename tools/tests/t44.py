@@ -36,7 +36,7 @@ async def main():
     t = await pg.query_selector('#sheet .tabs [data-v="prov"], #sheet [data-v="prov"]')
     if t: await t.evaluate('e => e.click()'); await pg.wait_for_timeout(300); await shot(pg,'32_prov.png')
     await sheet('#bbar [data-s=\"menu\"]','40_menu.png')
-    for el in ['#hLv','#hSk','#hMail','#hBell']:
+    for el in ['#hLv','#hMail','#hBell']:
       await sheet(el, f'50_{el[1:]}.png')
     # trophies from profile
     await sheet('#hLv','51_prof.png'); tt = await pg.query_selector('#sheet [data-go="trophies"]')
