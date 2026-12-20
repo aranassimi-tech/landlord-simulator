@@ -6,7 +6,7 @@
 <title>Godzill Crafts</title>
 <meta name="claude:search" content="Studio dashboard for Godzill Crafts, a small game studio run by AI agents. It shows the studio floor in pixel art, every game the studio makes with its status (concept, developing, testing, beta, launched), questions for the creative director, task boards, team status and token usage. Like a studio HQ, a kanban board and a team status page in one phone app, with a creative room for brainstorming game ideas with the leads, pitch cards and a greenlight button, and orders sent straight to the producer.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Inter:wght@400;600;700&family=Patrick+Hand&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#f4f6f2,#0f1512);--ink:light-dark(#15201b,#eaf1ec);--mute:light-dark(#5f6d66,#93a39a);
@@ -228,6 +228,67 @@ details summary{cursor:pointer;color:var(--mute);font-weight:600;min-height:40px
 .thinking i:nth-child(2){animation-delay:.2s}.thinking i:nth-child(3){animation-delay:.4s}
 @keyframes b{50%{opacity:.2}}
 @media(prefers-reduced-motion:reduce){.thinking i{animation:none}}
+.wb{color-scheme:light;--ink:#1e2a24;--mute:#5f6d66;--card:#fff;--line:#dfe6e1;--bg:#f4f6f2;color:#1e2a24;position:relative;margin:6px 0 12px;padding:12px 12px 26px;background:#fbfcfb;background-image:radial-gradient(ellipse at 20% 10%,rgba(255,255,255,.9),transparent 60%),linear-gradient(160deg,#fdfefd,#eef1ef);border:8px solid #b9c1bd;border-radius:10px;box-shadow:inset 0 0 0 2px #e3e7e5,0 3px 0 #8e9894,0 6px 14px rgba(0,0,0,.18)}
+.wb .card{box-shadow:0 2px 4px rgba(0,0,0,.12)}
+.hand{font-family:'Patrick Hand','Comic Sans MS',cursive}
+.hype{display:flex;align-items:center;gap:8px;font-family:'Patrick Hand',cursive;font-size:18px;position:relative}
+.hype b{font-weight:400}
+.hbar{flex:1;height:14px;border:2px solid #1e2a24;border-radius:8px;overflow:hidden;background:#fff}
+.hbar i{display:block;height:100%;background:linear-gradient(90deg,#ffd23f,#ff7a2f,#e5484d);transition:width .6s}
+.hype .tier{min-width:5.6em;text-align:right}
+.hplus{position:absolute;right:4px;top:-6px;color:#e5484d;font-weight:700;animation:up 1.4s forwards;pointer-events:none}
+@keyframes up{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-26px)}}
+.bubbles{display:flex;flex-direction:column;gap:12px;margin-top:12px}
+.sb{position:relative;background:#fff;border:2.5px solid #1e2a24;border-radius:16px;padding:8px 12px;font-family:'Patrick Hand',cursive;font-size:18px;line-height:1.25;animation:pop .35s;overflow-wrap:anywhere}
+.sb:after{content:"";position:absolute;bottom:-11px;left:calc(var(--x) - 9px);width:16px;height:16px;background:#fff;border-right:2.5px solid #1e2a24;border-bottom:2.5px solid #1e2a24;transform:rotate(45deg) skew(8deg,8deg)}
+.sb b{font-weight:400;opacity:.65;margin-right:4px}
+.sb.dots{width:64px;margin-left:calc(var(--x) - 32px);text-align:center;letter-spacing:3px}
+.sb.dots i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#1e2a24;animation:b 1s infinite}
+.sb.dots i:nth-child(2){animation-delay:.2s}.sb.dots i:nth-child(3){animation-delay:.4s}
+.thinkrow{display:grid;grid-template-columns:repeat(4,1fr)}
+.thinkrow .sb.dots{margin:0 auto}.thinkrow .sb.dots:after{left:23px}
+@keyframes pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+.crew{display:grid;grid-template-columns:repeat(4,1fr);margin-top:6px;border-bottom:3px solid #c9d0cc}
+.crew button{background:none;border:0;padding:4px 0 0;display:flex;flex-direction:column;align-items:center;gap:2px;font-family:'Patrick Hand',cursive;font-size:15px;color:#1e2a24;min-height:44px}
+.crew canvas{width:48px;height:78px;image-rendering:pixelated}
+.crew button[aria-pressed=true] span{text-decoration:underline wavy #ff7a2f}
+.wbq{position:relative;margin:18px 2px 6px;background:#fffbe6;border:2.5px solid #1e2a24;border-radius:12px;padding:12px;transform:rotate(-.6deg);box-shadow:3px 4px 0 rgba(30,42,36,.25);animation:pop .4s}
+.wbq:before{content:"";position:absolute;top:-9px;left:50%;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ff8a8a,#d42b2b);box-shadow:0 2px 0 rgba(0,0,0,.3)}
+.wbq h4{font-family:'Patrick Hand',cursive;font-weight:400;font-size:21px;margin:0 0 6px}
+.wbq .rf{margin:0;box-shadow:none;border:0;padding:0;background:none;transform:none}
+.wb #pitchcard .pitch{margin-top:16px;transform:rotate(.5deg);border:2px solid #1e2a24;border-top:8px solid #c98a00;position:relative}
+.wb #pitchcard .pitch:before,.wb #pitchcard .pitch:after{content:"";position:absolute;top:-14px;width:46px;height:16px;background:rgba(255,236,150,.8);transform:rotate(-6deg)}
+.wb #pitchcard .pitch:before{left:14px}.wb #pitchcard .pitch:after{right:14px;transform:rotate(7deg)}
+.stickies{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:14px 12px;margin-top:18px}
+.sticky{position:relative;min-height:96px;padding:12px 10px 22px;font-family:'Patrick Hand',cursive;font-size:17px;line-height:1.2;color:#2a2a1a;box-shadow:2px 4px 6px rgba(0,0,0,.18);transform:rotate(var(--r));overflow-wrap:anywhere;border-radius:2px 2px 10px 2px;animation:pop .35s}
+.sticky:before{content:"";position:absolute;top:-6px;left:50%;width:40px;height:12px;margin-left:-20px;background:rgba(255,255,255,.55);box-shadow:0 1px 1px rgba(0,0,0,.08)}
+.sticky small{position:absolute;left:10px;bottom:4px;font-size:14px;opacity:.6}
+.sticky .star{position:absolute;right:0;bottom:0;width:36px;height:34px;border:0;background:none;font-size:20px;color:rgba(0,0,0,.25);line-height:1}
+.sticky .star[aria-pressed=true]{color:#e0a000;text-shadow:0 1px 0 #7a5600}
+.sticky.dec{outline:2.5px dashed #22955f;outline-offset:-6px}
+.wbempty{font-family:'Patrick Hand',cursive;font-size:19px;color:#8a958f;text-align:center;margin:22px 0 6px;grid-column:1/-1}
+.tray{position:absolute;left:10%;right:10%;bottom:-8px;height:12px;background:#a9b2ae;border-radius:0 0 6px 6px;box-shadow:0 2px 0 #7f8985}
+.tray i{position:absolute;top:-5px;width:30px;height:6px;border-radius:3px}
+.tray i:nth-child(1){left:12%;background:#1e2a24}.tray i:nth-child(2){left:28%;background:#e5484d}.tray i:nth-child(3){left:44%;background:#3e8ed0}
+.tray b{position:absolute;top:-8px;right:14%;width:26px;height:9px;background:#5b6b8c;border-radius:2px}
+.act.hot{box-shadow:0 0 0 3px #ffd23f,0 0 16px #ff7a2f;animation:glow 1.4s infinite alternate}
+@keyframes glow{to{box-shadow:0 0 0 3px #ff7a2f,0 0 24px #ffd23f}}
+.marker{position:sticky;bottom:calc(64px + env(safe-area-inset-bottom));display:flex;gap:8px;background:var(--bg);padding:10px 0 8px;border-top:1px solid var(--line);z-index:2}
+@media(min-width:900px){.marker{bottom:84px}}
+.marker input{flex:1;min-width:0;min-height:46px;border:2px solid var(--line);border-radius:12px;padding:6px 12px;font:18px 'Patrick Hand',cursive;background:var(--card);color:var(--ink)}
+.chatbtn{position:relative;flex:none;width:46px;min-height:46px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);display:grid;place-items:center}
+.chatbtn span{position:absolute;top:-7px;right:-7px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--fire);color:#1a0d05;font-size:12px;font-weight:700;line-height:20px}
+.chatbtn span:empty{display:none}
+.chatsheet{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9;display:flex;align-items:flex-end;justify-content:center}
+.chatsheet[hidden]{display:none}
+.chatpane{background:var(--bg);width:100%;max-width:640px;height:88vh;height:88dvh;border-radius:18px 18px 0 0;display:flex;flex-direction:column;padding:0 14px env(safe-area-inset-bottom)}
+.chathd{display:flex;justify-content:space-between;align-items:center;padding:12px 0 6px}
+.chatpane .msgs{flex:1;overflow:auto;overscroll-behavior:contain}
+.chatpane .say{position:static}
+.askb{margin:2px 0 10px 40px;border:0;background:none;color:var(--fireInk);font-weight:700;font-size:14px;padding:6px 0;min-height:36px}
+.m .nt{display:block;margin-top:4px;font:16px 'Patrick Hand',cursive;color:var(--mute)}
+.mhype{display:block;height:6px;border-radius:3px;background:var(--line);margin-top:8px;overflow:hidden}.mhype i{display:block;height:100%;background:linear-gradient(90deg,#ffd23f,#ff7a2f,#e5484d)}
+@media(prefers-reduced-motion:reduce){.sb,.sticky,.wbq{animation:none}.act.hot{animation:none}.sb.dots i{animation:none}}
 .say{position:sticky;bottom:calc(64px + env(safe-area-inset-bottom));background:var(--bg);padding:10px 0 8px;border-top:1px solid var(--line)}
 @media(min-width:900px){.say{bottom:84px}}
 .say .chips{margin-bottom:8px}
@@ -282,10 +343,18 @@ details summary{cursor:pointer;color:var(--mute);font-weight:600;min-height:40px
  <section class="v" id="v-idea"><div class="wrap" id="idea-v">
   <button class="back" data-go="room">‹ Creative Room</button>
   <div id="ihead"></div>
-  <div id="pitchcard"></div>
-  <div class="msgs" id="msgs"></div>
-  <form class="say" id="sayform"><div class="chips" id="atchips"></div><div class="order"><textarea id="say" aria-label="Message the room" placeholder="Pitch an idea, ask the leads…"></textarea><button class="btn" id="saybtn">Send</button></div></form>
+  <div class="wb" id="wb">
+   <div class="hype" id="hype"></div>
+   <div class="bubbles" id="bubbles" aria-live="polite"></div>
+   <div class="crew" id="crew"></div>
+   <div id="wbq"></div>
+   <div id="pitchcard"></div>
+   <div class="stickies" id="stickies"></div>
+   <div class="tray" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
+  </div>
+  <form class="marker" id="markform"><button type="button" class="chatbtn" id="chatbtn" aria-label="Open the room chat"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 5h16v10H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg><span id="chatn"></span></button><input id="mark" aria-label="Write on the board" placeholder="Write on the board…" autocomplete="off" maxlength="400"><button class="btn" id="markbtn">Stick it</button></form>
  </div></section>
+ <div class="chatsheet" id="chatsheet" hidden><div class="chatpane" role="dialog" aria-label="Room chat"><div class="chathd"><b>Room chat</b><button class="x" id="chatx" aria-label="Close">×</button></div><div class="msgs" id="msgs"></div><form class="say" id="sayform"><div class="chips" id="atchips"></div><div class="order"><textarea id="say" aria-label="Message the room" placeholder="Ask the leads…"></textarea><button class="btn" id="saybtn">Send</button></div></form></div></div>
 
  <section class="v" id="v-team"><div class="wrap">
   <h2>Team</h2>
@@ -640,10 +709,10 @@ function roomList(){
  const cnt=k=>D.pitches.filter(p=>pst(p)===k).length;
  $('rfilter').innerHTML=['idea','greenlit','scrapped'].map(k=>`<button class="chip" data-rf="${k}" aria-pressed="${k===rfilter}">${k==='idea'?'Ideas':PS[k]} ${cnt(k)}</button>`).join('');
  const ps=D.pitches.filter(p=>pst(p)===rfilter).sort((a,b)=>(b.updated||0)-(a.updated||0));
- $('ideas').innerHTML=ps.length?ps.map(p=>{const g=p.game&&game(p.game);return`<div class="card game idea" data-idea="${esc(p.id)}" role="link" tabindex="0"><div class="row"><h3>${esc(p.title||'New idea')}</h3><span class="pill p-${pst(p)}">${PS[pst(p)]}</span></div><div class="last">${esc(g?'In production · '+GS[gst(g)]:p.last||'')}</div><div class="meta" style="margin-top:8px"><span>${esc(ago(p.updated))}</span>${faces(LEADS)}</div></div>`}).join(''):`<p class="none">${rfilter==='idea'?'No ideas yet.':rfilter==='greenlit'?'Nothing greenlit yet.':'Nothing scrapped.'}</p>`;
+ $('ideas').innerHTML=ps.length?ps.map(p=>{const g=p.game&&game(p.game);return`<div class="card game idea" data-idea="${esc(p.id)}" role="link" tabindex="0"><div class="row"><h3>${esc(p.title||'New idea')}</h3><span class="pill p-${pst(p)}">${PS[pst(p)]}</span></div><div class="last">${esc(g?'In production · '+GS[gst(g)]:p.last||'')}</div>${p.hype&&pst(p)==='idea'?`<span class="mhype" title="Hype ${+p.hype}"><i style="width:${Math.min(100,+p.hype)}%"></i></span>`:''}<div class="meta" style="margin-top:8px"><span>${esc(ago(p.updated))}</span>${faces(LEADS)}</div></div>`}).join(''):`<p class="none">${rfilter==='idea'?'No ideas yet.':rfilter==='greenlit'?'Nothing greenlit yet.':'Nothing scrapped.'}</p>`;
 }
 function openIdea(id){
- if(id===ideaId)return;if(unMsgs){unMsgs();unMsgs=null}ideaId=id;msgs=[];
+ if(id===ideaId)return;if(unMsgs){unMsgs();unMsgs=null}ideaId=id;msgs=[];focusLead=null;
  if(!id||!db)return;
  try{unMsgs=db.collection(`pitches/${id}/msgs`).orderBy('t').limit(400).onSnapshot(s=>{msgs=rows(s);if(view==='idea')drawMsgs()},()=>{})}catch(e){}
 }
@@ -652,11 +721,11 @@ function ideaView(){
  if(!p){$('ihead').innerHTML=`<p class="none">${D.pitches.length?'This idea is not here.':'Loading…'}</p>`;$('pitchcard').innerHTML='';return}
  const st=pst(p),pc=p.pitch&&typeof p.pitch==='object'?p.pitch:null,g=p.game&&game(p.game);
  $('ihead').innerHTML=`<div class="ihead"><h2>${esc(p.title||'New idea')}</h2><span class="pill p-${st}">${PS[st]}</span></div>
- <div class="acts">${st==='greenlit'?(g?`<button class="act go" data-game="${esc(g.id)}">Open ${esc(g.title||g.id)} ›</button>`:''):st==='scrapped'?`<button class="act" id="restore">Restore</button>`:`<button class="act" id="mkpitch" ${busy||msgs.length<2?'disabled':''}>${pc?'Update pitch card':'Pitch card'}</button><button class="act go" id="green" ${busy||msgs.length<2?'disabled':''}>Greenlight</button><button class="act" id="scrap" ${busy?'disabled':''}>Scrap</button>`}</div>`;
+ <div class="acts">${st==='greenlit'?(g?`<button class="act go" data-game="${esc(g.id)}">Open ${esc(g.title||g.id)} ›</button>`:''):st==='scrapped'?`<button class="act" id="restore">Restore</button>`:`<button class="act" id="mkpitch" ${busy||msgs.length<2?'disabled':''}>${pc?'Update pitch card':'Pitch card'}</button><button class="act go${hype()>=60?' hot':''}" id="green" ${busy||msgs.length<2?'disabled':''}>Greenlight</button><button class="act" id="scrap" ${busy?'disabled':''}>Bin it</button>`}</div>`;
  const row=(k,v)=>v?`<dt>${k}</dt><dd>${esc(v)}</dd>`:'';
  $('pitchcard').innerHTML=pc?`<div class="card pitch"><h3>${esc(pc.name||p.title)}</h3><div class="hook">${esc(pc.hook)}</div><dl>${row('Genre',pc.genre)}${row('Core loop',pc.loop)}${row('Look',pc.look)}${row('Tone',pc.tone)}${row('First version',pc.scope)}${row('Risks',pc.risks)}</dl></div>`:'';
  $('atchips').innerHTML=['Everyone',...LEADS].map(id=>`<button type="button" class="chip" data-at="${id}">${id==='Everyone'?'Everyone':'@'+esc(agent(id).name)}</button>`).join('');
- const shut=st!=='idea';$('sayform').hidden=shut;$('say').disabled=shut;$('saybtn').disabled=busy||shut;
+ const shut=st!=='idea';$('sayform').hidden=shut;$('say').disabled=shut;$('saybtn').disabled=busy||shut;$('mark').disabled=shut;$('markbtn').disabled=busy||shut;$('mark').placeholder=shut?(st==='greenlit'?'Greenlit! The board is framed.':'In the bin.'):'Write on the board…';
  drawMsgs();
 }
 function roomQs(m){return(m.form&&Array.isArray(m.form.questions)?m.form.questions:[]).map((q,i)=>({...q,id:m.id+'-'+i}))}
@@ -666,20 +735,85 @@ function roomForm(m){
  const done=qs.filter(q=>answerOf(q)).length;
  return`<form class="card q qf rf" data-rform="${esc(m.id)}">${qs.map(fqHtml).join('')}<div class="qfoot"><span>${qs.length>1?`${done} of ${qs.length} answered`:''}</span><button class="btn" type="submit"${done<qs.length||busy?' disabled':''}>Submit</button></div></form>`;
 }
-function drawMsgs(){
- const el=$('msgs'),atEnd=innerHeight+scrollY>=document.body.scrollHeight-80;
- const ae=document.activeElement;if(ae&&el.contains(ae)&&ae.classList.contains('otxt'))return;
- el.innerHTML=(msgs.length?'':'<p class="none">Penny, Gus, Mira and Wren are listening.</p>')+msgs.map(m=>m.who==='director'?`<div class="m me"><div class="bub">${esc(m.text)}</div></div>`:(()=>{const a=agent(m.who);return`<div class="m"><canvas width="22" height="22" data-face="${esc(m.who)}"></canvas><div class="bub"><b style="color:${esc(a.col)}">${nm(a)}</b>${esc(m.text)}</div></div>${roomForm(m)}`})()).join('')+(busy?'<div class="thinking">The room is thinking<i></i><i></i><i></i></div>':'');
- drawFaces(el);if(atEnd||busy)scrollTo(0,document.body.scrollHeight);
+const STICK={director:'#fff07a',producer:'#ffe0a8','game-designer':'#bfe0ff','pixel-artist':'#ffc9de',writer:'#cdeebc'};
+const QUIPS={producer:["Clipboard's ready. Deadline's… flexible. Ish.","I've made a list of lists. Write something!","Small scope, big heart. That's the motto. I made it up just now."],'game-designer':["I have fourteen mechanics in my head. Give me a theme!","What if it had a combo meter? What if EVERYTHING had a combo meter?","I already prototyped this on a napkin. The napkin is fun."],'pixel-artist':["I picked a palette. I just need a game to put it on.","Sixteen colours. Maybe fifteen. Fifteen is braver.","Every idea is better with a tiny hat."],writer:["I'm drafting. Well, I'm holding a pencil.","Every good game starts with a pun. Don't quote me. Actually, do.","I've named the main character. Twice."]};
+const hashN=t=>[...String(t)].reduce((h,c)=>(h*31+c.charCodeAt(0))|0,7);
+const setH=(el,h)=>{if(el._h!==h){el._h=h;el.innerHTML=h}};
+let quipN=0,focusLead=null,lastHype={},chatSeen={},chatOpen=false,wbFrame=0;
+function stickiesOf(){return msgs.filter(m=>(m.who==='director'&&m.text)||(LEADS.includes(m.who)&&m.note))}
+function hype(){const p=pitch(ideaId);const st=stickiesOf(),ans=msgs.filter(m=>Array.isArray(m.answers)).length,stars=msgs.filter(m=>m.star).length;return Math.min(100,st.length*7+ans*12+stars*5+(p&&p.pitch&&p.pitch.name?15:0))}
+const tier=h=>h>=80?'On fire':h>=55?'Hot':h>=25?'Warming up':'Spark';
+function openForm(){for(let i=msgs.length-1;i>=0;i--){const m=msgs[i];if(m.who!=='director'&&roomQs(m).length&&!Array.isArray(m.answers))return m}return null}
+function round(){let i=msgs.length-1;const out=[];while(i>=0&&msgs[i].who!=='director'){if(LEADS.includes(msgs[i].who))out.unshift(msgs[i]);i--}return out}
+function stand(cv,a,f,talk){
+ const c=cv.getContext('2d');c.clearRect(0,0,16,26);const b=talk&&f%2?1:0,wave=talk&&f%4<2;
+ p(c,5,20,2,5,'#3a3a46');p(c,9,20,2,5,'#3a3a46');p(c,4,25,3,1,'#222');p(c,9,25,3,1,'#222');
+ p(c,3,11+b,10,10,a.shirt);
+ if(wave){p(c,1,7+b,2,5,a.shirt);p(c,1,5+b,2,2,a.skin)}else{p(c,1,12+b,2,6,a.shirt);p(c,1,18+b,2,1,a.skin)}
+ p(c,13,12+b,2,6,a.shirt);p(c,13,18+b,2,1,a.skin);
+ const hy=2+b;p(c,4,hy,8,8,a.skin);p(c,4,hy,8,3,a.hair);p(c,3,hy+1,1,4,a.hair);p(c,12,hy+1,1,3,a.hair);
+ const blink=f%9===0;p(c,6,hy+4,1,blink?0.5:1,'#222');p(c,9,hy+4,1,blink?0.5:1,'#222');
+ if(talk&&f%2)p(c,7,hy+6,2,2,'#7a3b2e');else p(c,7,hy+6,2,1,'#a5523e');
+ const k=a.prop;
+ if(k==='clip'){p(c,13,14+b,3,4,'#b07a3c');p(c,13,15+b,3,2,'#fff')}
+ else if(k==='grid'){p(c,13,14+b,3,3,'#fff');p(c,14,15+b,1,1,'#3f7fbf')}
+ else if(k==='paint'){p(c,14,11+b,1,6,'#8a5a2b');p(c,14,10+b,1,1,'#c2185b')}
+ else if(k==='book'){p(c,12,15+b,4,3,'#7a2f1d');p(c,13,15+b,2,3,'#f4eee0')}
 }
+function drawCrew(){
+ const el=$('crew');if(!el)return;const r=round(),talkers=busy?LEADS:r.map(m=>m.who).concat(focusLead?[focusLead]:[]);
+ el.querySelectorAll('canvas').forEach(cv=>stand(cv,agent(cv.dataset.lead),wbFrame,talkers.includes(cv.dataset.lead)&&(busy?wbFrame%3===0:true)))
+}
+function drawBoard(){
+ if(view!=='idea')return;const p=pitch(ideaId);if(!p)return;const st=pst(p);
+ const h=hype(),old=lastHype[ideaId];lastHype[ideaId]=h;
+ $('hype').innerHTML=`<b>Hype</b><div class="hbar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${h}" aria-label="Hype"><i style="width:${h}%"></i></div><span class="tier">${tier(h)}</span>${old!=null&&h>old?`<span class="hplus">+${h-old}</span>`:''}`;
+ if(!$('crew').children.length)$('crew').innerHTML=LEADS.map(id=>`<button type="button" data-lead="${id}" aria-pressed="false"><canvas width="16" height="26" data-lead="${id}"></canvas><span>${esc(agent(id).name)}</span></button>`).join('');
+ $('crew').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lead===focusLead)));
+ const X=id=>LEADS.indexOf(id)*25+12.5;
+ let bub='';
+ if(busy&&msgs.length&&msgs[msgs.length-1].who==='director')bub=`<div class="thinkrow">${LEADS.map(()=>`<div class="sb dots" style="--x:32px" aria-label="Thinking"><i></i><i></i><i></i></div>`).join('')}</div>`;
+ else if(focusLead){const last=[...msgs].reverse().find(m=>m.who===focusLead&&m.text);const q=QUIPS[focusLead]||[''];bub=`<div class="sb" style="--x:${X(focusLead)}%"><b>${esc(agent(focusLead).name)}</b>${esc(last&&st==='idea'?last.text:q[quipN%q.length])}</div>`}
+ else if(!msgs.length)bub=`<div class="sb" style="--x:${X('producer')}%"><b>Penny</b>Fresh board! Write any idea down there. Weird ones welcome. Especially weird ones.</div>`;
+ else if(st!=='idea')bub=`<div class="sb" style="--x:${X(st==='greenlit'?'game-designer':'writer')}%"><b>${st==='greenlit'?'Gus':'Wren'}</b>${st==='greenlit'?"WE'RE MAKING A GAME! Somebody hold my dice.":'To the bin it goes. It had a good run. A short run. A tiny jog.'}</div>`;
+ else bub=round().map(m=>`<div class="sb" style="--x:${X(m.who)}%"><b>${esc(agent(m.who).name)}</b>${esc(m.text||'Pinned a question on the board!')}</div>`).join('');
+ setH($('bubbles'),bub);
+ const fm=st==='idea'?openForm():null,ae=document.activeElement;
+ if(!(ae&&$('wbq').contains(ae)&&ae.classList.contains('otxt'))){
+  if(fm){const key=fm.id+'|'+busy;if($('wbq').dataset.k!==key){$('wbq').dataset.k=key;$('wbq').innerHTML=`<div class="wbq"><h4>${esc(agent(fm.who).name)} needs a call!</h4>${roomForm(fm)}</div>`}}
+  else{$('wbq').innerHTML='';$('wbq').dataset.k=''}
+ }
+ const sts=stickiesOf().slice(-12);
+ setH($('stickies'),sts.length?sts.map(m=>{const dec=m.who==='director'&&m.decided,t=(m.who==='director'?m.text:m.note).slice(0,dec?220:160);return`<div class="sticky${dec?' dec':''}" style="background:${STICK[m.who]||'#fff07a'};--r:${(Math.abs(hashN(m.id))%7)-3}deg">${esc(t)}<small>— ${m.who==='director'?'You':esc(agent(m.who).name)}</small><button type="button" class="star" data-star="${esc(m.id)}" aria-pressed="${!!m.star}" aria-label="Star">★</button></div>`}).join(''):'<p class="wbempty">Nothing on the board yet</p>');
+ drawCrew();
+ const seen=chatSeen[ideaId]||0,unread=chatOpen?0:msgs.filter(m=>(m.t||0)>seen&&m.who!=='director').length;$('chatn').textContent=unread?String(Math.min(unread,99)):'';
+}
+function drawMsgs(){
+ const el=$('msgs'),atEnd=el.scrollTop+el.clientHeight>=el.scrollHeight-80;
+ const ae=document.activeElement;
+ if(!(ae&&el.contains(ae)&&ae.classList.contains('otxt'))){
+  const fm=openForm();
+  el.innerHTML=(msgs.length?'':'<p class="none">Penny, Gus, Mira and Wren are listening.</p>')+msgs.map(m=>m.who==='director'?`<div class="m me"><div class="bub">${esc(m.text)}</div></div>`:(()=>{const a=agent(m.who);return`<div class="m"><canvas width="22" height="22" data-face="${esc(m.who)}"></canvas><div class="bub"><b style="color:${esc(a.col)}">${nm(a)}</b>${esc(m.text)}${m.note?`<span class="nt">On the board: ${esc(m.note)}</span>`:''}</div></div>${fm&&fm.id===m.id?`<button type="button" class="askb" data-toboard>Asked on the board ›</button>`:roomForm(m)}`})()).join('')+(busy?'<div class="thinking">The room is thinking<i></i><i></i><i></i></div>':'');
+  drawFaces(el);if(atEnd||busy)el.scrollTop=el.scrollHeight;
+ }
+ if(chatOpen)chatSeen[ideaId]=Date.now();
+ drawBoard();
+}
+function chat(open){chatOpen=open;$('chatsheet').hidden=!open;document.body.style.overflow=open?'hidden':'';if(open){chatSeen[ideaId]=Date.now();drawMsgs();const el=$('msgs');el.scrollTop=el.scrollHeight}else drawBoard()}
+setInterval(()=>{if(view==='idea'&&!rm.matches&&!document.hidden){wbFrame++;drawCrew()}},300);
 const ROOMCTX=`You are the creative leads of Godzill Crafts, a small indie studio that makes original, mobile-first pixel-art browser games played on phones. Its first game, Landlord Simulator, is live: a cosy, wry sim about running an apartment building, with tenants, events, seasons and businesses.
 In the room, talking with the Creative Director (the studio owner, who has the final say):
 - Penny (Producer): scope, what to build first, what a small team can ship, keeps the talk focused.
 - Gus (Game Designer): core loop, mechanics, progression, what makes it fun to replay.
 - Mira (Pixel Artist): look, palette, characters, mood, what reads well on a small phone screen.
 - Wren (Writer): theme, tone, characters, names, story hooks.
-They build on the Director's ideas, ask sharp questions, disagree politely, and give concrete options. Original ideas only: never copy an existing game, character, franchise or brand.`;
-const transcript=()=>msgs.slice(-40).map(m=>`${m.who==='director'?'Creative Director':nmText(agent(m.who))}: ${m.text}${roomQs(m).length?` [asked the Director: ${roomQs(m).map(q=>q.text).join(' / ')}]`:''}`).join('\n');
+They are a fun, slightly chaotic bunch at a whiteboard, and they are funny but always useful:
+- Penny waves her clipboard, guards the deadline and cuts scope with a wink.
+- Gus gets overexcited about mechanics and wants a combo meter on everything.
+- Mira is dramatic about colours, palettes and tiny hats.
+- Wren loves puns, names and a good twist.
+They build on the Director's ideas, tease each other kindly (never the Director, never mean), disagree politely, and give concrete ideas. Original ideas only: never copy an existing game, character, franchise or brand.`;
+const transcript=()=>msgs.slice(-40).map(m=>`${m.who==='director'?'Creative Director':nmText(agent(m.who))}: ${m.text}${m.note?` [wrote on the board: ${m.note}]`:''}${m.star?' [the Director starred this]':''}${roomQs(m).length?` [asked the Director: ${roomQs(m).map(q=>q.text).join(' / ')}]`:''}`).join('\n');
 async function think(at){
  const sample=await SMP();if(!sample){msg('The room can only talk inside the Claude app.');return null}
  const p=pitch(ideaId);const pc=p&&p.pitch?JSON.stringify(p.pitch):'none yet';
@@ -690,9 +824,9 @@ Pitch card so far: ${pc}
 Conversation:
 ${transcript()}
 
-Reply as the room. ${at&&LEADS.includes(at)?`The Director is asking ${nmText(agent(at))}: they answer, and at most one other lead adds a short point if it really helps.`:'Answer with the 1 to 3 leads who have something useful to add, most relevant first.'} Each reply is at most 70 words of plain text, in their own voice, with no markdown.
+Reply as the room. ${at&&LEADS.includes(at)?`The Director is asking ${nmText(agent(at))}: they answer, and at most one other lead adds a short point if it really helps.`:'Answer with the 1 to 3 leads who have something useful to add, most relevant first.'} Each reply has "say": a speech bubble of at most 30 words, funny but useful, in their own voice, with no markdown; and "note": an idea of at most 8 words they write on the whiteboard as a sticky note, or "" when they add no new idea.
 When the Director has to make a choice, don't list the options in the text: ask with a form instead, from the lead whose question it is. A form has 1 to 3 questions; each has a header of at most 12 characters, a question ending in "?", 2 to 4 options with a short label and a one-line description of what it means, and the recommended option first with its label ending in " (Recommended)". Use "multi": true only when several answers can go together. Leave the form out when nothing needs deciding.
-Return JSON only: {"replies":[{"who":"producer|game-designer|pixel-artist|writer","text":"..."}],"form":{"from":"game-designer","questions":[{"header":"Pace","text":"...?","multi":false,"options":[{"label":"... (Recommended)","description":"..."},{"label":"...","description":"..."}]}]}}`;
+Return JSON only: {"replies":[{"who":"producer|game-designer|pixel-artist|writer","say":"...","note":"..."}],"form":{"from":"game-designer","questions":[{"header":"Pace","text":"...?","multi":false,"options":[{"label":"... (Recommended)","description":"..."},{"label":"...","description":"..."}]}]}}`;
  try{return await sample.json(prompt,{cache:false})}catch(e){msg(e&&e.code==='rate_limited'?'The room needs a short break. Try again in a minute.':e&&e.code==='not_granted'?'The room can only talk inside the Claude app.':'The room could not answer. Try again.');return null}
 }
 function cleanForm(f){
@@ -708,21 +842,21 @@ async function submitRoomForm(form){
  form.style.opacity=.5;
  try{await db.doc(`pitches/${ideaId}/msgs/${mid}`).update({answers:ans})}catch(e){form.style.opacity=1;msg('Could not save your answers. Try again.');return}
  qs.forEach(q=>delete SEL[q.id]);
- say(qs.map((q,i)=>`${q.header||q.text}: ${ans[i]}`).join('\n'),null);
+ say(qs.map((q,i)=>`${q.header||q.text}: ${ans[i]}`).join('\n'),null,true);
 }
-async function say(text,at){
+async function say(text,at,decided){
  if(busy||!db||!ideaId)return;const p=pitch(ideaId);if(!p)return;
  busy=true;const col=db.collection(`pitches/${ideaId}/msgs`),t0=Date.now();
  try{
-  await col.add({who:'director',text,t:t0});
+  await col.add({who:'director',text,t:t0,...(decided?{decided:true}:{})});focusLead=null;
   await db.doc('pitches/'+ideaId).update({updated:t0,last:'You: '+text.slice(0,140),...(p.title==='New idea'?{title:text.slice(0,48)}:{})});
   drawMsgs();ideaView();
   const r=await think(at);
-  const rs=(r&&Array.isArray(r.replies)?r.replies:[]).filter(x=>x&&LEADS.includes(x.who)&&typeof x.text==='string').slice(0,3);
-  const fm=cleanForm(r&&r.form);if(fm&&!rs.some(x=>x.who===fm.from))rs.push({who:fm.from,text:''});
+  const rs=(r&&Array.isArray(r.replies)?r.replies:[]).filter(x=>x&&LEADS.includes(x.who)&&typeof(x.say??x.text)==='string').map(x=>({who:x.who,text:x.say??x.text,note:typeof x.note==='string'?x.note.trim().slice(0,80):''})).slice(0,3);
+  const fm=cleanForm(r&&r.form);if(fm&&!rs.some(x=>x.who===fm.from))rs.push({who:fm.from,text:'',note:''});
   let i=0,fAt=fm?Math.max(...rs.map((x,k)=>x.who===fm.from?k:-1)):-1;
-  for(const x of rs){const doc={who:x.who,text:x.text.slice(0,1500),t:Date.now()+i};if(i===fAt)doc.form={questions:fm.questions};await col.add(doc);i++}
-  if(rs.length){const l=rs[rs.length-1];await db.doc('pitches/'+ideaId).update({updated:Date.now(),last:agent(l.who).name+': '+l.text.slice(0,140)});
+  for(const x of rs){const doc={who:x.who,text:x.text.slice(0,600),t:Date.now()+i};if(x.note)doc.note=x.note;if(i===fAt)doc.form={questions:fm.questions};await col.add(doc);i++}
+  if(rs.length){const l=rs[rs.length-1];await db.doc('pitches/'+ideaId).update({updated:Date.now(),last:agent(l.who).name+': '+(l.text||'asked a question').slice(0,140),hype:hype()});
    db.collection('runs').add({t:Date.now(),agent:'room',kind:'room',game:null,task:'Creative Room: '+(p.title||''),tokens:0,tools:0,ms:Date.now()-t0}).catch(()=>{})}
  }catch(e){msg('Could not save to the room. Try again in a moment.')}
  busy=false;ideaView();
@@ -736,7 +870,7 @@ async function mkPitch(){
 The room has been discussing a new game idea:
 ${transcript()}
 
-Write the pitch card the room agrees on, with the Director's choices winning over everyone else's. Short, concrete phrases, no markdown.
+Write the pitch card the room agrees on, with the Director's choices and starred notes winning over everything else. Short, concrete phrases, no markdown.
 Return JSON only: {"name":"working title","hook":"one sentence that sells it","genre":"...","loop":"the core loop in one or two sentences","look":"art direction","tone":"...","scope":"what the first playable version contains","risks":"the biggest open questions"}`,{cache:false});
   const keys=['name','hook','genre','loop','look','tone','scope','risks'],pc={};keys.forEach(k=>{if(typeof v?.[k]==='string')pc[k]=v[k].slice(0,400)});
   if(pc.name){out=pc;await db.doc('pitches/'+ideaId).update({pitch:pc,title:pc.name.slice(0,48),updated:Date.now()});
@@ -761,17 +895,26 @@ async function greenlight(btn){
  }catch(e){msg('Could not greenlight. Try again in a moment.')}
  busy=false;ideaView();
 }
-$('newidea').addEventListener('click',async()=>{if(!db)return;try{const ref=db.collection('pitches').doc();rfilter='idea';await ref.set({title:'New idea',status:'idea',created:Date.now(),updated:Date.now(),last:''});location.hash='idea-'+ref.id;setTimeout(()=>$('say').focus(),300)}catch(e){msg('Could not start an idea. Try again in a moment.')}});
+$('newidea').addEventListener('click',async()=>{if(!db)return;try{const ref=db.collection('pitches').doc();rfilter='idea';await ref.set({title:'New idea',status:'idea',created:Date.now(),updated:Date.now(),last:''});location.hash='idea-'+ref.id;setTimeout(()=>$('mark').focus(),300)}catch(e){msg('Could not start an idea. Try again in a moment.')}});
 let atWho=null;
 $('idea-v').addEventListener('click',e=>{
+ const ld=e.target.closest('[data-lead]');if(ld){focusLead=focusLead===ld.dataset.lead?null:ld.dataset.lead;quipN++;drawBoard();return}
+ const sr=e.target.closest('[data-star]');if(sr&&db&&ideaId){const m=msgs.find(x=>x.id===sr.dataset.star);if(m){const v=!m.star;m.star=v;drawBoard();db.doc(`pitches/${ideaId}/msgs/${m.id}`).update({star:v}).then(()=>db.doc('pitches/'+ideaId).update({hype:hype()})).catch(()=>{})}return}
+ if(e.target.closest('#chatbtn')){chat(true);return}
  const c=e.target.closest('[data-at]');if(c){atWho=c.dataset.at==='Everyone'?null:c.dataset.at;const t=$('say');const nm0=atWho?'@'+agent(atWho).name+' ':'';t.value=nm0+t.value.replace(/^@\S+\s*/,'');t.focus();return}
  if(e.target.id==='mkpitch')mkPitch();else if(e.target.id==='green')greenlight(e.target);
- else if(e.target.id==='scrap'){if(arm(e.target,'Scrap','Tap again to scrap')){const p=pitch(ideaId);if(p)db.doc('pitches/'+p.id).update({status:'scrapped',updated:Date.now()}).then(()=>{db.collection('log').add({t:Date.now(),who:'director',text:'Scrapped the idea '+(p.title||'')}).catch(()=>{})}).catch(()=>{})}}
+ else if(e.target.id==='scrap'){if(arm(e.target,'Bin it','Tap again to bin it')){const p=pitch(ideaId);if(p)db.doc('pitches/'+p.id).update({status:'scrapped',updated:Date.now()}).then(()=>{db.collection('log').add({t:Date.now(),who:'director',text:'Scrapped the idea '+(p.title||'')}).catch(()=>{})}).catch(()=>{})}}
  else if(e.target.id==='restore'){const p=pitch(ideaId);if(p)db.doc('pitches/'+p.id).update({status:'idea',updated:Date.now()}).catch(()=>{})}
 });
 $('sayform').addEventListener('submit',e=>{e.preventDefault();const v=$('say').value.trim();if(!v||busy)return;
  const m=v.match(/^@(\w+)/);const at=m?(LEADS.find(id=>agent(id).name.toLowerCase()===m[1].toLowerCase())||atWho):atWho;
  $('say').value='';atWho=null;say(v,at)});
+$('markform').addEventListener('submit',e=>{e.preventDefault();const v=$('mark').value.trim();if(!v||busy)return;
+ const m=v.match(/^@(\w+)/);const at=m?LEADS.find(id=>agent(id).name.toLowerCase()===m[1].toLowerCase())||null:null;
+ $('mark').value='';say(v,at);$('wb').scrollIntoView({block:'start',behavior:rm.matches?'auto':'smooth'})});
+$('chatsheet').addEventListener('click',e=>{if(e.target.id==='chatsheet'||e.target.id==='chatx'||e.target.closest('[data-toboard]'))chat(false)});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&chatOpen)chat(false)});
+addEventListener('hashchange',()=>{if(chatOpen)chat(false)});
 $('say').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!matchMedia('(pointer:coarse)').matches){e.preventDefault();$('sayform').requestSubmit()}});
 addEventListener('claude:export',e=>e.detail.setRows('#homefeed',D.log.map(l=>({Who:nmText(who(l.who)),Game:gname(l.game),What:l.text,When:new Date(l.t||0).toLocaleString()}))));
 
@@ -798,6 +941,6 @@ const rows=s=>s.docs.map(d=>({id:d.id,...d.data()}));
 setInterval(()=>{if(view==='home'||view==='load')render()},60000);
 }
 </script>
-<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#idea,#say,#hometext').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#idea,#say,#hometext,#mark').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>
