@@ -173,6 +173,9 @@ details summary{cursor:pointer;color:var(--mute);font-weight:600;min-height:40px
 @media(min-width:900px){.tabs{max-width:600px;left:50%;transform:translateX(-50%);bottom:14px;border:1px solid var(--line);border-radius:18px;box-shadow:0 6px 24px rgba(0,0,0,.18)}}
 
 /* sheet */
+#toast{position:fixed;left:50%;bottom:calc(78px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;font-weight:600;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20;white-space:nowrap}
+#toast.on{opacity:1}
+@media(min-width:900px){#toast{bottom:100px}}
 #sheet{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-end;justify-content:center;z-index:9}
 #sheet.on{display:flex}
 #sheet .pane{background:var(--bg);width:100%;max-width:560px;max-height:85vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 18px calc(28px + env(safe-area-inset-bottom))}
@@ -303,6 +306,7 @@ details summary{cursor:pointer;color:var(--mute);font-weight:600;min-height:40px
  <button data-go="team"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17.5" cy="9" r="2.5"/><path d="M16 14.2a5 5 0 0 1 6 4.8"/></svg>Team</button>
  <button data-go="load"><svg viewBox="0 0 24 24"><path d="M5 20V11M11 20V5M17 20v-6M2 20h20"/></svg>Load</button>
 </nav>
+<div id="toast" role="status" aria-live="polite"></div>
 <div id="sheet" role="dialog" aria-modal="true"><div class="pane" id="pane"></div></div>
 
 <script>
@@ -499,7 +503,7 @@ function gamePage(){
  }
  el.innerHTML=head+body;drawFaces(el);if(gsub==='build')checkPenny();
 }
-const noteRow=n=>`<li><span>${esc(n.text)}<span style="display:block;color:var(--mute);font-size:13px">${esc(n.game?gname(n.game):'Studio')} · ${({seen:'Seen',doing:'On it',done:'Done'})[n.status]||(n.woke?'Sent to Penny':'Waits for next session')}</span>${n.reply?`<span class="reply">Penny (Producer): ${esc(n.reply)}</span>`:''}</span><time>${esc(ago(n.t))}</time></li>`;
+const noteRow=n=>`<li><span>${esc(n.text)}<span style="display:block;color:var(--mute);font-size:13px">${esc(n.game?gname(n.game):'Studio')} · ${({seen:'Seen',doing:'On it',done:'Done'})[n.status]||(n.woke?'Waiting for Penny':'Waits for next session')}</span>${n.reply?`<span class="reply">Penny (Producer): ${esc(n.reply)}</span>`:''}</span><time>${esc(ago(n.t))}</time></li>`;
 
 function inbox(){
  const oq=openQ(),done=D.questions.filter(q=>q.status==='answered').sort((a,b)=>(b.answeredAt||0)-(a.answeredAt||0)).slice(0,15);
@@ -599,13 +603,19 @@ async function wake(text,el){
   const r=await c.sendToClaude({anchor:await c.anchorFor(el||document.body),text});thread=r.threadId;return true;
  }catch(e){return false}
 }
+let sending=false,toastT=0;
+function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),2600)}
 async function order(text,game,el,extra){
- if(!db||!text)return false;
- const ref=db.collection('notes').doc();const g=game?` for ${gname(game)||game}`:'';
+ if(!db||!text||sending)return false;sending=true;
+ const btn=el&&el.querySelector?el.querySelector('button.btn,button[type=submit]'):el&&el.tagName==='BUTTON'?el:null,lbl=btn&&btn.textContent;
+ if(btn&&el.tagName!=='BUTTON'){btn.disabled=true;btn.textContent='Sending…'}
+ const ref=db.collection('notes').doc(),g=game?` for ${gname(game)||game}`:'',live=penny==='available';
  const wk=wake(`Order ${ref.id}${g}: ${text}`,el);
- try{await ref.set({text,game:game||null,t:Date.now(),status:'new',...(extra||{})})}catch(e){msg('Could not send. Try again in a moment.');return false}
- if(await wk)ref.update({woke:true}).catch(()=>{});
- return true;
+ let ok=true;try{await ref.set({text,game:game||null,t:Date.now(),status:'new',woke:live,...(extra||{})})}catch(e){ok=false;msg('Could not send. Try again in a moment.')}
+ if(btn&&el.tagName!=='BUTTON'){btn.disabled=false;btn.textContent=lbl}
+ sending=false;
+ if(ok){toast(live?'Sent to Penny':'Saved for Penny');wk.then(w=>{if(w!==live)ref.update({woke:w}).catch(()=>{});if(live&&!w)toast('Saved. Penny reads it next session')})}
+ return ok;
 }
 document.addEventListener('click',e=>{
  const sb=e.target.closest('[data-gsub]');if(sb){gsub=sb.dataset.gsub;gamePage();return}
