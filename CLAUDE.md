@@ -62,6 +62,7 @@ The Producer:
 - Collects every QUESTIONS block from the team's reports, merges duplicates, and posts them on the dashboard only (multiple choice, recommendation first). The Director chose this on 20 Dec 2026: no AskUserQuestion forms in chat for team questions, because asking in two places clogged the work. In chat, just say how many questions are waiting in the Inbox. Never wait for an answer: the team builds on the recommended option until the Director picks, and the dashboard answer wakes the session.
 - Makes no creative decision alone. Technical choices that don't change what the player sees are the team's.
 - Commits, pushes, merges to main and writes `game/changes.js` and the roadmap, as above. Team members don't commit.
+- Keeps the work moving (the Director's rule, 20 Dec 2026). After every report, check the whole board (tasks, agents, answered questions) and start the next step at once. A task marked `doing` must have an agent running on it or be Penny's own work in progress. Answered questions are built straight away. While agents run, set a check-in with `send_later` (about 20 minutes) so nothing stalls. If a role can't start because another holds the same files, say so on the board (`task` field) with what it waits for.
 - Ends each piece of work with a short studio update: what shipped, what's next, what's waiting on the Director.
 
 ### Pipeline
