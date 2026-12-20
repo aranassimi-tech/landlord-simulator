@@ -69,7 +69,7 @@ Live page: https://claude.ai/artifact/7HtKVz2TKDjx3Py5GtvvKt (slug `32f25bd4-9e8
 
 The Producer keeps it current with `db_write` (read a document's version with `db_get`/`db_list` before changing one that exists). Collections:
 - `studio/state`: `{goal, updated}`; the studio's headline
-- `games/<id>`: `{title, status, version, phase, goal, url, updated}`; status is `concept`, `developing`, `testing`, `beta`, `launched` or `paused`. This game is `landlord-simulator`. Keep version, goal and status current when work starts or ships.
+- `games/<id>`: `{title, status, version, phase, goal, url, updated}`; status is `concept`, `developing`, `testing`, `beta`, `launched` or `paused`. `url` is the https link to the playable build; every game card gets a Play button from it. This game is `landlord-simulator`. Keep version, goal and status current when work starts or ships.
 - `agents/<role id>`: `{name, status, task, game, updated}`; status is `idle`, `working`, `blocked` (needs the Director), `review` or `done`. Role ids: `producer` plus the file names above.
 - `tasks/<id>`: `{title, owner, game, status, updated}`; status is `todo`, `doing`, `blocked`, `review` or `done`
 - `questions/<id>`: `{from, game, text, options[], status: "open", asked}`; the Director's answer arrives as `{answer, status: "answered", answeredAt}`

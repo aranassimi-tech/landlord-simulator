@@ -58,7 +58,9 @@ a{color:inherit}
 
 /* cards */
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:block;width:100%;text-align:left}
-button.card:hover{border-color:var(--fire)}
+button.card:hover,.game:hover{border-color:var(--fire)}
+.game{cursor:pointer}
+.play.sm{min-height:40px;padding:6px 14px;margin-top:12px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
 .game .row{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 .game h3{font-size:21px}
@@ -257,6 +259,7 @@ const nmText=(a,short)=>{const r=short?a.short||a.role:a.role;return a.name+(r?`
 const game=id=>D.games.find(g=>g.id===id);
 const gname=id=>{const g=game(id);return g?g.title||g.id:''};
 const gcol=id=>{const i=Math.max(0,D.games.findIndex(g=>g.id===id));const g=game(id);return(g&&/^#[0-9a-f]{3,8}$/i.test(g.color||''))?g.color:GCOL[i%GCOL.length]};
+const gurl=g=>typeof g.url==='string'&&/^https:\/\//.test(g.url)?g.url:'';
 const gst=g=>GS[g.status]?g.status:'developing';
 const openQ=()=>D.questions.filter(q=>q.status!=='answered').sort((a,b)=>(a.asked||0)-(b.asked||0));
 
@@ -328,10 +331,11 @@ const faces=ids=>`<span class="faces">${ids.map(id=>{const a=agent(id);return`<s
 function gameCard(g){
  const ts=D.tasks.filter(t=>t.game===g.id),dn=ts.filter(t=>t.status==='done').length,qn=openQ().filter(q=>q.game===g.id).length;
  const crew=ROSTER.filter(r=>{const a=agent(r.id);return a.game===g.id&&a.status!=='idle'&&a.status!=='done'}).map(r=>r.id);
- return`<button class="card game" data-game="${esc(g.id)}"><div class="row"><h3>${esc(g.title||g.id)}</h3><span class="pill g-${gst(g)}">${GS[gst(g)]}</span></div>
+ const url=gurl(g);
+ return`<div class="card game" data-game="${esc(g.id)}" role="link" tabindex="0" aria-label="${esc(g.title||g.id)}"><div class="row"><h3>${esc(g.title||g.id)}</h3><span class="pill g-${gst(g)}">${GS[gst(g)]}</span></div>
  <div class="goal">${esc(g.goal||'')}</div>
  ${ts.length?`<div class="prog"><i style="width:${dn/ts.length*100}%"></i></div>`:''}
- <div class="meta"><span>${esc(g.version||'')}${ts.length?` · ${dn}/${ts.length} tasks`:''}</span><span style="display:flex;gap:8px;align-items:center">${qn?`<span class="badge">${qn}</span>`:''}${faces(crew)}</span></div></button>`;
+ <div class="meta"><span>${esc(g.version||'')}${ts.length?` · ${dn}/${ts.length} tasks`:''}</span><span style="display:flex;gap:8px;align-items:center">${qn?`<span class="badge">${qn}</span>`:''}${faces(crew)}</span></div>${url?`<a class="play sm" href="${esc(url)}" target="_blank" rel="noopener">Play ›</a>`:''}</div>`;
 }
 function qCard(q,showGame){
  const a=who(q.from);const o=Array.isArray(q.options)?q.options:[];
@@ -369,7 +373,7 @@ function gamePage(){
  const ts=D.tasks.filter(t=>t.game===g.id),oq=openQ().filter(q=>q.game===g.id),w0=day0(Date.now())-6*864e5;
  const tok=D.runs.filter(r=>r.game===g.id&&(r.t||0)>=w0).reduce((s,r)=>s+(+r.tokens||0),0);
  const crew=ROSTER.filter(r=>agent(r.id).game===g.id&&!['idle','done'].includes(agent(r.id).status)).map(r=>r.id);
- const url=typeof g.url==='string'&&/^https:\/\//.test(g.url)?g.url:'';
+ const url=gurl(g);
  el.innerHTML=`<button class="back" data-go="games">‹ Games</button>
  <div class="ghead"><span class="pill g-${gst(g)}">${GS[gst(g)]}</span><h2>${esc(g.title||g.id)}</h2>
  <div>${esc(g.goal||'')}</div><div class="none">${esc([g.version,g.phase].filter(Boolean).join(' · '))}</div>
@@ -434,10 +438,11 @@ function sheet(id){
 }
 const close=()=>{openA=null;$('sheet').classList.remove('on')};
 $('sheet').addEventListener('click',e=>{if(e.target.id==='sheet'||e.target.id==='x')close()});
-addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+addEventListener('keydown',e=>{if(e.key==='Escape')close();const g=e.target.closest&&e.target.closest('.game[data-game]');if(g&&e.target===g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();location.hash='game-'+g.dataset.game}});
 document.addEventListener('click',e=>{
  const pk=e.target.closest('[data-pick]');if(pk){answer(pk.closest('.q').dataset.q,pk.dataset.pick);return}
  const g=e.target.closest('[data-go]');if(g){go(g.dataset.go);return}
+ if(e.target.closest('a'))return;
  const gm=e.target.closest('[data-game]');if(gm){location.hash='game-'+gm.dataset.game;return}
  const f=e.target.closest('[data-f]');if(f){gfilter=f.dataset.f;games();return}
  const a=e.target.closest('[data-a]');if(a&&!e.target.closest('#sheet'))sheet(a.dataset.a);
