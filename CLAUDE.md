@@ -69,10 +69,11 @@ Every game starts as an idea in the **Creative Room**, the brainstorm space on t
 
 ### Greenlight setup (automatic)
 The Director chose this on 20 Dec 2026: every greenlit game gets its own repo and both play links, with no questions asked.
-1. Create a private repo named after the game id: `gh api user/repos -f name=<id> -F private=true` (the greenlight is the Director's request for it). Attach it with `add_repo`, clone it next to this repo, and register it.
-2. Scaffold a plain static mobile-first game there (same house rules as Landlord Simulator: 390×800, no build step, `changes.js`), commit and push.
-3. Put each playable build up as a private claude.ai artifact (`publish_files`, one artifact per game, republished on every build) and write its link to `games/<id>.url`; write `repo` too.
-4. GitHub Pages: a private repo can only use Pages on a paid GitHub plan, and Penny can't make a repo public. At Beta or Launch, ask the Director to make the repo public (or confirm a paid plan), then turn on Pages and write the link to `games/<id>.site`.
+1. Get a private repo named after the game id. This session's GitHub access can't create repos (it answers 403), so post a Questions-tab question with the link https://github.com/new?name=<id>&visibility=private and also offer it with `offer_new_repository`; meanwhile start in a local folder at /home/user/<id> (git init) so the Designer isn't blocked. Attach it with `add_repo`, clone it next to this repo, and register it.
+2. Export the whole Creative Room into the repo before anyone builds: `docs/pitch.md` (the pitch card) and `docs/room-notes.md` (every decision the Director made in the room's forms, then the full conversation with the leads' board notes), read from `pitches/<id>` and `pitches/<id>/msgs`. The Director's room decisions are final: every brief tells the team to read both files and build on them. If the room gets new messages after the greenlight, export them again.
+3. Scaffold a plain static mobile-first game there (same house rules as Landlord Simulator: 390×800, no build step, `changes.js`), commit and push.
+4. Put each playable build up as a private claude.ai artifact (`publish_files`, one artifact per game, republished on every build) and write its link to `games/<id>.url`; write `repo` too.
+5. GitHub Pages: a private repo can only use Pages on a paid GitHub plan, and Penny can't make a repo public. At Beta or Launch, ask the Director to make the repo public (or confirm a paid plan), then turn on Pages and write the link to `games/<id>.site`.
 If creating or attaching the repo is refused (for example the Claude GitHub App only covers selected repos), tell the Director what to change and carry on with the private artifact build meanwhile.
 
 ### Dashboard
