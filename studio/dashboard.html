@@ -137,6 +137,7 @@ textarea{width:100%;min-height:96px;resize:vertical;line-height:1.4}
 .stats div{background:var(--bg);border-radius:10px;padding:8px 10px}
 .stats b{display:block;font:700 22px "Pixelify Sans",sans-serif}
 .stats span{font-size:12px;color:var(--mute)}
+.play.web{background:var(--card);color:var(--ink);border:2px solid var(--line);margin-left:8px}
 .play{display:inline-flex;align-items:center;gap:6px;margin-top:12px;background:var(--fire);color:#1a0d05;font-weight:700;border-radius:10px;padding:8px 16px;text-decoration:none;min-height:44px}
 
 /* load */
@@ -420,6 +421,8 @@ const game=id=>D.games.find(g=>g.id===id);
 const gname=id=>{const g=game(id);return g?g.title||g.id:''};
 const gcol=id=>{const i=Math.max(0,D.games.findIndex(g=>g.id===id));const g=game(id);return(g&&/^#[0-9a-f]{3,8}$/i.test(g.color||''))?g.color:GCOL[i%GCOL.length]};
 const gurl=g=>typeof g.url==='string'&&/^https:\/\//.test(g.url)?g.url:'';
+const gsite=g=>typeof g.site==='string'&&/^https:\/\//.test(g.site)?g.site:'';
+const webBtn=(g,sm)=>gsite(g)?`<a class="play web${sm?' sm':''}" href="${esc(gsite(g))}" target="_blank" rel="noopener">Web ›</a>`:'';
 const gst=g=>{const x=g.status==='concept'?'preprod':g.status;return GS[x]?x:'developing'};
 const openQ=()=>D.questions.filter(q=>q.status!=='answered').sort((a,b)=>(a.asked||0)-(b.asked||0));
 
@@ -495,7 +498,7 @@ function gameCard(g){
  return`<div class="card game" data-game="${esc(g.id)}" role="link" tabindex="0" aria-label="${esc(g.title||g.id)}"><div class="row"><h3>${esc(g.title||g.id)}</h3><span class="pill g-${gst(g)}">${GS[gst(g)]}</span></div>
  <div class="goal">${esc(g.goal||'')}</div>
  ${ts.length?`<div class="prog"><i style="width:${dn/ts.length*100}%"></i></div>`:''}
- <div class="meta"><span>${esc(g.version||'')}${ts.length?` · ${dn}/${ts.length} tasks`:''}</span><span style="display:flex;gap:8px;align-items:center">${qn?`<span class="badge">${qn}</span>`:''}${faces(crew)}</span></div>${url?`<a class="play sm" href="${esc(url)}" target="_blank" rel="noopener">Play ›</a>`:''}</div>`;
+ <div class="meta"><span>${esc(g.version||'')}${ts.length?` · ${dn}/${ts.length} tasks`:''}</span><span style="display:flex;gap:8px;align-items:center">${qn?`<span class="badge">${qn}</span>`:''}${faces(crew)}</span></div>${url?`<a class="play sm" href="${esc(url)}" target="_blank" rel="noopener">Play ›</a>`:''}${webBtn(g,1)}</div>`;
 }
 /* question forms: questions sent together (same batch) are answered and submitted together */
 const SEL={};
@@ -556,7 +559,7 @@ function gamePage(){
  const head=`<button class="back" data-go="games">‹ Games</button>
  <div class="ghead"><span class="pill g-${st}">${GS[st]}</span><h2>${esc(g.title||g.id)}</h2>
  <div>${esc(g.goal||'')}</div><div class="none">${esc([g.version,g.phase].filter(Boolean).join(' · '))}</div>
- ${url?`<a class="play" href="${esc(url)}" target="_blank" rel="noopener">Play ›</a>`:''}</div>
+ ${url?`<a class="play" href="${esc(url)}" target="_blank" rel="noopener">Play ›</a>`:''}${webBtn(g)}</div>
  <div class="seg" role="tablist">${GSUB.map(([k,l])=>`<button type="button" data-gsub="${k}" aria-pressed="${k===gsub}">${l}${k==='questions'&&oq.length?`<span class="badge">${oq.length}</span>`:''}</button>`).join('')}</div>`;
  let body='';
  if(gsub==='overview'){
