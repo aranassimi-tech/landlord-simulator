@@ -78,9 +78,9 @@
       ]; },
     spring(S) { const ts = L.tenantsList(S); const g = ts.filter(p => has(p, 'green'));
       return [
-        { label: 'Buy flowers for the front', cost: 60, eff: ts.map(p => [p, has(p, 'green') ? 4 : 1]), go(S) { this.apply(S); S.building.flowers = S.day + 120; return 'Tulips and pansies by the entrance. Spring has arrived.'; } },
-        { label: g.length ? `Let ${g[0].first} plant some` : 'Let the tenants plant some', eff: g.map(p => [p, 3]), go(S) { this.apply(S); S.building.flowers = S.day + 90; return 'A few colourful pots appeared by the door.'; } },
-        { label: 'Not this year', eff: g.map(p => [p, -3]), go(S) { this.apply(S); return 'The flower bed stays bare.'; } }
+        { label: 'Buy flowers for the front', cost: 60, eff: ts.map(p => [p, has(p, 'green') ? 4 : 2]), go(S) { this.apply(S); S.building.flowers = S.day + 120; return 'Tulips and pansies by the entrance. Spring has arrived.'; } },
+        { label: 'Hold a planting day', cost: 20, eff: ts.map(p => [p, has(p, 'green') ? 5 : has(p, 'social') ? 3 : 0]), go(S) { this.apply(S); S.building.flowers = S.day + 90; const in_ = ts.filter(p => has(p, 'green') || has(p, 'social')); in_.forEach((a, i) => in_.slice(i + 1).forEach(b => L.addRel(S, a, b, 2))); return in_.length ? `Seeds, soil and dirty knees. ${in_[0].first} names the pansies.` : 'A few pots and one lonely trowel. It still looks nice.'; } },
+        { label: 'Not this year', eff: ts.map(p => [p, has(p, 'green') ? -3 : has(p, 'pinch') ? 2 : 0]), go(S) { this.apply(S); return 'The flower bed stays bare. A dandelion moves in.'; } }
       ]; },
     bbq(S, d) { const p = L.person(S, d.p); if (!p || p.status !== 'tenant') return null; const ts = L.tenantsList(S); const sens = ts.filter(q => has(q, 'quiet') || has(q, 'allergic'));
       return [
@@ -93,7 +93,7 @@
         { label: 'Buy fans for everyone', cost: 20 * S.building.units.length, eff: ts.map(p => [p, top.includes(p) ? 5 : 3]), go(S) { this.apply(S); return 'Every apartment got a fan. Sweet relief.'; } },
         { label: 'Fans for the top floor only', cost: 20 * top.length, eff: top.map(p => [p, 4]).concat(ts.filter(p => !top.includes(p)).map(p => [p, -1])), go(S) { this.apply(S); return 'The top floor cools down; downstairs feels a bit forgotten.'; } },
         { label: 'Tips: blinds down, windows open at night', eff: top.map(p => [p, -3]), go(S) { this.apply(S); return 'It helps a little. The top floor is still roasting.'; } }
-      ]; },
+      ].filter((c, i) => i !== 1 || top.length); },
     leaves(S) { const ts = L.tenantsList(S); const neat = ts.filter(p => has(p, 'neat'));
       return [
         { label: 'Rake them myself', eff: neat.map(p => [p, 2]), go(S) { this.apply(S); S.landlordTired = S.day + 1; return 'Big piles of leaves — and sore arms.'; } },

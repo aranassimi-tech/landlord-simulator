@@ -218,8 +218,8 @@
   L.addStories({
     straycat: { cd: 500, when: (S) => (+S.buildingCat || 0) < 3, t: 'A cat on the roof', x: (S) => (S.catVisit = S.day + 60) && `A scruffy cat has moved onto the roof. It sunbathes by the chimney and the tenants have named it ${S.country === 'sweden' ? 'Misse' : 'Mittens'}.`,
       c: (S) => [C((+S.buildingCat || 0) ? 'Adopt it too' : 'Adopt it as the building cat', all(S, q => has(q, 'allergic') ? -4 : has(q, 'cat') ? 5 : 2), () => { const n = (+S.buildingCat || 0); S.buildingCat = n + 1; S.catVisit = 0; return n ? 'Another cat joins the roof gang.' : `${S.country === 'sweden' ? 'Misse' : 'Mittens'} now rules the roof — and the yard.`; }),
-        C('Call the animal shelter', all(S, q => has(q, 'cat') ? -3 : 0), () => { S.catVisit = 0; return 'The shelter finds it a home.'; }),
-        C('Leave it be', all(S, 0), () => { S.catVisit = S.day + 4; return 'The cat wanders off one day.'; })] }
+        C('Find it a new home', all(S, q => has(q, 'cat') ? -3 : has(q, 'allergic') ? 2 : 0), () => { S.catVisit = 0; return 'A vet check, a shelter fee and a week later someone takes it home.'; }, { cost: 40 }),
+        C('Let it be a roof cat', all(S, q => has(q, 'cat') ? 2 : has(q, 'allergic') ? -2 : 0), () => { S.catVisit = S.day + 4; return 'It naps by the chimney for a few days, then goes back to its rounds.'; })] }
   });
   // a building pet makes pet lovers happy and allergic people a little less so
   const old = L.happyParts;
