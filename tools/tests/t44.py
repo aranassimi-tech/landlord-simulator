@@ -14,7 +14,7 @@ async def main():
     await pg.click('#mCont'); await pg.wait_for_timeout(1200); await shot(pg,'01_game.png')
     for k in range(6):
       if not await pg.is_visible('#modal.on'): break
-      await shot(pg, f'02_modal{k}.png'); await pg.click('#mbox button >> nth=0'); await pg.wait_for_timeout(300)
+      await shot(pg, f'02_modal{k}.png'); await pg.click('#mbox button:not([data-peek]) >> nth=0'); await pg.wait_for_timeout(300)
     await pg.evaluate("() => document.querySelector('#spd [data-v=\"0\"]').click()")
     async def sheet(sel, name):
       await pg.evaluate(f"() => document.querySelector('{sel}').click()"); await pg.wait_for_timeout(400); await shot(pg, name)
@@ -51,6 +51,6 @@ async def main():
     for k in range(10):
       await pg.wait_for_timeout(2500)
       if await pg.is_visible('#modal.on'):
-        await shot(pg, f'70_ev{k}.png'); await pg.click('#mbox button >> nth=0'); await pg.wait_for_timeout(300)
+        await shot(pg, f'70_ev{k}.png'); await pg.click('#mbox button:not([data-peek]) >> nth=0'); await pg.wait_for_timeout(300)
     print('ERR', errs[:10]); await b.close()
 asyncio.run(main()); srv.kill()

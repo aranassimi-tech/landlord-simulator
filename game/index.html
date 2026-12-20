@@ -260,7 +260,7 @@ button.t.tap{background:#fff}.kv button.t:nth-child(1){background:#fff1ea}.kv bu
 #pop.on{display:block;animation:pop .25s var(--spring)}#pop p{margin:4px 0 6px;color:#e8e2f6}#pop .pl{color:#7af0b0}#pop .pd{color:#ff9aaa;margin-top:2px}
 .chip.tr{border:0;cursor:pointer;box-shadow:none;min-height:0;font:800 13px Nunito,sans-serif}
 #marks{position:absolute;inset:0;pointer-events:none;z-index:3}
-.mark{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;width:34px;height:34px;min-height:0;padding:0;border-radius:50%;background:#ff5a6e;color:#fff;box-shadow:0 4px 12px rgba(200,40,70,.45),0 0 0 3px #fff;animation:bob 1.6s ease-in-out infinite}
+.mark{position:absolute;z-index:2;transform:translate(-50%,-50%);pointer-events:auto;width:34px;height:34px;min-height:0;padding:0;border-radius:50%;background:#ff5a6e;color:#fff;box-shadow:0 4px 12px rgba(200,40,70,.45),0 0 0 3px #fff;animation:bob 1.6s ease-in-out infinite}
 .mark .ic{width:18px;height:18px;margin:0}.mark.fixing{background:var(--mint);box-shadow:0 4px 12px rgba(20,140,90,.4),0 0 0 3px #fff;animation:none}
 @keyframes bob{0%,100%{transform:translate(-50%,-50%)}50%{transform:translate(-50%,-62%)}}
 .chat-h{display:flex;align-items:center;gap:10px;margin-bottom:8px}.mm{display:flex;align-items:center;gap:6px;width:110px}.mm .bar{flex:1}
@@ -401,7 +401,7 @@ body.bgrun:has(#sheet.on) .clock{z-index:12;transform:scale(.8);transform-origin
 .rb{position:absolute;transform:translate(-50%,-50%);width:58px;height:58px;min-height:0;padding:0;border-radius:50%;background:#fff;flex-direction:column;gap:0;font-size:10px;box-shadow:0 6px 16px rgba(20,10,50,.3);animation:pop .35s var(--spring) both}
 .rb .ic{width:22px;height:22px;margin:0;color:var(--acc)}.rb span{font-weight:900;line-height:1.1}.rb.cool{opacity:.55}.rb:active{transform:translate(-50%,-50%) scale(.93)}
 .acts button.cool{opacity:.5}
-.react{position:absolute;transform:translate(-50%,-100%);pointer-events:none;background:#fff;border-radius:50%;padding:3px;box-shadow:0 4px 12px rgba(20,10,50,.3);animation:rise 2.1s var(--spring) both}
+.react{position:absolute;z-index:1;transform:translate(-50%,-100%);pointer-events:none;background:#fff;border-radius:50%;padding:3px;box-shadow:0 4px 12px rgba(20,10,50,.3);animation:rise 2.1s var(--spring) both}
 .react::after{content:"";position:absolute;left:50%;bottom:-5px;margin-left:-5px;border:5px solid transparent;border-top-color:#fff;border-bottom:0}
 @keyframes rise{0%{opacity:0;transform:translate(-50%,-60%) scale(.3)}15%{opacity:1;transform:translate(-50%,-100%) scale(1.1)}25%{transform:translate(-50%,-100%) scale(1)}80%{opacity:1;transform:translate(-50%,-150%)}100%{opacity:0;transform:translate(-50%,-175%)}}
 #modal{position:absolute;inset:0;background:rgba(30,18,60,.38);z-index:20;display:none;align-items:center;justify-content:center;padding:16px}

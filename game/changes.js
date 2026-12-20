@@ -2,6 +2,7 @@
 // commit count on main once the change is pushed), newest first; the date groups builds. Start each line with
 // Added, Fixed, Changed or Removed. Keep lines short.
 LL.CHANGES = [
+  { b: 96, d: '20 Dec 2026', items: ['Fixed: problem pins now stay on top of tenant mood bubbles'] },
   { b: 92, d: '20 Dec 2026', items: ['Changed: the gnome, spring flowers, stray cat and dog, and lease extension events now have choices that cost and feel different'] },
   { b: 91, d: '20 Dec 2026', items: ['Fixed: pop-ups always open at the top, even after you scrolled a previous one', 'Fixed: mood bubbles no longer pile up on top of each other in the outside view', 'Fixed: the heating cost in the Season sheet now includes the solar discount', 'Added: a second choice for the viral video event: keep it low-key', 'Changed: heating choices show their monthly cost and how tenants feel', 'Removed: explaining text across the game (new-game setup, businesses, leases, moving day, upgrades and more)'] },
   { b: 75, d: '15 Dec 2026', items: ['Added: each basement room has its own perk: less mess (laundry), commuters stay (bike room), tenants stay (storage), neighbours bond (sauna), fitter tenants (gym), fewer noise complaints (party room) and free fixes by handy tenants (workshop)', 'Added: 21 basement events, from a stolen bike to a sauna club', 'Added: higher room levels make good events likelier and breakdowns rarer; Deluxe rooms have their own events'] },
