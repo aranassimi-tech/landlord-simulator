@@ -150,6 +150,16 @@ textarea{width:100%;min-height:96px;resize:vertical;line-height:1.4}
 .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 @media(max-width:600px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .kpis div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.plan{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.plan .cd{font:700 26px/1.1 "Pixelify Sans",Inter,sans-serif}
+.plan .pb{margin-left:auto;padding:10px 14px;border-radius:10px;background:var(--card);border:1px solid var(--line);font-weight:600;text-decoration:none;color:inherit;min-height:44px;display:inline-flex;align-items:center}
+.live{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.live:last-child{border-bottom:0}.live>span:not(.pulse){flex:1;min-width:0}.pulse{flex:none}.live small{display:block;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.live em{font:700 18px "Pixelify Sans",Inter,sans-serif;font-style:normal}
+.pulse{width:10px;height:10px;border-radius:50%;background:#2bb673;box-shadow:0 0 0 0 rgba(43,182,115,.6);animation:pl 1.4s infinite}
+@keyframes pl{to{box-shadow:0 0 0 9px rgba(43,182,115,0)}}
+.hrs{display:flex;align-items:flex-end;gap:2px;height:90px}.hrs i{flex:1;background:var(--fireInk);border-radius:2px 2px 0 0;min-height:1px;opacity:.85}.hrs i.now{outline:2px solid var(--fireInk);outline-offset:1px}
+.hrx{display:flex;justify-content:space-between;font-size:11px;opacity:.6;margin-top:4px}
 .kpis b{display:block;font:700 30px/1.1 "Pixelify Sans",Inter,sans-serif}
 .kpis div:first-child b{color:var(--fireInk)}
 .kpis span{font-size:13px;color:var(--mute)}
@@ -375,10 +385,14 @@ details summary{cursor:pointer;color:var(--mute);font-weight:600;min-height:40px
 
  <section class="v" id="v-load"><div class="wrap">
   <h2>Load</h2>
+  <div class="sec"><div class="plan" id="plan"></div></div>
+  <div class="sec"><h3 style="margin-bottom:6px">Live now</h3><div id="live"></div></div>
+  <div class="kpis" style="margin-bottom:10px"><div><b id="k5">0</b><span>tokens, last 5 hours</span></div><div><b id="kn">0</b><span>agent runs today</span></div><div><b id="ka">0</b><span>average per run</span></div><div><b id="kb">0</b><span>biggest run today</span></div></div>
+  <div class="sec"><h3 style="margin-bottom:12px">Today by hour</h3><div class="hrs" id="hrs"></div><div class="hrx"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div></div>
   <div class="kpis"><div><b id="kt">0</b><span>tokens today</span></div><div><b id="kw">0</b><span>tokens, 7 days</span></div><div><b id="kr">0</b><span>agent runs, 7 days</span></div><div><b id="kc">0</b><span>tool calls, 7 days</span></div></div>
   <div class="sec"><h3 style="margin-bottom:12px">Last 7 days</h3><div class="days" id="days"></div></div>
   <div class="sec two"><div><h3 style="margin-bottom:12px">By game</h3><div id="bygame"></div></div><div><h3 style="margin-bottom:12px">By team member</h3><div id="bars"></div><p class="none" id="roomuse"></p></div></div>
-  <div class="sec"><details><summary>Recent runs</summary><div id="runs"></div></details></div>
+  <div class="sec"><details open><summary>Recent runs</summary><div id="runs"></div></details></div>
  </div></section>
 </main>
 
@@ -413,7 +427,7 @@ const STC={preprod:'#0e9aa7',developing:'#3e8ed0',testing:'#8b5cf6',beta:'#c98a0
 const GORDER=['preprod','developing','testing','beta','launched','paused'];
 const GCOL=['#22955f','#3e8ed0','#8b5cf6','#c98a00','#d9534f','#0e9aa7'];
 const COLS=[['todo','To do'],['doing','Doing'],['review','Review'],['done','Done']];
-const D={state:{},agents:{},games:[],tasks:[],questions:[],log:[],notes:[],runs:[],pitches:[]};
+const D={limit:{},state:{},agents:{},games:[],tasks:[],questions:[],log:[],notes:[],runs:[],pitches:[]};
 let ideaId=null,msgs=[],unMsgs=null,busy=false,penny='';
 let db=null,view='home',gameId=null,gfilter='all',openA=null;
 const $=i=>document.getElementById(i);
@@ -642,8 +656,31 @@ function load(){
  $('bygame').innerHTML=gl.length?bars(gl):'<p class="none">No games yet.</p>';
  const ds=[...Array(7)].map((_,i)=>{const s=w0+i*864e5;return{s,n:sum(R.filter(r=>r.t>=s&&r.t<s+864e5),'tokens')}}),dm=Math.max(1,...ds.map(d=>d.n));
  $('days').innerHTML=ds.map(d=>`<div class="${d.s===t0?'today':''}"><small>${d.n?fmt(d.n):''}</small><i style="height:${d.n/dm*75}%"></i>${new Date(d.s).toLocaleDateString(undefined,{weekday:'short'}).slice(0,2)}</div>`).join('');
- $('runs').innerHTML=D.runs.slice(0,25).map(r=>`<div class="ans">${nm(agent(r.agent),true)} · ${esc(r.task||'')}<br><small>${esc(r.game?gname(r.game)+' · ':'')}${fmt(+r.tokens||0)} tokens · ${+r.tools||0} tool calls · ${Math.round((+r.ms||0)/6e4)} min · ${esc(ago(r.t))}</small></div>`).join('')||'<p class="none">No runs yet</p>';
+ const done=R.filter(r=>!r.running),td=done.filter(r=>r.t>=t0),h5=now-5*36e5;
+ $('k5').textContent=fmt(sum(done.filter(r=>r.t>=h5),'tokens'));$('kn').textContent=td.length;
+ $('ka').textContent=fmt(td.length?sum(td,'tokens')/td.length:0);$('kb').textContent=fmt(Math.max(0,...td.map(r=>+r.tokens||0)));
+ const hs=[...Array(24)].map((_,i)=>sum(td.filter(r=>new Date(r.t).getHours()===i),'tokens')),hm=Math.max(1,...hs),ch=new Date(now).getHours();
+ $('hrs').innerHTML=hs.map((n,i)=>`<i class="${i===ch?'now':''}" style="height:${n/hm*100}%" title="${i}:00 · ${fmt(n)}"></i>`).join('');
+ plan();liveList();
+ $('runs').innerHTML=D.runs.filter(r=>!r.running).slice(0,25).map(r=>`<div class="ans">${nm(agent(r.agent),true)} · ${esc(r.task||'')}<br><small>${esc(r.game?gname(r.game)+' · ':'')}${fmt(+r.tokens||0)} tokens · ${+r.tools||0} tool calls · ${Math.round((+r.ms||0)/6e4)} min · ${esc(ago(r.t))}</small></div>`).join('')||'<p class="none">No runs yet</p>';
 }
+const hm_=ms=>{const m=Math.max(0,Math.floor(ms/6e4));return m>=60?Math.floor(m/60)+'h '+String(m%60).padStart(2,'0')+'m':m+'m '+String(Math.floor(ms/1e3)%60).padStart(2,'0')+'s'};
+const clock=t=>new Date(t).toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'});
+function plan(){
+ const L=D.limit||{},now=Date.now(),up=L.resets&&L.resets>now;
+ $('plan').innerHTML=(up?`<span class="pulse" style="background:#e5484d"></span><div><small>Limit reached · new tokens in</small><div class="cd" data-cd="${L.resets}">${hm_(L.resets-now)}</div><small>at ${esc(clock(L.resets))}</small></div>`
+  :`<span class="pulse"></span><div><small>Plan</small><div class="cd">Running</div><small>${L.resets?'Last limit reset at '+esc(clock(L.resets))+' · '+esc(ago(L.resets)):(L.window||'5-hour')+' window'}</small></div>`)
+  +`<a class="pb" href="https://claude.ai/settings/usage" target="_blank" rel="noopener">Plan usage ›</a>`;
+}
+function liveList(){
+ const now=Date.now(),run=D.runs.filter(r=>r.running),ids=new Set(run.map(r=>r.agent));
+ const extra=ROSTER.filter(r=>agent(r.id).status==='working'&&!ids.has(r.id));
+ $('live').innerHTML=run.map(r=>`<div class="live"><span class="pulse"></span><canvas width="22" height="22" data-face="${esc(r.agent)}"></canvas><span><b>${nm(agent(r.agent),true)}</b><small>${esc(r.task||'')}${r.game?' · '+esc(gname(r.game)):''}</small></span><em data-up="${+r.started||+r.t}">${hm_(now-(+r.started||+r.t))}</em></div>`).join('')
+  +extra.map(r=>{const a=agent(r.id);return`<div class="live"><span class="pulse"></span><canvas width="22" height="22" data-face="${esc(r.id)}"></canvas><span><b>${nm(a,true)}</b><small>${esc(a.task||'')}</small></span><em data-up="${+a.updated||now}">${hm_(now-(+a.updated||now))}</em></div>`}).join('')
+  ||'<p class="none">Nobody is running right now</p>';
+ drawFaces($('live'));
+}
+setInterval(()=>{if(view!=='load')return;const n=Date.now();document.querySelectorAll('#live [data-up]').forEach(e=>e.textContent=hm_(n-+e.dataset.up));document.querySelectorAll('#plan [data-cd]').forEach(e=>{const l=+e.dataset.cd-n;if(l<=0)plan();else e.textContent=hm_(l)})},1000);
 function seats(){
  const pos=(c,r,w)=>`left:${c*25}%;top:${r*25}%;width:${(w||1)*25}%;height:25%`;
  $('seats').innerHTML=`<span class="seat dir" style="${pos(0,0,2)}"><span class="tag">You <span class="r">(Director)</span></span></span>`+
@@ -967,6 +1004,7 @@ const rows=s=>s.docs.map(d=>({id:d.id,...d.data()}));
  db=await window.claude?.use?.('db');
  if(!db){clearTimeout(timer);msg('Live data is not available in this view.');return}
  db.doc('studio/state').onSnapshot(s=>{ok(s);D.state=s.exists?s.data():{};render()},fail);
+ db.doc('studio/limit').onSnapshot(s=>{D.limit=s.exists?s.data():{};if(view==='load')render()},()=>{});
  db.collection('agents').onSnapshot(s=>{ok(s);D.agents={};s.docs.forEach(d=>D.agents[d.id]=d.data());render()},fail);
  db.collection('games').onSnapshot(s=>{ok(s);D.games=rows(s);render()},fail);
  db.collection('tasks').onSnapshot(s=>{ok(s);D.tasks=rows(s);render()},fail);
