@@ -156,6 +156,7 @@ textarea{width:100%;min-height:96px;resize:vertical;line-height:1.4}
 .live{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
 .live:last-child{border-bottom:0}.live>span:not(.lpulse){flex:1;min-width:0}.live small{display:block;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .live em{font:700 18px "Pixelify Sans",Inter,sans-serif;font-style:normal}
+.wait{padding:6px 14px}.wait li{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line,rgba(0,0,0,.08));list-style:none}.wait li:last-child{border:0}.wait .wt2{flex:1;min-width:0}.wait .wt2 b{display:block;font-weight:600}.wait .wt2 small{display:block;color:var(--muted,#5f6d66);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wait ul{margin:0;padding:0}.tk{display:flex;align-items:center;gap:10px;padding:10px 14px;margin-top:8px}.tk .wt2{flex:1;min-width:0}.tk .wt2 b{display:block;font-weight:600;line-height:1.3}.tk .wt2 small{color:var(--muted,#5f6d66)}.tk .go{min-height:44px;min-width:64px;border-radius:12px;border:0;font:600 14px Inter,sans-serif;background:var(--ink,#1f3b2d);color:#fff;cursor:pointer}.tk .go:disabled{opacity:.5}.tk .run{font-size:13px;font-weight:600;color:var(--good,#22955f);white-space:nowrap}
 .needs{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;margin-top:12px;min-height:64px}.needs .nq{font:700 28px/1 "Pixelify Sans",Inter,sans-serif;color:var(--fireInk)}.needs .nt2{flex:1;min-width:0}.needs small{display:block;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.needs .ar{font-size:24px;color:var(--mute)}
 .lpulse{width:10px;height:10px;border-radius:50%;background:#2bb673;box-shadow:0 0 0 0 rgba(43,182,115,.6);animation:pl 1.4s infinite;flex:none}
 @keyframes pl{to{box-shadow:0 0 0 9px rgba(43,182,115,0)}}
@@ -339,6 +340,8 @@ details summary{cursor:pointer;color:var(--mute);font-weight:600;min-height:40px
   <div class="wrap">
    <div id="offline"></div>
    <div class="sec" id="homeq"></div>
+   <div class="sec" id="homewait"></div>
+   <div class="sec" id="hometasks"></div>
    <div class="sec"><h2>Tell Penny</h2><form class="order card" id="homeorder"><div class="atts" data-atts="home"></div><textarea id="hometext" aria-label="Order for Penny" placeholder="What should the studio do?"></textarea><button type="button" class="attb" data-att="home" aria-label="Add a screenshot"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8 12.5l6.2-6.2a3 3 0 0 1 4.3 4.3l-7.8 7.8a5 5 0 0 1-7.1-7.1L11 3.9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button><button class="btn">Send</button></form><div class="online" id="online1"></div></div>
    <div class="sec"><div class="hd"><h2>Games</h2><button class="link" data-go="games">All games</button></div><div class="grid" id="homegames"></div></div>
    <div class="sec"><div class="hd"><h2>Latest</h2></div><ul class="feed" id="homefeed"></ul></div>
@@ -591,7 +594,15 @@ function home(){
  const w=ROSTER.filter(r=>agent(r.id).status==='working').length,oq=openQ();
  const t=Math.max(D.state.updated||0,...D.log.map(l=>l.t||0));
  $('pulse').innerHTML=`<span><span class="dot s-working"></span>${w} working</span><span>${D.games.length} ${D.games.length===1?'game':'games'}</span>${t?`<span>Updated ${esc(ago(t))}</span>`:''}`;
- if(!keepFocus($('homeq')))$('homeq').innerHTML=oq.length?(()=>{const ws=[...new Set(oq.map(q=>q.from))],gsN=[...new Set(oq.map(q=>q.game).filter(Boolean))];return`<button class="card needs" data-go="inbox"><span class="nq">${oq.length}</span><span class="nt2"><b>${oq.length===1?'question':'questions'} for you</b><small>${esc(gsN.map(gname).join(' · ')||'Studio')}</small></span>${faces(ws)}<span class="ar">›</span></button>`})():'';
+ if(!keepFocus($('homeq')))$('homeq').innerHTML=false?(()=>{const ws=[...new Set(oq.map(q=>q.from))],gsN=[...new Set(oq.map(q=>q.game).filter(Boolean))];return`<button class="card needs" data-go="inbox"><span class="nq">${oq.length}</span><span class="nt2"><b>${oq.length===1?'question':'questions'} for you</b><small>${esc(gsN.map(gname).join(' · ')||'Studio')}</small></span>${faces(ws)}<span class="ar">›</span></button>`})():'';
+ const now=Date.now(),wt=[];
+ if(oq.length)wt.push({ids:[],t:'You',d:`${oq.length} ${oq.length===1?'question':'questions'} in the Inbox`,go:'inbox'});
+ if(D.limit&&D.limit.resets>now)wt.push({ids:[],t:'New tokens',d:'in '+hm_(D.limit.resets-now)});
+ ROSTER.forEach(r=>{const a=agent(r.id);if(a.status==='working'&&r.id!=='producer')wt.push({ids:[r.id],t:nmText(a),d:a.task||'Working'})});
+ const runIds=new Set(D.runs.filter(x=>x.running).map(x=>x.agent));
+ $('homewait').innerHTML=wt.length?`<h2>Waiting on</h2><div class="card wait"><ul>${wt.map(w=>`<li${w.go?` data-go="${w.go}" style="cursor:pointer"`:''}>${w.ids.length?faces(w.ids):'<span class="faces"><span class="face" style="background:var(--fire,#e8743b)">!</span></span>'}<span class="wt2"><b>${esc(w.t)}</b><small>${esc(w.d)}</small></span>${w.go?'<span class="ar">›</span>':''}</li>`).join('')}</ul></div>`:'';
+ const left=D.tasks.filter(x=>x.status!=='done').sort((a,b)=>(a.status==='doing'?0:1)-(b.status==='doing'?0:1)||(b.updated||0)-(a.updated||0));
+ $('hometasks').innerHTML=left.length?`<h2>Tasks left</h2>${left.map(x=>{const busy=x.status==='doing'&&(runIds.has(x.owner)||agent(x.owner).status==='working');return`<div class="card tk">${faces([x.owner||'producer'])}<span class="wt2"><b>${esc(x.title)}</b><small>${esc([x.game?gname(x.game):'Studio',x.status==='doing'?'Doing':x.status==='blocked'?'Needs you':x.status==='review'?'In review':'To do'].join(' · '))}</small></span>${busy?'<span class="run">Running</span>':`<button type="button" class="go" data-start="${esc(x.id)}">Start</button>`}</div>`}).join('')}`:'';
  const gs=sortGames(D.games);
  $('homegames').innerHTML=gs.length?gs.slice(0,4).map(gameCard).join(''):'<p class="none">No games yet.</p>';
  $('homefeed').innerHTML=feedHtml(D.log.slice(0,6),true);
@@ -806,6 +817,11 @@ async function order(text,game,el,extra){
 document.addEventListener('click',e=>{
  const sb=e.target.closest('[data-gsub]');if(sb){gsub=sb.dataset.gsub;gamePage();return}
  const sg=e.target.closest('[data-stage]');if(sg&&db&&gameId){const g=game(gameId),k=sg.dataset.stage;if(g&&gst(g)!==k){db.doc('games/'+g.id).update({status:k,updated:Date.now()}).catch(()=>msg('Could not change the stage.'));db.collection('log').add({t:Date.now(),who:'director',game:g.id,text:'Moved the game to '+GS[k]}).catch(()=>{})}}
+});
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('[data-start]');if(!b)return;const x=D.tasks.find(t=>t.id===b.dataset.start);if(!x)return;
+ b.disabled=true;b.textContent='Sent';
+ if(!await order(`Start task ${x.id}: ${x.title}`,x.game||null,b,{kind:'start-task',task:x.id})){b.disabled=false;b.textContent='Start'}
 });
 document.addEventListener('input',e=>{if(e.target.id==='gorder'&&gameId)gdraft[gameId]=e.target.value});
 document.addEventListener('submit',async e=>{if(e.target.id!=='gorderform')return;e.preventDefault();const g=gameId,v=$('gorder').value.trim();if(await sendOrder('g',v,g,e.target)){gdraft[g]='';$('gorder').value='';document.activeElement?.blur?.();gamePage()}});
