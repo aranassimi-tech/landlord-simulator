@@ -53,7 +53,7 @@ a{color:inherit}
 .seat{background:none;border:0;padding:0 1px 3px;display:flex;align-items:flex-end;justify-content:center;border-radius:8px}
 .seat:hover{background:rgba(255,255,255,.08)}
 .tag{background:rgba(8,16,12,.82);color:#fff;font-size:11px;font-weight:700;border-radius:6px;padding:1px 6px;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;max-width:100%;overflow:hidden}
-@media(max-width:599px){.tag{flex-wrap:wrap;justify-content:center;white-space:normal;text-align:center;line-height:1.15;padding:2px 5px;column-gap:4px}.tag .r{flex-basis:100%;font-size:10px}}
+@media(max-width:599px){.tag{padding:1px 5px;font-size:11px;line-height:1.3}.seats .tag .r{display:none}}
 @media(min-width:600px){.tag{font-size:13px;padding:2px 8px}}
 .dot{width:9px;height:9px;border-radius:50%;flex:none;background:var(--idle)}
 .s-working{background:var(--work)}.s-blocked{background:var(--block)}.s-review{background:var(--rev)}.s-done{background:var(--done)}
@@ -154,9 +154,10 @@ textarea{width:100%;min-height:96px;resize:vertical;line-height:1.4}
 .plan .cd{font:700 26px/1.1 "Pixelify Sans",Inter,sans-serif}
 .plan .pb{margin-left:auto;padding:10px 14px;border-radius:10px;background:var(--card);border:1px solid var(--line);font-weight:600;text-decoration:none;color:inherit;min-height:44px;display:inline-flex;align-items:center}
 .live{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
-.live:last-child{border-bottom:0}.live>span:not(.pulse){flex:1;min-width:0}.pulse{flex:none}.live small{display:block;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.live:last-child{border-bottom:0}.live>span:not(.lpulse){flex:1;min-width:0}.live small{display:block;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .live em{font:700 18px "Pixelify Sans",Inter,sans-serif;font-style:normal}
-.pulse{width:10px;height:10px;border-radius:50%;background:#2bb673;box-shadow:0 0 0 0 rgba(43,182,115,.6);animation:pl 1.4s infinite}
+.needs{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;margin-top:12px;min-height:64px}.needs .nq{font:700 28px/1 "Pixelify Sans",Inter,sans-serif;color:var(--fireInk)}.needs .nt2{flex:1;min-width:0}.needs small{display:block;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.needs .ar{font-size:24px;color:var(--mute)}
+.lpulse{width:10px;height:10px;border-radius:50%;background:#2bb673;box-shadow:0 0 0 0 rgba(43,182,115,.6);animation:pl 1.4s infinite;flex:none}
 @keyframes pl{to{box-shadow:0 0 0 9px rgba(43,182,115,0)}}
 .hrs{display:flex;align-items:flex-end;gap:2px;height:90px}.hrs i{flex:1;background:var(--fireInk);border-radius:2px 2px 0 0;min-height:1px;opacity:.85}.hrs i.now{outline:2px solid var(--fireInk);outline-offset:1px}
 .hrx{display:flex;justify-content:space-between;font-size:11px;opacity:.6;margin-top:4px}
@@ -202,7 +203,13 @@ details summary{cursor:pointer;color:var(--mute);font-weight:600;min-height:40px
 #sheet h4{margin:16px 0 4px;font-size:14px;color:var(--mute)}
 @media(max-width:400px){.tabs button{font-size:11px}}
 /* orders */
-.order{display:flex;gap:8px;align-items:flex-end}
+.order{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}.order textarea{min-width:0}
+.attb{flex:none;width:46px;min-height:46px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);display:grid;place-items:center;cursor:pointer}
+.atts{flex-basis:100%;order:-1;display:flex;gap:8px;flex-wrap:wrap}.atts:empty{display:none}
+.attt{position:relative;width:64px;height:64px;border-radius:10px;overflow:hidden;border:2px solid var(--line)}.attt img{width:100%;height:100%;object-fit:cover;display:block}
+.attt button{position:absolute;top:2px;right:2px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;font-size:16px;line-height:24px;padding:0}
+.mimgs{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.mimgs a{display:block;width:96px;height:96px;border-radius:10px;overflow:hidden;border:1px solid var(--line)}.mimgs .ia{display:block;width:44px;height:44px;border-radius:8px;overflow:hidden}.mimgs img{width:100%;height:100%;object-fit:cover;display:block}
+.wt .mimgs a{width:44px;height:44px}
 .order textarea{min-height:48px;flex:1}
 .online{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:6px;margin-top:8px}
 .reply{display:block;margin-top:6px;padding:6px 10px;background:var(--bg);border-radius:8px;font-size:14px}
@@ -299,7 +306,7 @@ details summary{cursor:pointer;color:var(--mute);font-weight:600;min-height:40px
 .tray i{position:absolute;top:-5px;width:28px;height:6px;border-radius:3px}
 .tray i:nth-child(1){left:12%;background:#1e2a24}.tray i:nth-child(2){left:28%;background:#e5484d}.tray i:nth-child(3){left:44%;background:#3e8ed0}
 .tray b{position:absolute;top:-7px;right:14%;width:24px;height:8px;background:#5b6b8c;border-radius:2px}
-.marker{position:sticky;bottom:calc(64px + env(safe-area-inset-bottom));display:flex;gap:8px;background:var(--bg);padding:10px 0 8px;border-top:1px solid var(--line);z-index:2}
+.marker{position:sticky;bottom:calc(64px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:8px;background:var(--bg);padding:10px 0 8px;border-top:1px solid var(--line);z-index:2}
 @media(min-width:900px){.marker{bottom:84px}}
 .marker input{flex:1;min-width:0;min-height:46px;border:2px solid var(--line);border-radius:12px;padding:6px 12px;font-size:16px;background:var(--card);color:var(--ink)}
 .chatbtn{position:relative;flex:none;width:46px;min-height:46px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);display:grid;place-items:center}
@@ -327,12 +334,12 @@ details summary{cursor:pointer;color:var(--mute);font-weight:600;min-height:40px
  <section class="v" id="v-home">
   <div class="floorbox"><div class="wrap">
    <div class="floor"><canvas id="cv" width="192" height="168" aria-label="The studio floor"></canvas><div class="seats" id="seats"></div></div>
-   <div class="pulse" id="pulse"></div>
+   <div class="pulse" id="pulse"></div><input type="file" id="pickimg" accept="image/*" multiple hidden>
   </div></div>
   <div class="wrap">
    <div id="offline"></div>
    <div class="sec" id="homeq"></div>
-   <div class="sec"><h2>Tell Penny</h2><form class="order card" id="homeorder"><textarea id="hometext" aria-label="Order for Penny" placeholder="What should the studio do?"></textarea><button class="btn">Send</button></form><div class="online" id="online1"></div></div>
+   <div class="sec"><h2>Tell Penny</h2><form class="order card" id="homeorder"><div class="atts" data-atts="home"></div><textarea id="hometext" aria-label="Order for Penny" placeholder="What should the studio do?"></textarea><button type="button" class="attb" data-att="home" aria-label="Add a screenshot"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8 12.5l6.2-6.2a3 3 0 0 1 4.3 4.3l-7.8 7.8a5 5 0 0 1-7.1-7.1L11 3.9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button><button class="btn">Send</button></form><div class="online" id="online1"></div></div>
    <div class="sec"><div class="hd"><h2>Games</h2><button class="link" data-go="games">All games</button></div><div class="grid" id="homegames"></div></div>
    <div class="sec"><div class="hd"><h2>Latest</h2></div><ul class="feed" id="homefeed"></ul></div>
   </div>
@@ -352,7 +359,7 @@ details summary{cursor:pointer;color:var(--mute);font-weight:600;min-height:40px
   <details id="qold" hidden><summary>Answered</summary><div id="qdone"></div></details>
   <div class="sec">
    <h3 style="margin-bottom:10px">Orders to Penny (Producer)</h3>
-   <form id="noteform" class="card"><select id="notegame" aria-label="Game" style="width:100%;margin-bottom:10px"></select><textarea id="idea" placeholder="A task, a change of plan, feedback…"></textarea><p style="margin:10px 0 0"><button class="btn" type="submit">Send</button></p></form>
+   <form id="noteform" class="card"><select id="notegame" aria-label="Game" style="width:100%;margin-bottom:10px"></select><textarea id="idea" placeholder="A task, a change of plan, feedback…"></textarea><div class="order" style="margin-top:10px;justify-content:flex-end"><div class="atts" data-atts="note"></div><button type="button" class="attb" data-att="note" aria-label="Add a screenshot"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8 12.5l6.2-6.2a3 3 0 0 1 4.3 4.3l-7.8 7.8a5 5 0 0 1-7.1-7.1L11 3.9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button><button class="btn" type="submit">Send</button></div></form>
    <div class="online" id="online2"></div>
    <ul class="feed" id="notes" style="margin-top:8px"></ul>
   </div>
@@ -373,10 +380,10 @@ details summary{cursor:pointer;color:var(--mute);font-weight:600;min-height:40px
    <div class="wbd" id="board" aria-live="polite"></div>
    <div class="tray" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
   </div>
-  <form class="marker" id="markform"><button type="button" class="chatbtn" id="chatbtn" aria-label="Open the room chat"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 5h16v10H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg><span id="chatn"></span></button><input id="mark" aria-label="Write on the board" placeholder="Write on the board…" autocomplete="off" maxlength="400"><button class="btn" id="markbtn">Stick it</button></form>
+  <form class="marker" id="markform"><button type="button" class="chatbtn" id="chatbtn" aria-label="Open the room chat"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 5h16v10H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg><span id="chatn"></span></button><div class="atts" data-atts="mark"></div><input id="mark" aria-label="Write on the board" placeholder="Write on the board…" autocomplete="off" maxlength="400"><button type="button" class="attb" data-att="mark" aria-label="Add a screenshot"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8 12.5l6.2-6.2a3 3 0 0 1 4.3 4.3l-7.8 7.8a5 5 0 0 1-7.1-7.1L11 3.9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button><button class="btn" id="markbtn">Stick it</button></form>
  </div></section>
  <div class="chatsheet" id="reader" hidden><div class="readpane" role="dialog" aria-label="Note"><button class="x" id="readx" aria-label="Close">×</button><div id="readbody"></div></div></div>
- <div class="chatsheet" id="chatsheet" hidden><div class="chatpane" role="dialog" aria-label="Room chat"><div class="chathd"><b>Room chat</b><button class="x" id="chatx" aria-label="Close">×</button></div><div class="msgs" id="msgs"></div><form class="say" id="sayform"><div class="chips" id="atchips"></div><div class="order"><textarea id="say" aria-label="Message the room" placeholder="Ask the leads…"></textarea><button class="btn" id="saybtn">Send</button></div></form></div></div>
+ <div class="chatsheet" id="chatsheet" hidden><div class="chatpane" role="dialog" aria-label="Room chat"><div class="chathd"><b>Room chat</b><button class="x" id="chatx" aria-label="Close">×</button></div><div class="msgs" id="msgs"></div><form class="say" id="sayform"><div class="chips" id="atchips"></div><div class="order"><div class="atts" data-atts="say"></div><textarea id="say" aria-label="Message the room" placeholder="Ask the leads…"></textarea><button type="button" class="attb" data-att="say" aria-label="Add a screenshot"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8 12.5l6.2-6.2a3 3 0 0 1 4.3 4.3l-7.8 7.8a5 5 0 0 1-7.1-7.1L11 3.9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button><button class="btn" id="saybtn">Send</button></div></form></div></div>
 
  <section class="v" id="v-team"><div class="wrap">
   <h2>Team</h2>
@@ -584,7 +591,7 @@ function home(){
  const w=ROSTER.filter(r=>agent(r.id).status==='working').length,oq=openQ();
  const t=Math.max(D.state.updated||0,...D.log.map(l=>l.t||0));
  $('pulse').innerHTML=`<span><span class="dot s-working"></span>${w} working</span><span>${D.games.length} ${D.games.length===1?'game':'games'}</span>${t?`<span>Updated ${esc(ago(t))}</span>`:''}`;
- if(!keepFocus($('homeq')))$('homeq').innerHTML=oq.length?`<div class="hd"><h2>Needs you</h2>${batches(oq).length>1?`<button class="link" data-go="inbox">All ${batches(oq).length}</button>`:''}</div>${formCard(batches(oq)[0],true)}`:'';
+ if(!keepFocus($('homeq')))$('homeq').innerHTML=oq.length?(()=>{const ws=[...new Set(oq.map(q=>q.from))],gsN=[...new Set(oq.map(q=>q.game).filter(Boolean))];return`<button class="card needs" data-go="inbox"><span class="nq">${oq.length}</span><span class="nt2"><b>${oq.length===1?'question':'questions'} for you</b><small>${esc(gsN.map(gname).join(' · ')||'Studio')}</small></span>${faces(ws)}<span class="ar">›</span></button>`})():'';
  const gs=sortGames(D.games);
  $('homegames').innerHTML=gs.length?gs.slice(0,4).map(gameCard).join(''):'<p class="none">No games yet.</p>';
  $('homefeed').innerHTML=feedHtml(D.log.slice(0,6),true);
@@ -620,7 +627,7 @@ function gamePage(){
   ${pc?`<div class="sec"><div class="card pitch"><h3>${esc(pc.name||g.title)}</h3><div class="hook">${esc(pc.hook)}</div><dl>${row('Genre',pc.genre)}${row('Core loop',pc.loop)}${row('Look',pc.look)}${row('Tone',pc.tone)}${row('First version',pc.scope)}${row('Risks',pc.risks)}</dl><button class="link from-room" data-idea="${esc(pz.id)}">From the Creative Room ›</button></div></div>`:''}`;
  }else if(gsub==='build'){
   const ords=D.notes.filter(n=>n.game===g.id).slice(0,12);
-  body=`<form class="order card" id="gorderform"><textarea id="gorder" aria-label="Order for this game" placeholder="What should the team build next?">${esc(gdraft[g.id]||'')}</textarea><button class="btn">Send</button></form>
+  body=`<form class="order card" id="gorderform"><div class="atts" data-atts="g">${attStrip('g')}</div><textarea id="gorder" aria-label="Order for this game" placeholder="What should the team build next?">${esc(gdraft[g.id]||'')}</textarea><button type="button" class="attb" data-att="g" aria-label="Add a screenshot"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8 12.5l6.2-6.2a3 3 0 0 1 4.3 4.3l-7.8 7.8a5 5 0 0 1-7.1-7.1L11 3.9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button><button class="btn">Send</button></form>
   <div class="online" id="online3"></div>
   ${ords.length?`<ul class="feed" style="margin-top:8px">${ords.map(noteRow).join('')}</ul>`:''}
   <div class="sec"><h2>Board</h2>${boardHtml(ts)}</div>`;
@@ -634,7 +641,7 @@ function gamePage(){
  }
  el.innerHTML=head+body;drawFaces(el);if(gsub==='build')checkPenny();
 }
-const noteRow=n=>`<li><span>${esc(n.text)}<span style="display:block;color:var(--mute);font-size:13px">${esc(n.game?gname(n.game):'Studio')} · ${({seen:'Seen',doing:'On it',done:'Done'})[n.status]||(n.woke?'Waiting for Penny':'Waits for next session')}</span>${n.reply?`<span class="reply">Penny (Producer): ${esc(n.reply)}</span>`:''}</span><time>${esc(ago(n.t))}</time></li>`;
+const noteRow=n=>`<li><span>${esc(n.text)}${imgsHtml(n.img)}<span style="display:block;color:var(--mute);font-size:13px">${esc(n.game?gname(n.game):'Studio')} · ${({seen:'Seen',doing:'On it',done:'Done'})[n.status]||(n.woke?'Waiting for Penny':'Waits for next session')}</span>${n.reply?`<span class="reply">Penny (Producer): ${esc(n.reply)}</span>`:''}</span><time>${esc(ago(n.t))}</time></li>`;
 
 function inbox(){
  const oq=openQ(),done=D.questions.filter(q=>q.status==='answered').sort((a,b)=>(b.answeredAt||0)-(a.answeredAt||0)).slice(0,15);
@@ -668,15 +675,15 @@ const hm_=ms=>{const m=Math.max(0,Math.floor(ms/6e4));return m>=60?Math.floor(m/
 const clock=t=>new Date(t).toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'});
 function plan(){
  const L=D.limit||{},now=Date.now(),up=L.resets&&L.resets>now;
- $('plan').innerHTML=(up?`<span class="pulse" style="background:#e5484d"></span><div><small>Limit reached · new tokens in</small><div class="cd" data-cd="${L.resets}">${hm_(L.resets-now)}</div><small>at ${esc(clock(L.resets))}</small></div>`
-  :`<span class="pulse"></span><div><small>Plan</small><div class="cd">Running</div><small>${L.resets?'Last limit reset at '+esc(clock(L.resets))+' · '+esc(ago(L.resets)):(L.window||'5-hour')+' window'}</small></div>`)
+ $('plan').innerHTML=(up?`<span class="lpulse" style="background:#e5484d"></span><div><small>Limit reached · new tokens in</small><div class="cd" data-cd="${L.resets}">${hm_(L.resets-now)}</div><small>at ${esc(clock(L.resets))}</small></div>`
+  :`<span class="lpulse"></span><div><small>Plan</small><div class="cd">Running</div><small>${L.resets?'Last limit reset at '+esc(clock(L.resets))+' · '+esc(ago(L.resets)):(L.window||'5-hour')+' window'}</small></div>`)
   +`<a class="pb" href="https://claude.ai/settings/usage" target="_blank" rel="noopener">Plan usage ›</a>`;
 }
 function liveList(){
  const now=Date.now(),run=D.runs.filter(r=>r.running),ids=new Set(run.map(r=>r.agent));
  const extra=ROSTER.filter(r=>agent(r.id).status==='working'&&!ids.has(r.id));
- $('live').innerHTML=run.map(r=>`<div class="live"><span class="pulse"></span><canvas width="22" height="22" data-face="${esc(r.agent)}"></canvas><span><b>${nm(agent(r.agent),true)}</b><small>${esc(r.task||'')}${r.game?' · '+esc(gname(r.game)):''}</small></span><em data-up="${+r.started||+r.t}">${hm_(now-(+r.started||+r.t))}</em></div>`).join('')
-  +extra.map(r=>{const a=agent(r.id);return`<div class="live"><span class="pulse"></span><canvas width="22" height="22" data-face="${esc(r.id)}"></canvas><span><b>${nm(a,true)}</b><small>${esc(a.task||'')}</small></span><em data-up="${+a.updated||now}">${hm_(now-(+a.updated||now))}</em></div>`}).join('')
+ $('live').innerHTML=run.map(r=>`<div class="live"><span class="lpulse"></span><canvas width="22" height="22" data-face="${esc(r.agent)}"></canvas><span><b>${nm(agent(r.agent),true)}</b><small>${esc(r.task||'')}${r.game?' · '+esc(gname(r.game)):''}</small></span><em data-up="${+r.started||+r.t}">${hm_(now-(+r.started||+r.t))}</em></div>`).join('')
+  +extra.map(r=>{const a=agent(r.id);return`<div class="live"><span class="lpulse"></span><canvas width="22" height="22" data-face="${esc(r.id)}"></canvas><span><b>${nm(a,true)}</b><small>${esc(a.task||'')}</small></span><em data-up="${+a.updated||now}">${hm_(now-(+a.updated||now))}</em></div>`}).join('')
   ||'<p class="none">Nobody is running right now</p>';
  drawFaces($('live'));
 }
@@ -761,6 +768,27 @@ async function wake(text,el){
   const r=await c.sendToClaude({anchor:await c.anchorFor(el||document.body),text});thread=r.threadId;return true;
  }catch(e){return false}
 }
+/* ---------- screenshots ---------- */
+const ATT={},ASSETS=()=>window.claude?.use?.('assets')||Promise.resolve(null);let pickKey=null;
+const blobUrl=id=>'/_blob/'+encodeURIComponent(id);
+function attStrip(k){return(ATT[k]||[]).map((a,i)=>`<span class="attt"><img src="${a.url}" alt="Screenshot"><button type="button" data-attx="${k}:${i}" aria-label="Remove screenshot">×</button></span>`).join('')}
+function attDraw(k){document.querySelectorAll(`[data-atts="${k}"]`).forEach(e=>e.innerHTML=attStrip(k))}
+function attAdd(k,files){const L=ATT[k]=ATT[k]||[];for(const f of files){if(!f||!/^image\//.test(f.type)||L.length>=4)continue;L.push({blob:f,url:URL.createObjectURL(f)})}attDraw(k)}
+function attClear(k){(ATT[k]||[]).forEach(a=>URL.revokeObjectURL(a.url));ATT[k]=[];attDraw(k)}
+async function attUpload(k){const L=ATT[k]||[];if(!L.length)return[];const as=await ASSETS();if(!as)throw new Error('no assets');const ids=[];for(const a of L){const r=await as.upload(a.blob);ids.push(r.id)}return ids}
+const imgsHtml=(ids,plain)=>Array.isArray(ids)&&ids.length?`<span class="mimgs">${ids.map(id=>plain?`<span class="ia"><img src="${blobUrl(id)}" alt="Screenshot" loading="lazy"></span>`:`<a href="${blobUrl(id)}" target="_blank" rel="noopener"><img src="${blobUrl(id)}" alt="Screenshot" loading="lazy"></a>`).join('')}</span>`:'';
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-att]');if(b){e.preventDefault();pickKey=b.dataset.att;$('pickimg').value='';$('pickimg').click();return}
+ const x=e.target.closest('[data-attx]');if(x){e.preventDefault();const[k,i]=x.dataset.attx.split(':');const a=(ATT[k]||[]).splice(+i,1)[0];if(a)URL.revokeObjectURL(a.url);attDraw(k)}
+});
+$('pickimg').addEventListener('change',e=>{if(pickKey)attAdd(pickKey,[...e.target.files])});
+const PASTE={hometext:'home',idea:'note',gorder:'g',say:'say',mark:'mark'};
+document.addEventListener('paste',e=>{const k=PASTE[e.target&&e.target.id];if(!k)return;const fs=[...(e.clipboardData?.files||[])].filter(f=>/^image\//.test(f.type));if(fs.length){e.preventDefault();attAdd(k,fs)}});
+async function sendOrder(k,text,game,el){
+ const n=(ATT[k]||[]).length;if(!text&&!n)return false;let img=[];
+ if(n){try{img=await attUpload(k)}catch(e){msg('Could not add the screenshot. Try again.');return false}}
+ const ok=await order(text||'(see screenshot)',game,el,img.length?{img}:undefined);if(ok)attClear(k);return ok;
+}
 let sending=false,toastT=0;
 function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),2600)}
 async function order(text,game,el,extra){
@@ -768,7 +796,7 @@ async function order(text,game,el,extra){
  const btn=el&&el.querySelector?el.querySelector('button.btn,button[type=submit]'):el&&el.tagName==='BUTTON'?el:null,lbl=btn&&btn.textContent;
  if(btn&&el.tagName!=='BUTTON'){btn.disabled=true;btn.textContent='Sending…'}
  const ref=db.collection('notes').doc(),g=game?` for ${gname(game)||game}`:'',live=penny==='available';
- const wk=wake(`Order ${ref.id}${g}: ${text}`,el);
+ const wk=wake(`Order ${ref.id}${g}: ${text}${extra&&Array.isArray(extra.img)&&extra.img.length?` [${extra.img.length} screenshot${extra.img.length>1?'s':''}: ${extra.img.join(', ')}]`:''}`,el);
  let ok=true;try{await ref.set({text,game:game||null,t:Date.now(),status:'new',woke:live,...(extra||{})})}catch(e){ok=false;msg('Could not send. Try again in a moment.')}
  if(btn&&el.tagName!=='BUTTON'){btn.disabled=false;btn.textContent=lbl}
  sending=false;
@@ -780,9 +808,9 @@ document.addEventListener('click',e=>{
  const sg=e.target.closest('[data-stage]');if(sg&&db&&gameId){const g=game(gameId),k=sg.dataset.stage;if(g&&gst(g)!==k){db.doc('games/'+g.id).update({status:k,updated:Date.now()}).catch(()=>msg('Could not change the stage.'));db.collection('log').add({t:Date.now(),who:'director',game:g.id,text:'Moved the game to '+GS[k]}).catch(()=>{})}}
 });
 document.addEventListener('input',e=>{if(e.target.id==='gorder'&&gameId)gdraft[gameId]=e.target.value});
-document.addEventListener('submit',async e=>{if(e.target.id!=='gorderform')return;e.preventDefault();const g=gameId,v=$('gorder').value.trim();if(!v)return;if(await order(v,g,e.target)){gdraft[g]='';$('gorder').value='';document.activeElement?.blur?.();gamePage()}});
-$('noteform').addEventListener('submit',async e=>{e.preventDefault();const v=$('idea').value.trim();if(!v)return;if(await order(v,$('notegame').value,$('noteform')))$('idea').value=''});
-$('homeorder').addEventListener('submit',async e=>{e.preventDefault();const v=$('hometext').value.trim();if(!v)return;if(await order(v,null,$('homeorder'))){$('hometext').value='';go('inbox')}});
+document.addEventListener('submit',async e=>{if(e.target.id!=='gorderform')return;e.preventDefault();const g=gameId,v=$('gorder').value.trim();if(await sendOrder('g',v,g,e.target)){gdraft[g]='';$('gorder').value='';document.activeElement?.blur?.();gamePage()}});
+$('noteform').addEventListener('submit',async e=>{e.preventDefault();const v=$('idea').value.trim();if(await sendOrder('note',v,$('notegame').value,$('noteform')))$('idea').value=''});
+$('homeorder').addEventListener('submit',async e=>{e.preventDefault();const v=$('hometext').value.trim();if(await sendOrder('home',v,null,$('homeorder'))){$('hometext').value='';go('inbox')}});
 
 /* ---------- creative room ---------- */
 const LEADS=['producer','game-designer','pixel-artist','writer'];
@@ -838,7 +866,7 @@ function drawBoard(){
  let li=msgs.length-1;while(li>=0&&msgs[li].who!=='director')li--;
  const me=li>=0?msgs[li]:null,round=msgs.slice(li+1).filter(m=>LEADS.includes(m.who)&&(m.text||m.note));
  if(pc)out.push(`<button type="button" class="wt wt-p" data-read="pitch"><h3>${esc(pc.name)}</h3><span class="clip">${esc(pc.hook||'')}</span></button>`);
- if(me)out.push(`<button type="button" class="wt wt-y" data-read="${esc(me.id)}"><b>You</b><span class="clip">${esc(me.text)}</span></button>`);
+ if(me)out.push(`<button type="button" class="wt wt-y" data-read="${esc(me.id)}"><b>You</b><span class="clip">${esc(me.text)}</span>${imgsHtml(me.img,true)}</button>`);
  if(busy&&me&&!round.length)out.push(`<div class="wt wt-k" aria-label="Thinking"><span><i></i><i></i><i></i></span></div>`);
  round.forEach((m,k)=>{const a=agent(m.who);out.push(`<button type="button" class="wt wt-l${round.length%2&&k===round.length-1?' wide':''}" data-read="${esc(m.id)}" style="background:${STICK[m.who]}"><span class="who"><canvas width="22" height="22" data-face="${esc(m.who)}"></canvas>${esc(a.name)}${m.star?'<i class="sr">★</i>':''}</span><span class="clip">${m.note?`<b class="nt">${esc(m.note)}</b> `:''}${esc(m.text||'')}</span></button>`)});
  if(!msgs.length)out.push(`<div class="wt wt-l" style="background:${STICK.producer}"><span class="who"><canvas width="22" height="22" data-face="producer"></canvas>Penny</span><span class="clip">Fresh board. What's the idea?</span></div>`);
@@ -853,7 +881,7 @@ function read(k){
  else if(k.startsWith('q:')){const m=msgs.find(x=>x.id===k.slice(2));if(!m||Array.isArray(m.answers)){reader(null);return}const a=agent(m.who);h=`<div class="rd-who"><canvas width="22" height="22" data-face="${esc(m.who)}"></canvas>${nm(a)} asks</div>${roomForm(m)}`}
  else{const m=msgs.find(x=>x.id===k);if(!m){reader(null);return}
   const foot=`<div class="rd-foot"><span>${esc(ago(m.t))}</span><button type="button" class="rd-star" data-star="${esc(m.id)}" aria-pressed="${!!m.star}">★ ${m.star?'Starred':'Star'}</button></div>`;
-  if(m.who==='director')h=`<div class="rd-note" style="background:${STICK.director}">${esc(m.text)}</div>${foot}`;
+  if(m.who==='director')h=`<div class="rd-note" style="background:${STICK.director}">${esc(m.text)}${imgsHtml(m.img)}</div>${foot}`;
   else{const a=agent(m.who);h=`<div class="rd-who"><canvas width="22" height="22" data-face="${esc(m.who)}"></canvas>${nm(a)}</div>${m.note?`<div class="rd-note" style="background:${STICK[m.who]};margin:0 0 12px">${esc(m.note)}</div>`:''}${m.text?`<div class="rd-say">${esc(m.text)}</div>`:''}${foot}`}}
  if(el._h!==h){el._h=h;el.innerHTML=h;drawFaces(el)}
 }
@@ -863,7 +891,7 @@ function drawMsgs(){
  const ae=document.activeElement;
  if(!(ae&&el.contains(ae)&&ae.classList.contains('otxt'))){
   const fm=openForm();
-  el.innerHTML=(msgs.length?'':'<p class="none">Penny, Gus, Mira and Wren are listening.</p>')+msgs.map(m=>m.who==='director'?`<div class="m me"><div class="bub">${esc(m.text)}</div></div>`:(()=>{const a=agent(m.who);return`<div class="m"><canvas width="22" height="22" data-face="${esc(m.who)}"></canvas><div class="bub"><b style="color:${esc(a.col)}">${nm(a)}</b>${esc(m.text)}${m.note?`<span class="nt">On the board: ${esc(m.note)}</span>`:''}</div></div>${fm&&fm.id===m.id?`<button type="button" class="askb" data-toboard>Asked on the board ›</button>`:roomForm(m)}`})()).join('')+(busy?'<div class="thinking">The room is thinking<i></i><i></i><i></i></div>':'');
+  el.innerHTML=(msgs.length?'':'<p class="none">Penny, Gus, Mira and Wren are listening.</p>')+msgs.map(m=>m.who==='director'?`<div class="m me"><div class="bub">${esc(m.text)}${imgsHtml(m.img)}</div></div>`:(()=>{const a=agent(m.who);return`<div class="m"><canvas width="22" height="22" data-face="${esc(m.who)}"></canvas><div class="bub"><b style="color:${esc(a.col)}">${nm(a)}</b>${esc(m.text)}${m.note?`<span class="nt">On the board: ${esc(m.note)}</span>`:''}</div></div>${fm&&fm.id===m.id?`<button type="button" class="askb" data-toboard>Asked on the board ›</button>`:roomForm(m)}`})()).join('')+(busy?'<div class="thinking">The room is thinking<i></i><i></i><i></i></div>':'');
   drawFaces(el);if(atEnd||busy)el.scrollTop=el.scrollHeight;
  }
  if(chatOpen)chatSeen[ideaId]=Date.now();
@@ -882,7 +910,7 @@ They are a fun, slightly chaotic bunch at a whiteboard, and they are funny but a
 - Mira is dramatic about colours, palettes and tiny hats.
 - Wren loves puns, names and a good twist.
 They build on the Director's ideas, tease each other kindly (never the Director, never mean), disagree politely, and give concrete ideas. Original ideas only: never copy an existing game, character, franchise or brand.`;
-const transcript=()=>msgs.slice(-40).map(m=>`${m.who==='director'?'Creative Director':nmText(agent(m.who))}: ${m.text}${m.note?` [wrote on the board: ${m.note}]`:''}${m.star?' [the Director starred this]':''}${roomQs(m).length?` [asked the Director: ${roomQs(m).map((q,i)=>q.text+(Array.isArray(m.answers)?' Answer: '+(m.answers[i]||''):m===openForm()?'':' (skipped)')).join(' / ')}]`:''}`).join('\n');
+const transcript=()=>msgs.slice(-40).map(m=>`${m.who==='director'?'Creative Director':nmText(agent(m.who))}: ${m.text}${Array.isArray(m.img)&&m.img.length?` [attached ${m.img.length} screenshot${m.img.length>1?'s':''}]`:''}${m.note?` [wrote on the board: ${m.note}]`:''}${m.star?' [the Director starred this]':''}${roomQs(m).length?` [asked the Director: ${roomQs(m).map((q,i)=>q.text+(Array.isArray(m.answers)?' Answer: '+(m.answers[i]||''):m===openForm()?'':' (skipped)')).join(' / ')}]`:''}`).join('\n');
 async function think(at){
  const sample=await SMP();if(!sample){msg('The room can only talk inside the Claude app.');return null}
  const p=pitch(ideaId);const pc=p&&p.pitch?JSON.stringify(p.pitch):'none yet';
@@ -896,10 +924,11 @@ ${decisions().join('\n')||'none yet'}
 Conversation:
 ${transcript()}
 
-Reply as the room. ${at&&LEADS.includes(at)?`The Director is asking ${nmText(agent(at))}: they answer, and at most one other lead adds a short point if it really helps.`:'Answer with the 1 to 3 leads who have something useful to add, most relevant first.'} Each reply has "say": a speech bubble of at most 30 words, funny but useful, in their own voice, with no markdown; and "note": an idea of at most 8 words they write on the whiteboard as a sticky note, or "" when they add no new idea.
+${LASTIMG.length?`The Director attached ${LASTIMG.length} screenshot${LASTIMG.length>1?'s':''} to the last message: they are included with this request. Look at them and refer to what you see.\n`:''}Reply as the room. ${at&&LEADS.includes(at)?`The Director is asking ${nmText(agent(at))}: they answer, and at most one other lead adds a short point if it really helps.`:'Answer with the 1 to 3 leads who have something useful to add, most relevant first.'} Each reply has "say": a speech bubble of at most 30 words, funny but useful, in their own voice, with no markdown; and "note": an idea of at most 8 words they write on the whiteboard as a sticky note, or "" when they add no new idea.
 When the Director has to make a choice, don't list the options in the text: ask with a form instead, from the lead whose question it is. A form has 1 to 3 questions; each has a header of at most 12 characters, a question ending in "?", 2 to 4 options with a short label and a one-line description of what it means, and the recommended option first with its label ending in " (Recommended)". Use "multi": true only when several answers can go together. Leave the form out when nothing needs deciding. Never ask again about anything already decided or skipped, even in other words: build on the decisions instead. Ask at most one form per round, and only when a real choice blocks the next step.
 Return JSON only: {"replies":[{"who":"producer|game-designer|pixel-artist|writer","say":"...","note":"..."}],"form":{"from":"game-designer","questions":[{"header":"Pace","text":"...?","multi":false,"options":[{"label":"... (Recommended)","description":"..."},{"label":"...","description":"..."}]}]}}`;
- try{return await sample.json(prompt,{cache:false})}catch(e){msg(e&&e.code==='rate_limited'?'The room needs a short break. Try again in a minute.':e&&e.code==='not_granted'?'The room can only talk inside the Claude app.':'The room could not answer. Try again.');return null}
+ let opt={cache:false};if(LASTIMG.length){try{const lim=await sample.limits();if(lim&&lim.images)opt.images=LASTIMG.slice(0,4)}catch(e){}}
+ try{return await sample.json(prompt,opt)}catch(e){msg(e&&e.code==='rate_limited'?'The room needs a short break. Try again in a minute.':e&&e.code==='not_granted'?'The room can only talk inside the Claude app.':'The room could not answer. Try again.');return null}
 }
 function cleanForm(f){
  if(!f||typeof f!=='object'||!Array.isArray(f.questions))return null;
@@ -916,11 +945,15 @@ async function submitRoomForm(form){
  m.answers=ans;qs.forEach(q=>delete SEL[q.id]);if(readKey)reader(null);
  say(qs.map((q,i)=>`${q.header||q.text}: ${ans[i]}`).join('\n'),null,true);
 }
-async function say(text,at,decided){
+let LASTIMG=[];
+async function say(text,at,decided,k){
  if(busy||!db||!ideaId)return;const p=pitch(ideaId);if(!p)return;
  busy=true;const col=db.collection(`pitches/${ideaId}/msgs`),t0=Date.now();
+ let img=[];LASTIMG=[];
+ if(k&&(ATT[k]||[]).length){try{LASTIMG=ATT[k].map(a=>a.blob);img=await attUpload(k);attClear(k)}catch(e){busy=false;LASTIMG=[];msg('Could not add the screenshot. Try again.');ideaView();return}}
+ text=text||'(screenshot)';
  try{
-  await col.add({who:'director',text,t:t0,...(decided?{decided:true}:{})});
+  await col.add({who:'director',text,t:t0,...(img.length?{img}:{}),...(decided?{decided:true}:{})});
   await db.doc('pitches/'+ideaId).update({updated:t0,last:'You: '+text.slice(0,140),...(p.title==='New idea'?{title:text.slice(0,48)}:{})});
   drawMsgs();ideaView();
   const r=await think(at);
@@ -979,12 +1012,12 @@ $('idea-v').addEventListener('click',e=>{
  else if(e.target.id==='scrap'){if(arm(e.target,'Bin it','Tap again to bin it')){const p=pitch(ideaId);if(p)db.doc('pitches/'+p.id).update({status:'scrapped',updated:Date.now()}).then(()=>{db.collection('log').add({t:Date.now(),who:'director',text:'Scrapped the idea '+(p.title||'')}).catch(()=>{})}).catch(()=>{})}}
  else if(e.target.id==='restore'){const p=pitch(ideaId);if(p)db.doc('pitches/'+p.id).update({status:'idea',updated:Date.now()}).catch(()=>{})}
 });
-$('sayform').addEventListener('submit',e=>{e.preventDefault();const v=$('say').value.trim();if(!v||busy)return;
+$('sayform').addEventListener('submit',e=>{e.preventDefault();const v=$('say').value.trim();if((!v&&!(ATT.say||[]).length)||busy)return;
  const m=v.match(/^@(\w+)/);const at=m?(LEADS.find(id=>agent(id).name.toLowerCase()===m[1].toLowerCase())||atWho):atWho;
- $('say').value='';atWho=null;say(v,at)});
-$('markform').addEventListener('submit',e=>{e.preventDefault();const v=$('mark').value.trim();if(!v||busy)return;
+ $('say').value='';atWho=null;say(v,at,false,'say')});
+$('markform').addEventListener('submit',e=>{e.preventDefault();const v=$('mark').value.trim();if((!v&&!(ATT.mark||[]).length)||busy)return;
  const m=v.match(/^@(\w+)/);const at=m?LEADS.find(id=>agent(id).name.toLowerCase()===m[1].toLowerCase())||null:null;
- $('mark').value='';say(v,at);$('wb').scrollIntoView({block:'start',behavior:rm.matches?'auto':'smooth'})});
+ $('mark').value='';say(v,at,false,'mark');$('wb').scrollIntoView({block:'start',behavior:rm.matches?'auto':'smooth'})});
 $('reader').addEventListener('click',e=>{
  if(e.target.id==='reader'||e.target.id==='readx'){reader(null);return}
  const sr=e.target.closest('[data-star]');if(sr&&db&&ideaId){const m=msgs.find(x=>x.id===sr.dataset.star);if(m){const v=!m.star;m.star=v;read(readKey);drawBoard();db.doc(`pitches/${ideaId}/msgs/${m.id}`).update({star:v}).then(()=>db.doc('pitches/'+ideaId).update({hype:hype()})).catch(()=>{})}}});
