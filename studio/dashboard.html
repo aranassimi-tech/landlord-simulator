@@ -78,12 +78,24 @@ button.card:hover,.game:hover{border-color:var(--fire)}
 /* questions */
 .q{border-left:5px solid var(--fire);margin-bottom:12px}
 .q .from{font-size:13px;color:var(--mute);font-weight:600;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.q p{margin:6px 0 12px;font-weight:600;font-size:17px}
+.fq{margin:16px 0 0}
+.fq+.fq{border-top:1px solid var(--line);padding-top:14px}
+.fq .lg{margin-bottom:10px;font-weight:600;font-size:17px;line-height:1.35}
+.hdr{display:table;background:var(--bg);border:1px solid var(--line);border-radius:6px;font-size:12px;font-weight:700;padding:1px 8px;margin-bottom:6px;color:var(--mute)}
+.pickany{font-size:13px;color:var(--mute);margin:-6px 0 8px}
 .opts{display:flex;flex-direction:column;gap:8px}
-.opt{text-align:left;min-height:46px;background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:8px 12px}
+.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;min-height:46px;background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer}
 .opt:hover{border-color:var(--fire)}
-.opt.rec{border-color:var(--work)}
-.opt.rec::after{content:" ★";color:var(--work)}
+.opt:has(input:checked){border-color:var(--fire);background:light-dark(#fff3ea,#2a1c12)}
+.opt>input{width:20px;height:20px;min-height:0;margin:2px 0 0;flex:none;accent-color:var(--fire)}
+.opt span{flex:1}
+.opt b{font-weight:600}
+.opt em{font-style:normal;font-size:12px;font-weight:700;color:#fff;background:#22955f;border-radius:99px;padding:1px 8px;margin-left:6px;white-space:nowrap}
+.opt small{display:block;color:var(--mute);font-size:14px;margin-top:2px;line-height:1.4}
+.otxt{width:100%;margin-top:6px;min-height:42px}
+.qfoot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:16px}
+.qfoot span{font-size:14px;color:var(--mute)}
+.qfoot .btn:disabled{opacity:.45}
 .other{display:flex;gap:8px}
 input,textarea,select{font:16px Inter,sans-serif;border:2px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);color:var(--ink);min-height:46px}
 .other input{flex:1}
@@ -394,17 +406,32 @@ function gameCard(g){
  ${ts.length?`<div class="prog"><i style="width:${dn/ts.length*100}%"></i></div>`:''}
  <div class="meta"><span>${esc(g.version||'')}${ts.length?` · ${dn}/${ts.length} tasks`:''}</span><span style="display:flex;gap:8px;align-items:center">${qn?`<span class="badge">${qn}</span>`:''}${faces(crew)}</span></div>${url?`<a class="play sm" href="${esc(url)}" target="_blank" rel="noopener">Play ›</a>`:''}</div>`;
 }
-function qCard(q,showGame){
- const a=who(q.from);const o=Array.isArray(q.options)?q.options:[];
- return`<div class="card q" data-q="${esc(q.id)}"><div class="from"><span class="av" style="background:${esc(a.col)}"></span><span>${nm(a)}</span>${showGame&&q.game?`<span>· ${esc(gname(q.game))}</span>`:''}<span>· ${esc(ago(q.asked))}</span></div><p>${esc(q.text)}</p><div class="opts">${o.map((x,i)=>`<button class="opt${i===0&&q.recommend!==false?' rec':''}" data-pick="${esc(x)}">${esc(x)}</button>`).join('')}<form class="other"><input aria-label="Other answer" id="o-${esc(q.id)}" placeholder="Other…"><button class="btn">Send</button></form></div></div>`;
+/* question forms: questions sent together (same batch) are answered and submitted together */
+const SEL={};
+const optsOf=q=>{let rec=-1;const o=(Array.isArray(q.options)?q.options:[]).map((x,i)=>{let l=typeof x==='string'?x:String(x?.label??''),d=typeof x==='object'&&x&&x.description?String(x.description):'';if(/\(recommended\)\s*$/i.test(l)){l=l.replace(/\s*\(recommended\)\s*$/i,'');rec=i}return{label:l,description:d}}).filter(x=>x.label);if(rec<0&&!q.multi&&q.recommend!==false&&o.length)rec=0;return o.map((x,i)=>({...x,rec:i===rec}))};
+const batches=list=>{const m=new Map();list.forEach(q=>{const k=String(q.batch||q.id);if(!m.has(k))m.set(k,[]);m.get(k).push(q)});return[...m.entries()].map(([k,qs])=>[k,qs.sort((a,b)=>(a.order??0)-(b.order??0)||(a.asked||0)-(b.asked||0))])};
+const selOf=id=>SEL[id]||(SEL[id]={picks:[],other:''});
+const answerOf=q=>{const s=selOf(q.id);return s.picks.map(p=>p==='__other'?s.other.trim():p).filter(Boolean).join(', ')};
+function formCard([bid,qs],showGame){
+ const a=who(qs[0].from),g=qs[0].game;const done=qs.filter(q=>answerOf(q)).length;
+ return`<form class="card q qf" data-batch="${esc(bid)}"><div class="from"><span class="av" style="background:${esc(a.col)}"></span><span>${nm(a)}</span>${showGame&&g?`<span>· ${esc(gname(g))}</span>`:''}<span>· ${esc(ago(qs[0].asked))}</span></div>
+ ${qs.map(q=>{const s=selOf(q.id),multi=!!q.multi,ty=multi?'checkbox':'radio',nmq='q-'+q.id;
+  return`<div class="fq" role="group" aria-labelledby="lg-${esc(q.id)}" data-q="${esc(q.id)}"><div class="lg" id="lg-${esc(q.id)}">${q.header?`<span class="hdr">${esc(q.header)}</span>`:''}${esc(q.text)}</div>${multi?'<div class="pickany">Pick any</div>':''}<div class="opts">
+  ${optsOf(q).map(o=>`<label class="opt"><input type="${ty}" name="${esc(nmq)}" value="${esc(o.label)}"${s.picks.includes(o.label)?' checked':''}><span><b>${esc(o.label)}</b>${o.rec?'<em>Recommended</em>':''}${o.description?`<small>${esc(o.description)}</small>`:''}</span></label>`).join('')}
+  <label class="opt"><input type="${ty}" name="${esc(nmq)}" value="__other"${s.picks.includes('__other')?' checked':''}><span><b>Other</b><input class="otxt" aria-label="Your own answer" placeholder="Your answer" value="${esc(s.other)}"></span></label>
+  </div></div>`}).join('')}
+ <div class="qfoot"><span>${qs.length>1?`${done} of ${qs.length} answered`:''}</span><button class="btn" type="submit"${done<qs.length?' disabled':''}>Submit</button></div></form>`;
 }
+function syncForm(form){const qs=[...form.querySelectorAll('.fq')];const n=qs.filter(f=>{const q=D.questions.find(x=>x.id===f.dataset.q);return q&&answerOf(q)}).length;form.querySelector('.qfoot .btn').disabled=n<qs.length;const sp=form.querySelector('.qfoot span');if(qs.length>1)sp.textContent=`${n} of ${qs.length} answered`}
+document.addEventListener('change',e=>{const f=e.target.closest('.fq');if(!f||e.target.classList.contains('otxt'))return;const s=selOf(f.dataset.q);s.picks=[...f.querySelectorAll('.opts>.opt>input:checked')].map(i=>i.value);syncForm(f.closest('form'))});
+document.addEventListener('input',e=>{if(!e.target.classList.contains('otxt'))return;const f=e.target.closest('.fq'),s=selOf(f.dataset.q);s.other=e.target.value;const r=e.target.closest('.opt').querySelector('input[value="__other"]');if(e.target.value.trim()&&!r.checked){r.checked=true;s.picks=[...f.querySelectorAll('.opts>.opt>input:checked')].map(i=>i.value)}syncForm(f.closest('form'))});
 const feedHtml=(list,showGame)=>list.length?list.map(l=>{const a=who(l.who);return`<li><span><span class="who" style="color:${esc(a.col)}">${nm(a,true)}</span> ${esc(l.text)}</span><time>${esc(ago(l.t))}</time>${showGame&&l.game?`<span class="gm">${esc(gname(l.game))}</span>`:''}</li>`}).join(''):'<li><span class="none">Nothing yet.</span></li>';
 function boardHtml(ts){
  ts=ts.slice().sort((a,b)=>(b.updated||0)-(a.updated||0));
  return`<div class="board">${COLS.map(([k,l])=>{let list=ts.filter(t=>(t.status==='blocked'?'doing':COLS.some(c=>c[0]===t.status)?t.status:'todo')===k);const n=list.length;if(k==='done')list=list.slice(0,10);
   return`<div class="col"><h4>${l}<span>${n}</span></h4>${list.map(t=>{const a=agent(t.owner);return`<button class="task${t.status==='blocked'?' blk':''}" data-a="${esc(t.owner)}"><b>${esc(t.title)}</b><small><span class="av" style="background:${esc(a.col)}"></span><span>${nm(a,true)}${t.status==='blocked'?' · needs you':''}</span></small></button>`}).join('')||'<p class="none">—</p>'}</div>`}).join('')}</div>`;
 }
-const keepFocus=el=>document.activeElement&&el.contains(document.activeElement)&&document.activeElement.tagName==='INPUT';
+const keepFocus=el=>document.activeElement&&el.contains(document.activeElement)&&document.activeElement.tagName==='INPUT'&&document.activeElement.type!=='radio'&&document.activeElement.type!=='checkbox';
 
 /* ---------- views ---------- */
 const sortGames=gs=>gs.slice().sort((a,b)=>GORDER.indexOf(gst(a))-GORDER.indexOf(gst(b))||(b.updated||0)-(a.updated||0));
@@ -412,7 +439,7 @@ function home(){
  const w=ROSTER.filter(r=>agent(r.id).status==='working').length,oq=openQ();
  const t=Math.max(D.state.updated||0,...D.log.map(l=>l.t||0));
  $('pulse').innerHTML=`<span><span class="dot s-working"></span>${w} working</span><span>${D.games.length} ${D.games.length===1?'game':'games'}</span>${t?`<span>Updated ${esc(ago(t))}</span>`:''}`;
- if(!keepFocus($('homeq')))$('homeq').innerHTML=oq.length?`<div class="hd"><h2>Needs you</h2>${oq.length>1?`<button class="link" data-go="inbox">All ${oq.length}</button>`:''}</div>${qCard(oq[0],true)}`:'';
+ if(!keepFocus($('homeq')))$('homeq').innerHTML=oq.length?`<div class="hd"><h2>Needs you</h2>${batches(oq).length>1?`<button class="link" data-go="inbox">All ${batches(oq).length}</button>`:''}</div>${formCard(batches(oq)[0],true)}`:'';
  const gs=sortGames(D.games);
  $('homegames').innerHTML=gs.length?gs.slice(0,4).map(gameCard).join(''):'<p class="none">No games yet.</p>';
  $('homefeed').innerHTML=feedHtml(D.log.slice(0,6),true);
@@ -436,7 +463,7 @@ function gamePage(){
  <div>${esc(g.goal||'')}</div><div class="none">${esc([g.version,g.phase].filter(Boolean).join(' · '))}</div>
  <div class="stats"><div><b>${ts.filter(t=>t.status!=='done').length}</b><span>open tasks</span></div><div><b>${oq.length}</b><span>questions</span></div><div><b>${fmt(tok)}</b><span>tokens, 7 days</span></div></div>
  ${url?`<a class="play" href="${esc(url)}" target="_blank" rel="noopener">Play ›</a>`:''}</div>
- ${oq.length?`<div class="sec"><h2>Needs you</h2>${oq.map(q=>qCard(q,false)).join('')}</div>`:''}
+ ${oq.length?`<div class="sec"><h2>Needs you</h2>${batches(oq).map(b=>formCard(b,false)).join('')}</div>`:''}
  ${crew.length?`<div class="sec"><h3 style="margin-bottom:8px">On it now</h3>${crew.map(memberRow).join('')}</div>`:''}
  <div class="sec"><h2>Board</h2>${boardHtml(ts)}</div>
  <div class="sec"><h2>Activity</h2><ul class="feed">${feedHtml(D.log.filter(l=>l.game===g.id).slice(0,20),false)}</ul></div>`;
@@ -444,7 +471,7 @@ function gamePage(){
 }
 function inbox(){
  const oq=openQ(),done=D.questions.filter(q=>q.status==='answered').sort((a,b)=>(b.answeredAt||0)-(a.answeredAt||0)).slice(0,15);
- if(!keepFocus($('qall')))$('qall').innerHTML=oq.length?oq.map(q=>qCard(q,true)).join(''):'<p class="none">Nothing waiting on you.</p>';
+ if(!keepFocus($('qall')))$('qall').innerHTML=oq.length?batches(oq).map(b=>formCard(b,true)).join(''):'<p class="none">Nothing waiting on you.</p>';
  $('qold').hidden=!done.length;$('qdone').innerHTML=done.map(q=>`<div class="ans">${esc(q.text)}<br><span>${esc(q.answer)}</span> <small>${esc(gname(q.game))}</small></div>`).join('');
  const sel=$('notegame'),cur=sel.value;sel.innerHTML='<option value="">Studio</option>'+D.games.map(g=>`<option value="${esc(g.id)}">${esc(g.title||g.id)}</option>`).join('');sel.value=[...sel.options].some(o=>o.value===cur)?cur:'';
  $('notes').innerHTML=D.notes.slice(0,8).map(n=>`<li><span>${esc(n.text)}<span style="display:block;color:var(--mute);font-size:13px">${esc(n.game?gname(n.game):'Studio')} · ${({seen:'Seen',doing:'On it',done:'Done'})[n.status]||(n.woke?'Sent to Penny':'Waits for next session')}</span>${n.reply?`<span class="reply">Penny (Producer): ${esc(n.reply)}</span>`:''}</span><time>${esc(ago(n.t))}</time></li>`).join('');
@@ -499,7 +526,6 @@ const close=()=>{openA=null;$('sheet').classList.remove('on')};
 $('sheet').addEventListener('click',e=>{if(e.target.id==='sheet'||e.target.id==='x')close()});
 addEventListener('keydown',e=>{if(e.key==='Escape')close();const g=e.target.closest&&e.target.closest('.game[data-game]');if(g&&e.target===g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();location.hash='game-'+g.dataset.game}});
 document.addEventListener('click',e=>{
- const pk=e.target.closest('[data-pick]');if(pk){answer(pk.closest('.q').dataset.q,pk.dataset.pick);return}
  const g=e.target.closest('[data-go]');if(g){go(g.dataset.go);return}
  if(e.target.closest('a'))return;
  const id0=e.target.closest('[data-idea]');if(id0){location.hash='idea-'+id0.dataset.idea;return}
@@ -511,13 +537,18 @@ $('need').addEventListener('click',()=>go('inbox'));
 
 /* ---------- writes ---------- */
 const msg=t=>{$('offline').style.display=t?'block':'none';$('offline').textContent=t||''};
-async function answer(id,txt){
- if(!db||!txt)return;const els=()=>document.querySelectorAll(`.q[data-q="${CSS.escape(id)}"]`);els().forEach(el=>el.style.opacity=.5);
- const q=D.questions.find(x=>x.id===id),wk=wake(`Answer to question ${id}${q?` ("${q.text}")`:''}: ${txt}`,document.querySelector(`.q[data-q="${CSS.escape(id)}"]`));
- try{document.activeElement?.blur?.();await db.doc('questions/'+id).update({answer:txt,status:'answered',answeredAt:Date.now()});if(await wk)db.doc('questions/'+id).update({woke:true}).catch(()=>{})}
- catch(e){els().forEach(el=>el.style.opacity=1);msg('Could not save your answer. Try again in a moment.')}
+async function submitForm(form){
+ const bid=form.dataset.batch,qs=batches(openQ()).find(b=>b[0]===bid)?.[1];if(!qs||!db)return;
+ const ans=qs.map(q=>[q,answerOf(q)]);if(ans.some(x=>!x[1]))return;
+ form.style.opacity=.5;form.querySelector('.qfoot .btn').disabled=true;
+ const wk=wake((qs.length>1?`Answers to form ${bid}:\n`:'Answer:\n')+ans.map(([q,a])=>`- question ${q.id} (${q.header||q.text}): ${a}`).join('\n'),form);
+ try{document.activeElement?.blur?.();const t=Date.now();for(const [q,a] of ans)await db.doc('questions/'+q.id).update({answer:a,status:'answered',answeredAt:t});
+  ans.forEach(([q])=>delete SEL[q.id]);
+  if(await wk)for(const [q] of ans)db.doc('questions/'+q.id).update({woke:true}).catch(()=>{});
+ }catch(e){form.style.opacity=1;form.querySelector('.qfoot .btn').disabled=false;msg('Could not save your answers. Try again in a moment.')}
 }
-document.addEventListener('submit',e=>{const q=e.target.closest('.q');if(!q)return;e.preventDefault();const v=e.target.querySelector('input').value.trim();if(v)answer(q.dataset.q,v)});
+document.addEventListener('submit',e=>{const f=e.target.closest('.qf');if(!f)return;e.preventDefault();submitForm(f)});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList&&e.target.classList.contains('otxt'))e.preventDefault()});
 /* orders: saved for Penny, and sent to the open session when there is one */
 let thread=null,CM;
 const cmts=()=>CM||(CM=(window.claude?.use?.('comments')||Promise.resolve(null)).catch(()=>null));
