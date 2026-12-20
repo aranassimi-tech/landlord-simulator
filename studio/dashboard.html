@@ -67,7 +67,7 @@ button.card:hover,.game:hover{border-color:var(--fire)}
 .game .goal{margin:6px 0 10px;font-size:15px}
 .game .meta{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:var(--mute)}
 .pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px;font-size:13px;font-weight:700;white-space:nowrap;color:#fff}
-.g-concept{background:#7b8a83}.g-developing{background:#3e8ed0}.g-testing{background:#8b5cf6}.g-beta{background:#c98a00}.g-launched{background:#22955f}.g-paused{background:#5f6d66}
+.g-preprod{background:#0e9aa7}.g-developing{background:#3e8ed0}.g-testing{background:#8b5cf6}.g-beta{background:#c98a00}.g-launched{background:#22955f}.g-paused{background:#5f6d66}
 .prog{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin:8px 0}
 .prog i{display:block;height:100%;background:var(--work);border-radius:99px}
 .faces{display:flex}
@@ -187,9 +187,17 @@ details summary{cursor:pointer;color:var(--mute);font-weight:600;min-height:40px
 .online{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:6px;margin-top:8px}
 .reply{display:block;margin-top:6px;padding:6px 10px;background:var(--bg);border-radius:8px;font-size:14px}
 /* room */
+.seg{display:flex;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px;margin:14px 0;position:sticky;top:6px;z-index:3;box-shadow:0 4px 14px rgba(0,0,0,.08)}
+.seg button{flex:1;border:0;background:none;border-radius:9px;min-height:42px;font-weight:700;font-size:14px;color:var(--mute);display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:0 4px}
+.seg button[aria-pressed=true]{background:var(--brand);color:#fff}
+.seg .badge{font-size:11px;padding:0 6px}
+.stage{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.stage button{border:2px solid var(--line);background:var(--card);border-radius:999px;padding:4px 12px;min-height:38px;font-size:13px;font-weight:700;color:var(--mute)}
+.stage button[aria-pressed=true]{color:#fff;border-color:transparent}
+.from-room{display:inline-flex;margin-top:10px}
 .newidea{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:56px;border:2px dashed var(--fire);background:none;border-radius:14px;font-weight:700;color:var(--fireInk);font-size:17px;margin-bottom:14px}
 .idea .last{color:var(--mute);font-size:14px;margin-top:6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.p-brainstorm{background:#3e8ed0}.p-pitched{background:#c98a00}.p-greenlit{background:#22955f}.p-shelved{background:#7b8a83}
+.p-idea{background:#3e8ed0}.p-greenlit{background:#22955f}.p-scrapped{background:#7b8a83}
 .ihead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 .ihead h2{font-size:26px;margin:4px 0 0}
 .acts{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
@@ -261,6 +269,7 @@ details summary{cursor:pointer;color:var(--mute);font-weight:600;min-height:40px
  <section class="v" id="v-room"><div class="wrap">
   <h2>Creative Room</h2>
   <button class="newidea" id="newidea">+ New idea</button>
+  <div class="chips" id="rfilter"></div>
   <div class="grid" id="ideas"></div>
  </div></section>
 
@@ -308,8 +317,9 @@ const ROSTER=[
  {id:'animator',role:'Animator',short:'Animator',name:'Kai',hair:'#5a3e8a',shirt:'#e07b39',skin:'#8d5524',prop:'flip'}
 ];
 const ST={idle:'Idle',working:'Working',blocked:'Needs you',review:'In review',done:'Done'};
-const GS={concept:'Concept',developing:'Developing',testing:'Testing',beta:'Beta',launched:'Launched',paused:'Paused'};
-const GORDER=['developing','testing','beta','launched','concept','paused'];
+const GS={preprod:'Pre-production',developing:'Developing',testing:'Testing',beta:'Beta',launched:'Launched',paused:'Paused'};
+const STC={preprod:'#0e9aa7',developing:'#3e8ed0',testing:'#8b5cf6',beta:'#c98a00',launched:'#22955f',paused:'#5f6d66'};
+const GORDER=['preprod','developing','testing','beta','launched','paused'];
 const GCOL=['#22955f','#3e8ed0','#8b5cf6','#c98a00','#d9534f','#0e9aa7'];
 const COLS=[['todo','To do'],['doing','Doing'],['review','Review'],['done','Done']];
 const D={state:{},agents:{},games:[],tasks:[],questions:[],log:[],notes:[],runs:[],pitches:[]};
@@ -329,7 +339,7 @@ const game=id=>D.games.find(g=>g.id===id);
 const gname=id=>{const g=game(id);return g?g.title||g.id:''};
 const gcol=id=>{const i=Math.max(0,D.games.findIndex(g=>g.id===id));const g=game(id);return(g&&/^#[0-9a-f]{3,8}$/i.test(g.color||''))?g.color:GCOL[i%GCOL.length]};
 const gurl=g=>typeof g.url==='string'&&/^https:\/\//.test(g.url)?g.url:'';
-const gst=g=>GS[g.status]?g.status:'developing';
+const gst=g=>{const x=g.status==='concept'?'preprod':g.status;return GS[x]?x:'developing'};
 const openQ=()=>D.questions.filter(q=>q.status!=='answered').sort((a,b)=>(a.asked||0)-(b.asked||0));
 
 /* ---------- pixel art ---------- */
@@ -431,7 +441,7 @@ function boardHtml(ts){
  return`<div class="board">${COLS.map(([k,l])=>{let list=ts.filter(t=>(t.status==='blocked'?'doing':COLS.some(c=>c[0]===t.status)?t.status:'todo')===k);const n=list.length;if(k==='done')list=list.slice(0,10);
   return`<div class="col"><h4>${l}<span>${n}</span></h4>${list.map(t=>{const a=agent(t.owner);return`<button class="task${t.status==='blocked'?' blk':''}" data-a="${esc(t.owner)}"><b>${esc(t.title)}</b><small><span class="av" style="background:${esc(a.col)}"></span><span>${nm(a,true)}${t.status==='blocked'?' · needs you':''}</span></small></button>`}).join('')||'<p class="none">—</p>'}</div>`}).join('')}</div>`;
 }
-const keepFocus=el=>document.activeElement&&el.contains(document.activeElement)&&document.activeElement.tagName==='INPUT'&&document.activeElement.type!=='radio'&&document.activeElement.type!=='checkbox';
+const keepFocus=el=>document.activeElement&&el.contains(document.activeElement)&&/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)&&document.activeElement.type!=='radio'&&document.activeElement.type!=='checkbox';
 
 /* ---------- views ---------- */
 const sortGames=gs=>gs.slice().sort((a,b)=>GORDER.indexOf(gst(a))-GORDER.indexOf(gst(b))||(b.updated||0)-(a.updated||0));
@@ -450,31 +460,53 @@ function games(){
  const gs=sortGames(D.games).filter(g=>gfilter==='all'||gst(g)===gfilter);
  $('games').innerHTML=gs.length?gs.map(gameCard).join(''):'<p class="none">No games yet.</p>';
 }
+let gsub='overview',gsubFor=null;const gdraft={};
+const GSUB=[['overview','Overview'],['build','Build'],['questions','Questions'],['activity','Activity']];
 function gamePage(){
  const g=game(gameId),el=$('game');
  if(!g){el.innerHTML=`<button class="back" data-go="games">‹ Games</button><p class="none">${D.games.length?'This game is not on the list.':'Loading…'}</p>`;return}
  if(keepFocus(el))return;
+ if(gsubFor!==g.id){gsubFor=g.id;gsub='overview'}
  const ts=D.tasks.filter(t=>t.game===g.id),oq=openQ().filter(q=>q.game===g.id),w0=day0(Date.now())-6*864e5;
- const tok=D.runs.filter(r=>r.game===g.id&&(r.t||0)>=w0).reduce((s,r)=>s+(+r.tokens||0),0);
+ const R=D.runs.filter(r=>r.game===g.id&&(r.t||0)>=w0&&r.kind!=='room'),tok=R.reduce((s,r)=>s+(+r.tokens||0),0);
  const crew=ROSTER.filter(r=>agent(r.id).game===g.id&&!['idle','done'].includes(agent(r.id).status)).map(r=>r.id);
- const url=gurl(g);
- el.innerHTML=`<button class="back" data-go="games">‹ Games</button>
- <div class="ghead"><span class="pill g-${gst(g)}">${GS[gst(g)]}</span><h2>${esc(g.title||g.id)}</h2>
+ const url=gurl(g),st=gst(g),pz=g.pitch&&pitch(g.pitch);
+ const head=`<button class="back" data-go="games">‹ Games</button>
+ <div class="ghead"><span class="pill g-${st}">${GS[st]}</span><h2>${esc(g.title||g.id)}</h2>
  <div>${esc(g.goal||'')}</div><div class="none">${esc([g.version,g.phase].filter(Boolean).join(' · '))}</div>
- <div class="stats"><div><b>${ts.filter(t=>t.status!=='done').length}</b><span>open tasks</span></div><div><b>${oq.length}</b><span>questions</span></div><div><b>${fmt(tok)}</b><span>tokens, 7 days</span></div></div>
  ${url?`<a class="play" href="${esc(url)}" target="_blank" rel="noopener">Play ›</a>`:''}</div>
- ${oq.length?`<div class="sec"><h2>Needs you</h2>${batches(oq).map(b=>formCard(b,false)).join('')}</div>`:''}
- ${crew.length?`<div class="sec"><h3 style="margin-bottom:8px">On it now</h3>${crew.map(memberRow).join('')}</div>`:''}
- <div class="sec"><h2>Board</h2>${boardHtml(ts)}</div>
- <div class="sec"><h2>Activity</h2><ul class="feed">${feedHtml(D.log.filter(l=>l.game===g.id).slice(0,20),false)}</ul></div>`;
- drawFaces(el);
+ <div class="seg" role="tablist">${GSUB.map(([k,l])=>`<button type="button" data-gsub="${k}" aria-pressed="${k===gsub}">${l}${k==='questions'&&oq.length?`<span class="badge">${oq.length}</span>`:''}</button>`).join('')}</div>`;
+ let body='';
+ if(gsub==='overview'){
+  const row=(k,v)=>v?`<dt>${k}</dt><dd>${esc(v)}</dd>`:'',pc=pz&&pz.pitch;
+  body=`<div class="stats"><div><b>${ts.filter(t=>t.status!=='done').length}</b><span>open tasks</span></div><div><b>${oq.length}</b><span>questions</span></div><div><b>${fmt(tok)}</b><span>tokens, 7 days</span></div></div>
+  <div class="sec"><h3>Stage</h3><div class="stage">${GORDER.map(k=>`<button type="button" data-stage="${k}" aria-pressed="${k===st}"${k===st?` style="background:${STC[k]}"`:''}>${GS[k]}</button>`).join('')}</div></div>
+  ${crew.length?`<div class="sec"><h3 style="margin-bottom:8px">On it now</h3>${crew.map(memberRow).join('')}</div>`:''}
+  ${pc?`<div class="sec"><div class="card pitch"><h3>${esc(pc.name||g.title)}</h3><div class="hook">${esc(pc.hook)}</div><dl>${row('Genre',pc.genre)}${row('Core loop',pc.loop)}${row('Look',pc.look)}${row('Tone',pc.tone)}${row('First version',pc.scope)}${row('Risks',pc.risks)}</dl><button class="link from-room" data-idea="${esc(pz.id)}">From the Creative Room ›</button></div></div>`:''}`;
+ }else if(gsub==='build'){
+  const ords=D.notes.filter(n=>n.game===g.id).slice(0,12);
+  body=`<form class="order card" id="gorderform"><textarea id="gorder" aria-label="Order for this game" placeholder="What should the team build next?">${esc(gdraft[g.id]||'')}</textarea><button class="btn">Send</button></form>
+  <div class="online" id="online3"></div>
+  ${ords.length?`<ul class="feed" style="margin-top:8px">${ords.map(noteRow).join('')}</ul>`:''}
+  <div class="sec"><h2>Board</h2>${boardHtml(ts)}</div>`;
+ }else if(gsub==='questions'){
+  const done=D.questions.filter(q=>q.game===g.id&&q.status==='answered').sort((a,b)=>(b.answeredAt||0)-(a.answeredAt||0)).slice(0,15);
+  body=(oq.length?batches(oq).map(b=>formCard(b,false)).join(''):'<p class="none">Nothing waiting on you.</p>')+(done.length?`<details style="margin-top:10px"><summary>Answered</summary>${done.map(q=>`<div class="ans">${esc(q.text)}<br><span>${esc(q.answer)}</span></div>`).join('')}</details>`:'');
+ }else{
+  const by=ROSTER.map(r=>{const a=agent(r.id);return{h:nm(a,true),c:a.col,n:R.filter(x=>x.agent===r.id).reduce((s,x)=>s+(+x.tokens||0),0)}}).filter(b=>b.n),mx=Math.max(1,...by.map(b=>b.n));
+  body=`<ul class="feed">${feedHtml(D.log.filter(l=>l.game===g.id).slice(0,30),false)}</ul>
+  ${by.length?`<div class="sec"><h3 style="margin-bottom:12px">Tokens this week</h3>${by.map(b=>`<div class="bar"><span>${b.h}</span><i style="width:${b.n/mx*100}%;background:${esc(b.c)}"></i><em>${fmt(b.n)}</em></div>`).join('')}</div>`:''}`;
+ }
+ el.innerHTML=head+body;drawFaces(el);if(gsub==='build')checkPenny();
 }
+const noteRow=n=>`<li><span>${esc(n.text)}<span style="display:block;color:var(--mute);font-size:13px">${esc(n.game?gname(n.game):'Studio')} · ${({seen:'Seen',doing:'On it',done:'Done'})[n.status]||(n.woke?'Sent to Penny':'Waits for next session')}</span>${n.reply?`<span class="reply">Penny (Producer): ${esc(n.reply)}</span>`:''}</span><time>${esc(ago(n.t))}</time></li>`;
+
 function inbox(){
  const oq=openQ(),done=D.questions.filter(q=>q.status==='answered').sort((a,b)=>(b.answeredAt||0)-(a.answeredAt||0)).slice(0,15);
  if(!keepFocus($('qall')))$('qall').innerHTML=oq.length?batches(oq).map(b=>formCard(b,true)).join(''):'<p class="none">Nothing waiting on you.</p>';
  $('qold').hidden=!done.length;$('qdone').innerHTML=done.map(q=>`<div class="ans">${esc(q.text)}<br><span>${esc(q.answer)}</span> <small>${esc(gname(q.game))}</small></div>`).join('');
  const sel=$('notegame'),cur=sel.value;sel.innerHTML='<option value="">Studio</option>'+D.games.map(g=>`<option value="${esc(g.id)}">${esc(g.title||g.id)}</option>`).join('');sel.value=[...sel.options].some(o=>o.value===cur)?cur:'';
- $('notes').innerHTML=D.notes.slice(0,8).map(n=>`<li><span>${esc(n.text)}<span style="display:block;color:var(--mute);font-size:13px">${esc(n.game?gname(n.game):'Studio')} · ${({seen:'Seen',doing:'On it',done:'Done'})[n.status]||(n.woke?'Sent to Penny':'Waits for next session')}</span>${n.reply?`<span class="reply">Penny (Producer): ${esc(n.reply)}</span>`:''}</span><time>${esc(ago(n.t))}</time></li>`).join('');
+ $('notes').innerHTML=D.notes.slice(0,8).map(noteRow).join('');
 }
 function memberRow(id){const a=agent(id);return`<button class="card member" data-a="${esc(id)}"><canvas width="22" height="22" data-face="${esc(id)}"></canvas><span><b>${nm(a)}</b><small>${esc(a.task||'No task')}${a.game?' · '+esc(gname(a.game)):''}</small></span><span class="st"><span class="dot s-${a.status}"></span>${ST[a.status]}</span></button>`}
 const drawFaces=root=>root.querySelectorAll('[data-face]').forEach(c=>face(c,agent(c.dataset.face)));
@@ -528,6 +560,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape')close();const g=e.target.clos
 document.addEventListener('click',e=>{
  const g=e.target.closest('[data-go]');if(g){go(g.dataset.go);return}
  if(e.target.closest('a'))return;
+ const rf=e.target.closest('[data-rf]');if(rf){rfilter=rf.dataset.rf;roomList();return}
  const id0=e.target.closest('[data-idea]');if(id0){location.hash='idea-'+id0.dataset.idea;return}
  const gm=e.target.closest('[data-game]');if(gm){location.hash='game-'+gm.dataset.game;return}
  const f=e.target.closest('[data-f]');if(f){gfilter=f.dataset.f;games();return}
@@ -555,7 +588,7 @@ const cmts=()=>CM||(CM=(window.claude?.use?.('comments')||Promise.resolve(null))
 async function checkPenny(){
  let st='';try{const c=await cmts();st=c?await c.canSendToClaude():''}catch(e){}
  penny=st;const t=st==='available'?'Penny is online and starts right away':'Penny picks it up when the next session starts';
- ['online1','online2'].forEach(i=>{$(i).innerHTML=`<span class="dot ${st==='available'?'s-working':''}"></span>${t}`});
+ ['online1','online2','online3'].forEach(i=>{if($(i))$(i).innerHTML=`<span class="dot ${st==='available'?'s-working':''}"></span>${t}`});
 }
 async function wake(text,el){
  const c=await cmts();if(!c)return false;
@@ -574,18 +607,26 @@ async function order(text,game,el,extra){
  if(await wk)ref.update({woke:true}).catch(()=>{});
  return true;
 }
+document.addEventListener('click',e=>{
+ const sb=e.target.closest('[data-gsub]');if(sb){gsub=sb.dataset.gsub;gamePage();return}
+ const sg=e.target.closest('[data-stage]');if(sg&&db&&gameId){const g=game(gameId),k=sg.dataset.stage;if(g&&gst(g)!==k){db.doc('games/'+g.id).update({status:k,updated:Date.now()}).catch(()=>msg('Could not change the stage.'));db.collection('log').add({t:Date.now(),who:'director',game:g.id,text:'Moved the game to '+GS[k]}).catch(()=>{})}}
+});
+document.addEventListener('input',e=>{if(e.target.id==='gorder'&&gameId)gdraft[gameId]=e.target.value});
+document.addEventListener('submit',async e=>{if(e.target.id!=='gorderform')return;e.preventDefault();const g=gameId,v=$('gorder').value.trim();if(!v)return;if(await order(v,g,e.target)){gdraft[g]='';$('gorder').value='';document.activeElement?.blur?.();gamePage()}});
 $('noteform').addEventListener('submit',async e=>{e.preventDefault();const v=$('idea').value.trim();if(!v)return;if(await order(v,$('notegame').value,$('noteform')))$('idea').value=''});
 $('homeorder').addEventListener('submit',async e=>{e.preventDefault();const v=$('hometext').value.trim();if(!v)return;if(await order(v,null,$('homeorder'))){$('hometext').value='';go('inbox')}});
 
 /* ---------- creative room ---------- */
 const LEADS=['producer','game-designer','pixel-artist','writer'];
-const PS={brainstorm:'Brainstorm',pitched:'Pitched',greenlit:'Greenlit',shelved:'Shelved'};
-const pst=p=>PS[p.status]?p.status:'brainstorm';
+const PS={idea:'Idea',greenlit:'Greenlit',scrapped:'Scrapped'};let rfilter='idea';
+const pst=p=>p.status==='greenlit'?'greenlit':p.status==='scrapped'||p.status==='shelved'?'scrapped':'idea';
 const pitch=id=>D.pitches.find(p=>p.id===id);
 const SMP=()=>window.claude?.use?.('sample')||Promise.resolve(null);
 function roomList(){
- const ps=D.pitches.slice().sort((a,b)=>(pst(a)==='shelved')-(pst(b)==='shelved')||(b.updated||0)-(a.updated||0));
- $('ideas').innerHTML=ps.length?ps.map(p=>`<div class="card game idea" data-idea="${esc(p.id)}" role="link" tabindex="0"><div class="row"><h3>${esc(p.title||'New idea')}</h3><span class="pill p-${pst(p)}">${PS[pst(p)]}</span></div><div class="last">${esc(p.last||'')}</div><div class="meta" style="margin-top:8px"><span>${esc(ago(p.updated))}</span>${faces(LEADS)}</div></div>`).join(''):'<p class="none">No ideas yet.</p>';
+ const cnt=k=>D.pitches.filter(p=>pst(p)===k).length;
+ $('rfilter').innerHTML=['idea','greenlit','scrapped'].map(k=>`<button class="chip" data-rf="${k}" aria-pressed="${k===rfilter}">${k==='idea'?'Ideas':PS[k]} ${cnt(k)}</button>`).join('');
+ const ps=D.pitches.filter(p=>pst(p)===rfilter).sort((a,b)=>(b.updated||0)-(a.updated||0));
+ $('ideas').innerHTML=ps.length?ps.map(p=>{const g=p.game&&game(p.game);return`<div class="card game idea" data-idea="${esc(p.id)}" role="link" tabindex="0"><div class="row"><h3>${esc(p.title||'New idea')}</h3><span class="pill p-${pst(p)}">${PS[pst(p)]}</span></div><div class="last">${esc(g?'In production · '+GS[gst(g)]:p.last||'')}</div><div class="meta" style="margin-top:8px"><span>${esc(ago(p.updated))}</span>${faces(LEADS)}</div></div>`}).join(''):`<p class="none">${rfilter==='idea'?'No ideas yet.':rfilter==='greenlit'?'Nothing greenlit yet.':'Nothing scrapped.'}</p>`;
 }
 function openIdea(id){
  if(id===ideaId)return;if(unMsgs){unMsgs();unMsgs=null}ideaId=id;msgs=[];
@@ -597,11 +638,11 @@ function ideaView(){
  if(!p){$('ihead').innerHTML=`<p class="none">${D.pitches.length?'This idea is not here.':'Loading…'}</p>`;$('pitchcard').innerHTML='';return}
  const st=pst(p),pc=p.pitch&&typeof p.pitch==='object'?p.pitch:null,g=p.game&&game(p.game);
  $('ihead').innerHTML=`<div class="ihead"><h2>${esc(p.title||'New idea')}</h2><span class="pill p-${st}">${PS[st]}</span></div>
- <div class="acts">${st==='greenlit'?(g?`<button class="act go" data-game="${esc(g.id)}">Open ${esc(g.title||g.id)} ›</button>`:''):`<button class="act" id="mkpitch" ${busy||msgs.length<2?'disabled':''}>${pc?'Update pitch card':'Write pitch card'}</button>${pc?`<button class="act go" id="green">Greenlight</button>`:''}<button class="act" id="shelve">${st==='shelved'?'Bring back':'Shelve'}</button>`}</div>`;
+ <div class="acts">${st==='greenlit'?(g?`<button class="act go" data-game="${esc(g.id)}">Open ${esc(g.title||g.id)} ›</button>`:''):st==='scrapped'?`<button class="act" id="restore">Restore</button>`:`<button class="act" id="mkpitch" ${busy||msgs.length<2?'disabled':''}>${pc?'Update pitch card':'Pitch card'}</button><button class="act go" id="green" ${busy||msgs.length<2?'disabled':''}>Greenlight</button><button class="act" id="scrap" ${busy?'disabled':''}>Scrap</button>`}</div>`;
  const row=(k,v)=>v?`<dt>${k}</dt><dd>${esc(v)}</dd>`:'';
  $('pitchcard').innerHTML=pc?`<div class="card pitch"><h3>${esc(pc.name||p.title)}</h3><div class="hook">${esc(pc.hook)}</div><dl>${row('Genre',pc.genre)}${row('Core loop',pc.loop)}${row('Look',pc.look)}${row('Tone',pc.tone)}${row('First version',pc.scope)}${row('Risks',pc.risks)}</dl></div>`:'';
  $('atchips').innerHTML=['Everyone',...LEADS].map(id=>`<button type="button" class="chip" data-at="${id}">${id==='Everyone'?'Everyone':'@'+esc(agent(id).name)}</button>`).join('');
- $('say').disabled=st==='greenlit';$('saybtn').disabled=busy||st==='greenlit';
+ const shut=st!=='idea';$('sayform').hidden=shut;$('say').disabled=shut;$('saybtn').disabled=busy||shut;
  drawMsgs();
 }
 function drawMsgs(){
@@ -647,7 +688,7 @@ async function say(text,at){
  busy=false;ideaView();
 }
 async function mkPitch(){
- if(busy||!ideaId)return;const sample=await SMP();if(!sample){msg('The room can only talk inside the Claude app.');return}
+ if(busy||!ideaId)return null;let out=null;const sample=await SMP();if(!sample){msg('The room can only talk inside the Claude app.');return}
  busy=true;ideaView();
  try{
   const v=await sample.json(`${ROOMCTX}
@@ -658,32 +699,35 @@ ${transcript()}
 Write the pitch card the room agrees on, with the Director's choices winning over everyone else's. Short, concrete phrases, no markdown.
 Return JSON only: {"name":"working title","hook":"one sentence that sells it","genre":"...","loop":"the core loop in one or two sentences","look":"art direction","tone":"...","scope":"what the first playable version contains","risks":"the biggest open questions"}`,{cache:false});
   const keys=['name','hook','genre','loop','look','tone','scope','risks'],pc={};keys.forEach(k=>{if(typeof v?.[k]==='string')pc[k]=v[k].slice(0,400)});
-  if(pc.name){await db.doc('pitches/'+ideaId).update({pitch:pc,title:pc.name.slice(0,48),status:'pitched',updated:Date.now()});
+  if(pc.name){out=pc;await db.doc('pitches/'+ideaId).update({pitch:pc,title:pc.name.slice(0,48),updated:Date.now()});
    db.collection('runs').add({t:Date.now(),agent:'room',kind:'room',game:null,task:'Pitch card: '+pc.name,tokens:0,tools:0,ms:0}).catch(()=>{})}
  }catch(e){msg(e&&e.code==='rate_limited'?'The room needs a short break. Try again in a minute.':'Could not write the pitch card. Try again.')}
- busy=false;ideaView();
+ busy=false;ideaView();return out;
 }
 let armed=0;
+function arm(btn,label,txt){if(Date.now()-armed>4000||btn.dataset.armed!=='1'){armed=Date.now();btn.dataset.armed='1';btn.classList.add('arm');btn.textContent=txt;setTimeout(()=>{if(btn.isConnected){btn.classList.remove('arm');btn.textContent=label;btn.dataset.armed=''}},4000);return false}armed=0;btn.dataset.armed='';return true}
 async function greenlight(btn){
- const p=pitch(ideaId);if(!p||!p.pitch||busy)return;
- if(Date.now()-armed>4000){armed=Date.now();btn.classList.add('arm');btn.textContent='Tap again to greenlight';setTimeout(()=>{if(btn.isConnected){btn.classList.remove('arm');btn.textContent='Greenlight'}},4000);return}
- armed=0;busy=true;btn.disabled=true;
- const pc=p.pitch,base=(pc.name||'game').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||'game';
+ let p=pitch(ideaId);if(!p||busy)return;
+ if(!arm(btn,'Greenlight','Tap again to greenlight'))return;
+ let pc=p.pitch&&p.pitch.name?p.pitch:await mkPitch();if(!pc)return;p=pitch(ideaId)||p;
+ busy=true;ideaView();
+ const base=(pc.name||'game').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||'game';
  let gid=base,n=2;while(game(gid))gid=base+'-'+n++;
  try{
-  await db.doc('games/'+gid).set({title:pc.name,status:'concept',version:'',phase:'Pre-production',goal:pc.hook||'',pitch:p.id,updated:Date.now()});
+  await db.doc('games/'+gid).set({title:pc.name,status:'preprod',version:'',phase:'',goal:pc.hook||'',pitch:p.id,updated:Date.now()});
   await db.doc('pitches/'+p.id).update({status:'greenlit',game:gid,updated:Date.now()});
-  await order(`Greenlit "${pc.name}" from the Creative Room (pitch ${p.id}, game ${gid}). Read the pitch card and the room chat, then plan pre-production and brief the team.`,gid,btn,{kind:'greenlight',pitch:p.id});
+  await order(`Greenlit "${pc.name}" from the Creative Room (pitch ${p.id}, game ${gid}). Read the pitch card and the room chat, then plan pre-production and brief the team. The game is now in Pre-production with its own menu on the dashboard.`,gid,btn,{kind:'greenlight',pitch:p.id});
   db.collection('log').add({t:Date.now(),who:'director',game:gid,text:`Greenlit ${pc.name}`}).catch(()=>{});
  }catch(e){msg('Could not greenlight. Try again in a moment.')}
  busy=false;ideaView();
 }
-$('newidea').addEventListener('click',async()=>{if(!db)return;try{const ref=db.collection('pitches').doc();await ref.set({title:'New idea',status:'brainstorm',created:Date.now(),updated:Date.now(),last:''});location.hash='idea-'+ref.id;setTimeout(()=>$('say').focus(),300)}catch(e){msg('Could not start an idea. Try again in a moment.')}});
+$('newidea').addEventListener('click',async()=>{if(!db)return;try{const ref=db.collection('pitches').doc();rfilter='idea';await ref.set({title:'New idea',status:'idea',created:Date.now(),updated:Date.now(),last:''});location.hash='idea-'+ref.id;setTimeout(()=>$('say').focus(),300)}catch(e){msg('Could not start an idea. Try again in a moment.')}});
 let atWho=null;
 $('idea-v').addEventListener('click',e=>{
  const c=e.target.closest('[data-at]');if(c){atWho=c.dataset.at==='Everyone'?null:c.dataset.at;const t=$('say');const nm0=atWho?'@'+agent(atWho).name+' ':'';t.value=nm0+t.value.replace(/^@\S+\s*/,'');t.focus();return}
  if(e.target.id==='mkpitch')mkPitch();else if(e.target.id==='green')greenlight(e.target);
- else if(e.target.id==='shelve'){const p=pitch(ideaId);if(p)db.doc('pitches/'+p.id).update({status:pst(p)==='shelved'?(p.pitch?'pitched':'brainstorm'):'shelved',updated:Date.now()}).catch(()=>{})}
+ else if(e.target.id==='scrap'){if(arm(e.target,'Scrap','Tap again to scrap')){const p=pitch(ideaId);if(p)db.doc('pitches/'+p.id).update({status:'scrapped',updated:Date.now()}).then(()=>{db.collection('log').add({t:Date.now(),who:'director',text:'Scrapped the idea '+(p.title||'')}).catch(()=>{})}).catch(()=>{})}}
+ else if(e.target.id==='restore'){const p=pitch(ideaId);if(p)db.doc('pitches/'+p.id).update({status:'idea',updated:Date.now()}).catch(()=>{})}
 });
 $('sayform').addEventListener('submit',e=>{e.preventDefault();const v=$('say').value.trim();if(!v||busy)return;
  const m=v.match(/^@(\w+)/);const at=m?(LEADS.find(id=>agent(id).name.toLowerCase()===m[1].toLowerCase())||atWho):atWho;
@@ -709,7 +753,7 @@ const rows=s=>s.docs.map(d=>({id:d.id,...d.data()}));
  db.collection('runs').orderBy('t','desc').limit(500).onSnapshot(s=>{ok(s);D.runs=rows(s);render()},fail);
  db.collection('pitches').onSnapshot(s=>{ok(s);D.pitches=rows(s);render()},fail);
  if(ideaId){const k=ideaId;ideaId=null;openIdea(k)}
- db.collection('notes').orderBy('t','desc').limit(20).onSnapshot(s=>{ok(s);D.notes=rows(s);render()},fail);
+ db.collection('notes').orderBy('t','desc').limit(80).onSnapshot(s=>{ok(s);D.notes=rows(s);render()},fail);
 })();
 setInterval(()=>{if(view==='home'||view==='load')render()},60000);
 }
