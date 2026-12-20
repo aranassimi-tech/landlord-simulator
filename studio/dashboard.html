@@ -223,6 +223,7 @@ details summary{cursor:pointer;color:var(--mute);font-weight:600;min-height:40px
 .rf,.rfa{margin:4px 0 12px 40px;width:auto}
 .rfa{border-left:5px solid #22955f}
 .rfa .ans:last-child{border-bottom:0}
+.rfa.skip{border-left-color:#9aa69f;opacity:.75}
 .thinking{color:var(--mute);font-size:14px;margin:8px 0 0 40px}
 .thinking i{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--mute);margin-left:3px;animation:b 1s infinite}
 .thinking i:nth-child(2){animation-delay:.2s}.thinking i:nth-child(3){animation-delay:.4s}
@@ -234,7 +235,13 @@ details summary{cursor:pointer;color:var(--mute);font-weight:600;min-height:40px
 #idea-v .ihead{align-items:center}
 #idea-v .acts{margin:8px 0;flex-wrap:nowrap}
 #idea-v .act{min-height:38px;padding:4px 12px;font-size:13px}
-.wbd{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:86px;grid-auto-flow:row dense;gap:9px}
+.wbd{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.wt.wt-y{grid-column:1/-1;background:none;padding:2px 4px;font:20px/1.25 'Patrick Hand','Comic Sans MS',cursive;color:#1e3a8a}
+.wt.wt-y .clip{white-space:pre-line}
+.wt.wt-y b{font-weight:400;font-size:14px;color:#5f6d66}
+.wt.wt-l{min-height:112px}
+.wt.wide{grid-column:1/-1}
+.wt .sr{color:#e0a000;font-style:normal;margin-left:auto}
 .wt{position:relative;min-width:0;padding:7px 8px;font-size:12.5px;line-height:1.3;overflow:hidden;cursor:pointer;text-align:left;color:#22261f;border:0;font-family:inherit;display:flex;flex-direction:column}
 .wt>*{width:100%;text-align:left}
 .wt .clip{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden;-webkit-line-clamp:4;overflow-wrap:anywhere}
@@ -247,10 +254,10 @@ details summary{cursor:pointer;color:var(--mute);font-weight:600;min-height:40px
 .wt.wt-l .who{display:flex;align-items:center;gap:4px;font-weight:700;font-size:11.5px;margin-bottom:2px}
 .wt.wt-l canvas{width:16px;height:16px;border-radius:4px;image-rendering:pixelated;background:#24604a;flex:none}
 .wt.wt-l b.nt{font-weight:700}
-.wt.wt-l .clip{-webkit-line-clamp:3}
-.wt.wt-p{grid-column:span 2;background:#fff;border:2px solid #1e2a24;border-top:6px solid #c98a00;border-radius:8px}
+.wt.wt-l .clip{-webkit-line-clamp:5}
+.wt.wt-p{grid-column:1/-1;background:#fff;border:2px solid #1e2a24;border-top:6px solid #c98a00;border-radius:8px}
 .wt.wt-p h3{font:700 15px 'Pixelify Sans',sans-serif;margin:0 0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.wt.wt-q{grid-column:span 3;background:#fffbe6;border:2px solid #1e2a24;border-radius:10px;overflow:visible}
+.wt.wt-q{grid-column:1/-1;background:#fffbe6;border:2px solid #1e2a24;border-radius:10px;overflow:visible}
 .wt.wt-q:before{content:"";position:absolute;top:-7px;left:50%;width:13px;height:13px;margin-left:-6px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ff8a8a,#d42b2b)}
 .wt.wt-q b{font-size:13px}.wt.wt-q .clip{-webkit-line-clamp:1}
 .wt.wt-q small{opacity:1;color:#c2501a;font-weight:700;font-size:12.5px}
@@ -730,6 +737,7 @@ function roomQs(m){return(m.form&&Array.isArray(m.form.questions)?m.form.questio
 function roomForm(m){
  const qs=roomQs(m);if(!qs.length)return'';
  if(Array.isArray(m.answers))return`<div class="card rfa">${qs.map((q,i)=>`<div class="ans">${q.header?`<span class="hdr">${esc(q.header)}</span>`:''}${esc(q.text)}<br><span>${esc(m.answers[i]||'')}</span></div>`).join('')}</div>`;
+ if(m!==openForm())return`<div class="card rfa skip">${qs.map(q=>`<div class="ans">${q.header?`<span class="hdr">${esc(q.header)}</span>`:''}${esc(q.text)}<br><small>Skipped</small></div>`).join('')}</div>`;
  const done=qs.filter(q=>answerOf(q)).length;
  return`<form class="card q qf rf" data-rform="${esc(m.id)}">${qs.map(fqHtml).join('')}<div class="qfoot"><span>${qs.length>1?`${done} of ${qs.length} answered`:''}</span><button class="btn" type="submit"${done<qs.length||busy?' disabled':''}>Submit</button></div></form>`;
 }
@@ -738,26 +746,22 @@ const setH=(el,h)=>{if(el._h!==h){el._h=h;el.innerHTML=h}};
 let openSet=new Set(),chatSeen={},chatOpen=false;
 function stickiesOf(){return msgs.filter(m=>(m.who==='director'&&m.text)||(LEADS.includes(m.who)&&m.note))}
 function hype(){const p=pitch(ideaId);const st=stickiesOf(),ans=msgs.filter(m=>Array.isArray(m.answers)).length,stars=msgs.filter(m=>m.star).length;return Math.min(100,st.length*7+ans*12+stars*5+(p&&p.pitch&&p.pitch.name?15:0))}
-function openForm(){for(let i=msgs.length-1;i>=0;i--){const m=msgs[i];if(m.who!=='director'&&roomQs(m).length&&!Array.isArray(m.answers))return m}return null}
+function openForm(){for(let i=msgs.length-1;i>=0;i--){const m=msgs[i];if(m.who==='director')return null;if(roomQs(m).length&&!Array.isArray(m.answers))return m}return null}
+const decisions=()=>msgs.filter(m=>Array.isArray(m.answers)).flatMap(m=>roomQs(m).map((q,i)=>`- ${q.text} -> ${m.answers[i]||''}`));
 const tilt=id=>((Math.abs(hashN(id))%5)-2)*.6;
 const hashN=t=>[...String(t)].reduce((h,c)=>(h*31+c.charCodeAt(0))|0,7);
 const MAXT=14;let readKey=null;
 function drawBoard(){
  if(view!=='idea')return;const p=pitch(ideaId);if(!p)return;const st=pst(p);
  const pc=p.pitch&&p.pitch.name?p.pitch:null;
- const tiles=[];
- msgs.forEach(m=>{
-  const star=m.star?'<i>★</i>':'';
-  if(m.who==='director'){if(m.text)tiles.push(`<button type="button" class="wt wt-s${m.decided?' wt-d':''}" data-read="${esc(m.id)}" style="background:${STICK.director};--r:${tilt(m.id)}deg"><span class="clip">${esc(m.text)}</span><small>You${star}</small></button>`);return}
-  if(!LEADS.includes(m.who)||!(m.text||m.note))return;const a=agent(m.who);
-  tiles.push(`<button type="button" class="wt wt-l" data-read="${esc(m.id)}" style="background:${STICK[m.who]}"><span class="who"><canvas width="22" height="22" data-face="${esc(m.who)}"></canvas>${esc(a.name)}</span><span class="clip">${m.note?`<b class="nt">${esc(m.note)}</b> `:''}${esc(m.text||'')}</span>${star?`<small><span></span>${star}</small>`:''}</button>`);
- });
- if(busy&&msgs.length&&msgs[msgs.length-1].who==='director')tiles.push(`<div class="wt wt-k" aria-label="Thinking"><span><i></i><i></i><i></i></span></div>`);
- const fm=st==='idea'?openForm():null;
- let out=[];
+ const fm=st==='idea'?openForm():null,out=[];
+ let li=msgs.length-1;while(li>=0&&msgs[li].who!=='director')li--;
+ const me=li>=0?msgs[li]:null,round=msgs.slice(li+1).filter(m=>LEADS.includes(m.who)&&(m.text||m.note));
  if(pc)out.push(`<button type="button" class="wt wt-p" data-read="pitch"><h3>${esc(pc.name)}</h3><span class="clip">${esc(pc.hook||'')}</span></button>`);
- const room=MAXT-(pc?2:0)-(fm?3:0);
- if(tiles.length>room){out.push(`<button type="button" class="wt wt-m" data-chat>+${tiles.length-room+1} in chat</button>`);out.push(...tiles.slice(-(room-1)))}else out.push(...tiles);
+ if(me)out.push(`<button type="button" class="wt wt-y" data-read="${esc(me.id)}"><b>You</b><span class="clip">${esc(me.text)}</span></button>`);
+ if(busy&&me&&!round.length)out.push(`<div class="wt wt-k" aria-label="Thinking"><span><i></i><i></i><i></i></span></div>`);
+ round.forEach((m,k)=>{const a=agent(m.who);out.push(`<button type="button" class="wt wt-l${round.length%2&&k===round.length-1?' wide':''}" data-read="${esc(m.id)}" style="background:${STICK[m.who]}"><span class="who"><canvas width="22" height="22" data-face="${esc(m.who)}"></canvas>${esc(a.name)}${m.star?'<i class="sr">★</i>':''}</span><span class="clip">${m.note?`<b class="nt">${esc(m.note)}</b> `:''}${esc(m.text||'')}</span></button>`)});
+ if(!msgs.length)out.push(`<div class="wt wt-l" style="background:${STICK.producer}"><span class="who"><canvas width="22" height="22" data-face="producer"></canvas>Penny</span><span class="clip">Fresh board. What's the idea?</span></div>`);
  if(fm){const qs=roomQs(fm);out.push(`<button type="button" class="wt wt-q" data-read="q:${esc(fm.id)}"><b>${esc(agent(fm.who).name)} asks</b><span class="clip">${esc(qs.map(q=>q.text).join(' · '))}</span><small>Answer ›</small></button>`)}
  setH($('board'),out.length?out.join(''):'<p class="wbempty">Nothing on the board yet</p>');drawFaces($('board'));
  const seen=chatSeen[ideaId]||0,unread=chatOpen?0:msgs.filter(m=>(m.t||0)>seen&&m.who!=='director').length;$('chatn').textContent=unread?String(Math.min(unread,99)):'';
@@ -798,7 +802,7 @@ They are a fun, slightly chaotic bunch at a whiteboard, and they are funny but a
 - Mira is dramatic about colours, palettes and tiny hats.
 - Wren loves puns, names and a good twist.
 They build on the Director's ideas, tease each other kindly (never the Director, never mean), disagree politely, and give concrete ideas. Original ideas only: never copy an existing game, character, franchise or brand.`;
-const transcript=()=>msgs.slice(-40).map(m=>`${m.who==='director'?'Creative Director':nmText(agent(m.who))}: ${m.text}${m.note?` [wrote on the board: ${m.note}]`:''}${m.star?' [the Director starred this]':''}${roomQs(m).length?` [asked the Director: ${roomQs(m).map(q=>q.text).join(' / ')}]`:''}`).join('\n');
+const transcript=()=>msgs.slice(-40).map(m=>`${m.who==='director'?'Creative Director':nmText(agent(m.who))}: ${m.text}${m.note?` [wrote on the board: ${m.note}]`:''}${m.star?' [the Director starred this]':''}${roomQs(m).length?` [asked the Director: ${roomQs(m).map((q,i)=>q.text+(Array.isArray(m.answers)?' Answer: '+(m.answers[i]||''):m===openForm()?'':' (skipped)')).join(' / ')}]`:''}`).join('\n');
 async function think(at){
  const sample=await SMP();if(!sample){msg('The room can only talk inside the Claude app.');return null}
  const p=pitch(ideaId);const pc=p&&p.pitch?JSON.stringify(p.pitch):'none yet';
@@ -806,11 +810,14 @@ async function think(at){
 
 Pitch card so far: ${pc}
 
+Decisions the Director already made (final):
+${decisions().join('\n')||'none yet'}
+
 Conversation:
 ${transcript()}
 
 Reply as the room. ${at&&LEADS.includes(at)?`The Director is asking ${nmText(agent(at))}: they answer, and at most one other lead adds a short point if it really helps.`:'Answer with the 1 to 3 leads who have something useful to add, most relevant first.'} Each reply has "say": a speech bubble of at most 30 words, funny but useful, in their own voice, with no markdown; and "note": an idea of at most 8 words they write on the whiteboard as a sticky note, or "" when they add no new idea.
-When the Director has to make a choice, don't list the options in the text: ask with a form instead, from the lead whose question it is. A form has 1 to 3 questions; each has a header of at most 12 characters, a question ending in "?", 2 to 4 options with a short label and a one-line description of what it means, and the recommended option first with its label ending in " (Recommended)". Use "multi": true only when several answers can go together. Leave the form out when nothing needs deciding.
+When the Director has to make a choice, don't list the options in the text: ask with a form instead, from the lead whose question it is. A form has 1 to 3 questions; each has a header of at most 12 characters, a question ending in "?", 2 to 4 options with a short label and a one-line description of what it means, and the recommended option first with its label ending in " (Recommended)". Use "multi": true only when several answers can go together. Leave the form out when nothing needs deciding. Never ask again about anything already decided or skipped, even in other words: build on the decisions instead. Ask at most one form per round, and only when a real choice blocks the next step.
 Return JSON only: {"replies":[{"who":"producer|game-designer|pixel-artist|writer","say":"...","note":"..."}],"form":{"from":"game-designer","questions":[{"header":"Pace","text":"...?","multi":false,"options":[{"label":"... (Recommended)","description":"..."},{"label":"...","description":"..."}]}]}}`;
  try{return await sample.json(prompt,{cache:false})}catch(e){msg(e&&e.code==='rate_limited'?'The room needs a short break. Try again in a minute.':e&&e.code==='not_granted'?'The room can only talk inside the Claude app.':'The room could not answer. Try again.');return null}
 }
@@ -822,11 +829,11 @@ function cleanForm(f){
  return{from:LEADS.includes(f.from)?f.from:'game-designer',questions:qs};
 }
 async function submitRoomForm(form){
- const mid=form.dataset.rform,m=msgs.find(x=>x.id===mid);if(!m||busy||!db)return;
+ const mid=form.dataset.rform,m=msgs.find(x=>x.id===mid);if(busy){toast('The room is still talking. Try again in a moment.');return}if(!m||!db||m!==openForm())return;
  const qs=roomQs(m),ans=qs.map(q=>answerOf(q));if(ans.some(a=>!a))return;
  form.style.opacity=.5;
  try{await db.doc(`pitches/${ideaId}/msgs/${mid}`).update({answers:ans})}catch(e){form.style.opacity=1;msg('Could not save your answers. Try again.');return}
- qs.forEach(q=>delete SEL[q.id]);if(readKey)reader(null);
+ m.answers=ans;qs.forEach(q=>delete SEL[q.id]);if(readKey)reader(null);
  say(qs.map((q,i)=>`${q.header||q.text}: ${ans[i]}`).join('\n'),null,true);
 }
 async function say(text,at,decided){
