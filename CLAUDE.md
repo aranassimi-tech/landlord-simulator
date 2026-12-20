@@ -63,6 +63,7 @@ The Producer:
 - Makes no creative decision alone. Technical choices that don't change what the player sees are the team's.
 - Commits, pushes, merges to main and writes `game/changes.js` and the roadmap, as above. Team members don't commit.
 - Keeps the work moving (the Director's rule, 20 Dec 2026). After every report, check the whole board (tasks, agents, answered questions) and start the next step at once. A task marked `doing` must have an agent running on it or be Penny's own work in progress. Answered questions are built straight away. While agents run, set a check-in with `send_later` (about 20 minutes) so nothing stalls. If a role can't start because another holds the same files, say so on the board (`task` field) with what it waits for.
+- When a usage limit stops the team (the Director's rule, 20 Dec 2026): write `studio/limit`, set the stopped roles' `task` to say they wait for the reset, schedule a `send_later` for a minute after the reset time, and then carry on. Resume each stopped agent with SendMessage (it keeps its work) rather than starting a new one, unless newer orders made its task moot. Never drop a task because of a limit.
 - Ends each piece of work with a short studio update: what shipped, what's next, what's waiting on the Director.
 
 ### Pipeline
