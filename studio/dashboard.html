@@ -220,6 +220,9 @@ details summary{cursor:pointer;color:var(--mute);font-weight:600;min-height:40px
 .m .bub b{display:block;font-size:13px;margin-bottom:2px}
 .m.me{justify-content:flex-end}
 .m.me .bub{background:var(--brand);color:#fff;border:0;border-radius:14px 14px 4px 14px}
+.rf,.rfa{margin:4px 0 12px 40px;width:auto}
+.rfa{border-left:5px solid #22955f}
+.rfa .ans:last-child{border-bottom:0}
 .thinking{color:var(--mute);font-size:14px;margin:8px 0 0 40px}
 .thinking i{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--mute);margin-left:3px;animation:b 1s infinite}
 .thinking i:nth-child(2){animation-delay:.2s}.thinking i:nth-child(3){animation-delay:.4s}
@@ -429,14 +432,15 @@ const answerOf=q=>{const s=selOf(q.id);return s.picks.map(p=>p==='__other'?s.oth
 function formCard([bid,qs],showGame){
  const a=who(qs[0].from),g=qs[0].game;const done=qs.filter(q=>answerOf(q)).length;
  return`<form class="card q qf" data-batch="${esc(bid)}"><div class="from"><span class="av" style="background:${esc(a.col)}"></span><span>${nm(a)}</span>${showGame&&g?`<span>· ${esc(gname(g))}</span>`:''}<span>· ${esc(ago(qs[0].asked))}</span></div>
- ${qs.map(q=>{const s=selOf(q.id),multi=!!q.multi,ty=multi?'checkbox':'radio',nmq='q-'+q.id;
+ ${qs.map(fqHtml).join('')}
+ <div class="qfoot"><span>${qs.length>1?`${done} of ${qs.length} answered`:''}</span><button class="btn" type="submit"${done<qs.length?' disabled':''}>Submit</button></div></form>`;
+}
+function fqHtml(q){const s=selOf(q.id),multi=!!q.multi,ty=multi?'checkbox':'radio',nmq='q-'+q.id;
   return`<div class="fq" role="group" aria-labelledby="lg-${esc(q.id)}" data-q="${esc(q.id)}"><div class="lg" id="lg-${esc(q.id)}">${q.header?`<span class="hdr">${esc(q.header)}</span>`:''}${esc(q.text)}</div>${multi?'<div class="pickany">Pick any</div>':''}<div class="opts">
   ${optsOf(q).map(o=>`<label class="opt"><input type="${ty}" name="${esc(nmq)}" value="${esc(o.label)}"${s.picks.includes(o.label)?' checked':''}><span><b>${esc(o.label)}</b>${o.rec?'<em>Recommended</em>':''}${o.description?`<small>${esc(o.description)}</small>`:''}</span></label>`).join('')}
   <label class="opt"><input type="${ty}" name="${esc(nmq)}" value="__other"${s.picks.includes('__other')?' checked':''}><span><b>Other</b><input class="otxt" aria-label="Your own answer" placeholder="Your answer" value="${esc(s.other)}"></span></label>
-  </div></div>`}).join('')}
- <div class="qfoot"><span>${qs.length>1?`${done} of ${qs.length} answered`:''}</span><button class="btn" type="submit"${done<qs.length?' disabled':''}>Submit</button></div></form>`;
-}
-function syncForm(form){const qs=[...form.querySelectorAll('.fq')];const n=qs.filter(f=>{const q=D.questions.find(x=>x.id===f.dataset.q);return q&&answerOf(q)}).length;form.querySelector('.qfoot .btn').disabled=n<qs.length;const sp=form.querySelector('.qfoot span');if(qs.length>1)sp.textContent=`${n} of ${qs.length} answered`}
+  </div></div>`}
+function syncForm(form){const qs=[...form.querySelectorAll('.fq')];const n=qs.filter(f=>answerOf({id:f.dataset.q})).length;form.querySelector('.qfoot .btn').disabled=n<qs.length;const sp=form.querySelector('.qfoot span');if(qs.length>1)sp.textContent=`${n} of ${qs.length} answered`}
 document.addEventListener('change',e=>{const f=e.target.closest('.fq');if(!f||e.target.classList.contains('otxt'))return;const s=selOf(f.dataset.q);s.picks=[...f.querySelectorAll('.opts>.opt>input:checked')].map(i=>i.value);syncForm(f.closest('form'))});
 document.addEventListener('input',e=>{if(!e.target.classList.contains('otxt'))return;const f=e.target.closest('.fq'),s=selOf(f.dataset.q);s.other=e.target.value;const r=e.target.closest('.opt').querySelector('input[value="__other"]');if(e.target.value.trim()&&!r.checked){r.checked=true;s.picks=[...f.querySelectorAll('.opts>.opt>input:checked')].map(i=>i.value)}syncForm(f.closest('form'))});
 const feedHtml=(list,showGame)=>list.length?list.map(l=>{const a=who(l.who);return`<li><span><span class="who" style="color:${esc(a.col)}">${nm(a,true)}</span> ${esc(l.text)}</span><time>${esc(ago(l.t))}</time>${showGame&&l.game?`<span class="gm">${esc(gname(l.game))}</span>`:''}</li>`}).join(''):'<li><span class="none">Nothing yet.</span></li>';
@@ -584,7 +588,7 @@ async function submitForm(form){
   if(await wk)for(const [q] of ans)db.doc('questions/'+q.id).update({woke:true}).catch(()=>{});
  }catch(e){form.style.opacity=1;form.querySelector('.qfoot .btn').disabled=false;msg('Could not save your answers. Try again in a moment.')}
 }
-document.addEventListener('submit',e=>{const f=e.target.closest('.qf');if(!f)return;e.preventDefault();submitForm(f)});
+document.addEventListener('submit',e=>{const f=e.target.closest('.qf');if(!f)return;e.preventDefault();if(f.dataset.rform)submitRoomForm(f);else submitForm(f)});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList&&e.target.classList.contains('otxt'))e.preventDefault()});
 /* orders: saved for Penny, and sent to the open session when there is one */
 let thread=null,CM;
@@ -655,9 +659,17 @@ function ideaView(){
  const shut=st!=='idea';$('sayform').hidden=shut;$('say').disabled=shut;$('saybtn').disabled=busy||shut;
  drawMsgs();
 }
+function roomQs(m){return(m.form&&Array.isArray(m.form.questions)?m.form.questions:[]).map((q,i)=>({...q,id:m.id+'-'+i}))}
+function roomForm(m){
+ const qs=roomQs(m);if(!qs.length)return'';
+ if(Array.isArray(m.answers))return`<div class="card rfa">${qs.map((q,i)=>`<div class="ans">${q.header?`<span class="hdr">${esc(q.header)}</span>`:''}${esc(q.text)}<br><span>${esc(m.answers[i]||'')}</span></div>`).join('')}</div>`;
+ const done=qs.filter(q=>answerOf(q)).length;
+ return`<form class="card q qf rf" data-rform="${esc(m.id)}">${qs.map(fqHtml).join('')}<div class="qfoot"><span>${qs.length>1?`${done} of ${qs.length} answered`:''}</span><button class="btn" type="submit"${done<qs.length||busy?' disabled':''}>Submit</button></div></form>`;
+}
 function drawMsgs(){
  const el=$('msgs'),atEnd=innerHeight+scrollY>=document.body.scrollHeight-80;
- el.innerHTML=(msgs.length?'':'<p class="none">Penny, Gus, Mira and Wren are listening.</p>')+msgs.map(m=>m.who==='director'?`<div class="m me"><div class="bub">${esc(m.text)}</div></div>`:(()=>{const a=agent(m.who);return`<div class="m"><canvas width="22" height="22" data-face="${esc(m.who)}"></canvas><div class="bub"><b style="color:${esc(a.col)}">${nm(a)}</b>${esc(m.text)}</div></div>`})()).join('')+(busy?'<div class="thinking">The room is thinking<i></i><i></i><i></i></div>':'');
+ const ae=document.activeElement;if(ae&&el.contains(ae)&&ae.classList.contains('otxt'))return;
+ el.innerHTML=(msgs.length?'':'<p class="none">Penny, Gus, Mira and Wren are listening.</p>')+msgs.map(m=>m.who==='director'?`<div class="m me"><div class="bub">${esc(m.text)}</div></div>`:(()=>{const a=agent(m.who);return`<div class="m"><canvas width="22" height="22" data-face="${esc(m.who)}"></canvas><div class="bub"><b style="color:${esc(a.col)}">${nm(a)}</b>${esc(m.text)}</div></div>${roomForm(m)}`})()).join('')+(busy?'<div class="thinking">The room is thinking<i></i><i></i><i></i></div>':'');
  drawFaces(el);if(atEnd||busy)scrollTo(0,document.body.scrollHeight);
 }
 const ROOMCTX=`You are the creative leads of Godzill Crafts, a small indie studio that makes original, mobile-first pixel-art browser games played on phones. Its first game, Landlord Simulator, is live: a cosy, wry sim about running an apartment building, with tenants, events, seasons and businesses.
@@ -667,7 +679,7 @@ In the room, talking with the Creative Director (the studio owner, who has the f
 - Mira (Pixel Artist): look, palette, characters, mood, what reads well on a small phone screen.
 - Wren (Writer): theme, tone, characters, names, story hooks.
 They build on the Director's ideas, ask sharp questions, disagree politely, and give concrete options. Original ideas only: never copy an existing game, character, franchise or brand.`;
-const transcript=()=>msgs.slice(-40).map(m=>`${m.who==='director'?'Creative Director':nmText(agent(m.who))}: ${m.text}`).join('\n');
+const transcript=()=>msgs.slice(-40).map(m=>`${m.who==='director'?'Creative Director':nmText(agent(m.who))}: ${m.text}${roomQs(m).length?` [asked the Director: ${roomQs(m).map(q=>q.text).join(' / ')}]`:''}`).join('\n');
 async function think(at){
  const sample=await SMP();if(!sample){msg('The room can only talk inside the Claude app.');return null}
  const p=pitch(ideaId);const pc=p&&p.pitch?JSON.stringify(p.pitch):'none yet';
@@ -678,9 +690,25 @@ Pitch card so far: ${pc}
 Conversation:
 ${transcript()}
 
-Reply as the room. ${at&&LEADS.includes(at)?`The Director is asking ${nmText(agent(at))}: they answer, and at most one other lead adds a short point if it really helps.`:'Answer with the 1 to 3 leads who have something useful to add, most relevant first.'} Each reply is at most 70 words of plain text, in their own voice, with no markdown. When the Director has to choose, end with 2 or 3 concrete options.
-Return JSON only: {"replies":[{"who":"producer|game-designer|pixel-artist|writer","text":"..."}]}`;
+Reply as the room. ${at&&LEADS.includes(at)?`The Director is asking ${nmText(agent(at))}: they answer, and at most one other lead adds a short point if it really helps.`:'Answer with the 1 to 3 leads who have something useful to add, most relevant first.'} Each reply is at most 70 words of plain text, in their own voice, with no markdown.
+When the Director has to make a choice, don't list the options in the text: ask with a form instead, from the lead whose question it is. A form has 1 to 3 questions; each has a header of at most 12 characters, a question ending in "?", 2 to 4 options with a short label and a one-line description of what it means, and the recommended option first with its label ending in " (Recommended)". Use "multi": true only when several answers can go together. Leave the form out when nothing needs deciding.
+Return JSON only: {"replies":[{"who":"producer|game-designer|pixel-artist|writer","text":"..."}],"form":{"from":"game-designer","questions":[{"header":"Pace","text":"...?","multi":false,"options":[{"label":"... (Recommended)","description":"..."},{"label":"...","description":"..."}]}]}}`;
  try{return await sample.json(prompt,{cache:false})}catch(e){msg(e&&e.code==='rate_limited'?'The room needs a short break. Try again in a minute.':e&&e.code==='not_granted'?'The room can only talk inside the Claude app.':'The room could not answer. Try again.');return null}
+}
+function cleanForm(f){
+ if(!f||typeof f!=='object'||!Array.isArray(f.questions))return null;
+ const str=(v,n)=>typeof v==='string'?v.slice(0,n):'';
+ const qs=f.questions.slice(0,3).map(q=>({header:str(q&&q.header,12),text:str(q&&q.text,300),multi:!!(q&&q.multi),options:(Array.isArray(q&&q.options)?q.options:[]).slice(0,4).map(o=>typeof o==='string'?{label:o.slice(0,80),description:''}:{label:str(o&&o.label,80),description:str(o&&o.description,200)}).filter(o=>o.label)})).filter(q=>q.text&&q.options.length>=2);
+ if(!qs.length)return null;
+ return{from:LEADS.includes(f.from)?f.from:'game-designer',questions:qs};
+}
+async function submitRoomForm(form){
+ const mid=form.dataset.rform,m=msgs.find(x=>x.id===mid);if(!m||busy||!db)return;
+ const qs=roomQs(m),ans=qs.map(q=>answerOf(q));if(ans.some(a=>!a))return;
+ form.style.opacity=.5;
+ try{await db.doc(`pitches/${ideaId}/msgs/${mid}`).update({answers:ans})}catch(e){form.style.opacity=1;msg('Could not save your answers. Try again.');return}
+ qs.forEach(q=>delete SEL[q.id]);
+ say(qs.map((q,i)=>`${q.header||q.text}: ${ans[i]}`).join('\n'),null);
 }
 async function say(text,at){
  if(busy||!db||!ideaId)return;const p=pitch(ideaId);if(!p)return;
@@ -691,7 +719,9 @@ async function say(text,at){
   drawMsgs();ideaView();
   const r=await think(at);
   const rs=(r&&Array.isArray(r.replies)?r.replies:[]).filter(x=>x&&LEADS.includes(x.who)&&typeof x.text==='string').slice(0,3);
-  let i=0;for(const x of rs)await col.add({who:x.who,text:x.text.slice(0,1500),t:Date.now()+i++});
+  const fm=cleanForm(r&&r.form);if(fm&&!rs.some(x=>x.who===fm.from))rs.push({who:fm.from,text:''});
+  let i=0,fAt=fm?Math.max(...rs.map((x,k)=>x.who===fm.from?k:-1)):-1;
+  for(const x of rs){const doc={who:x.who,text:x.text.slice(0,1500),t:Date.now()+i};if(i===fAt)doc.form={questions:fm.questions};await col.add(doc);i++}
   if(rs.length){const l=rs[rs.length-1];await db.doc('pitches/'+ideaId).update({updated:Date.now(),last:agent(l.who).name+': '+l.text.slice(0,140)});
    db.collection('runs').add({t:Date.now(),agent:'room',kind:'room',game:null,task:'Creative Room: '+(p.title||''),tokens:0,tools:0,ms:Date.now()-t0}).catch(()=>{})}
  }catch(e){msg('Could not save to the room. Try again in a moment.')}
