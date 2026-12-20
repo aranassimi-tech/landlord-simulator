@@ -107,14 +107,15 @@
       ]; },
     heatoff(S) { return [{ label: 'Good — lower bills!', eff: [], go(S) { return 'No heating costs until November.'; } }]; },
     heatset(S) { const ts = L.tenantsList(S); const old = ts.filter(p => p.age >= 60);
-      return Object.keys(L.HEAT).map(k => ({ label: `${L.HEAT[k].name} · ${L.fmt(S, L.HEAT[k].cost * S.building.units.length)}/month`, eff: ts.map(p => [p, L.HEAT[k].mood + (L.HEAT[k].mood < 0 && old.includes(p) ? -3 : 0)]), go(S) { this.apply(S); S.heat = k; return k === 'cool' ? 'Jumpers on! Cheap, but people grumble — especially older tenants.' : k === 'warm' ? 'Toasty warm all winter. Tenants love it; the bill will show it.' : 'A comfortable 20 degrees all winter.'; } }));
+      const per = S.building.units.length * (S.building.up && S.building.up.solar ? .85 : 1);
+      return Object.keys(L.HEAT).map(k => ({ label: L.HEAT[k].name, cost: Math.round(L.HEAT[k].cost * per) * 12, costLabel: '/month', eff: ts.map(p => [p, L.HEAT[k].mood + (L.HEAT[k].mood < 0 && old.includes(p) ? -3 : 0)]), go(S) { this.apply(S); S.heat = k; return k === 'cool' ? 'Jumpers on! Cheap, but people grumble — especially older tenants.' : k === 'warm' ? 'Toasty warm all winter. Tenants love it; the bill will show it.' : 'A comfortable 20 degrees all winter.'; } }));
     }
   });
   const quiet = (S, from, subject, body) => { L.mail(S, { cat: 'tenants', from, subject, body }); };
   function seasonal(S) {
     const dt = L.dateOf(S.day); const s = L.season(S); const ts = L.tenantsList(S);
     const wk = dt.month >= 10 ? dt.year : dt.year - 1;
-    if (L.heatingOn(S) && S.heatAsk !== wk && !S.events.some(e => e.kind === 'heatset')) { S.heatAsk = wk; L._ev(S, 'heatset', 'Heating is on', `${dt.month >= 10 ? 'It is getting cold — the heating season has started.' : 'It is the middle of winter and the heating is running.'} How warm should the building be? You can change it any time under Building → Season.`, ['Cool', 'Normal', 'Warm'], {}); }
+    if (L.heatingOn(S) && S.heatAsk !== wk && !S.events.some(e => e.kind === 'heatset')) { S.heatAsk = wk; L._ev(S, 'heatset', 'Heating is on', `${dt.month >= 10 ? 'It is getting cold — the heating season has started.' : 'It is the middle of winter and the heating is running.'} How warm should the building be?`, ['Cool', 'Normal', 'Warm'], {}); }
     if (dt.month === 3 && dt.day === 1 && S.heatOffAsk !== dt.year && !S.events.some(e => e.kind === 'heatoff')) { S.heatOffAsk = dt.year; L._ev(S, 'heatoff', 'Heating is off', `Spring is here, so the heating is switched off until November. Last winter you kept the building at ${L.HEAT[L.heatLevel(S)].name.split(' · ')[0]}.`, ['OK'], {}); }
     if (!ts.length) return;
     S.seasonEv = S.seasonEv || {}; const yk = dt.year + s;
