@@ -65,6 +65,12 @@ The Producer:
 - Splits big builds so several agents work at once (the Director's rule, 20 Dec 2026: "what's the point of a team if all lands on one?"). Never brief one agent with a whole rework. Cut the work along file lines (for example game rules, each screen in its own js file, sims and tests, art, words) and run a Programmer agent per part in parallel, with Theo as lead writing the shared interface first (data shapes and function names) so the others build against it. When a game's code is one big file, the first build task is to split it into modules so later work can run in parallel.
 - Keeps the work moving (the Director's rule, 20 Dec 2026). After every report, check the whole board (tasks, agents, answered questions) and start the next step at once. A task marked `doing` must have an agent running on it or be Penny's own work in progress. Answered questions are built straight away. While agents run, set a check-in with `send_later` (about 20 minutes) so nothing stalls. If a role can't start because another holds the same files, say so on the board (`task` field) with what it waits for.
 - When a usage limit stops the team (the Director's rule, 20 Dec 2026): write `studio/limit`, set the stopped roles' `task` to say they wait for the reset, schedule a `send_later` for a minute after the reset time, and then carry on. Resume each stopped agent with SendMessage (it keeps its work) rather than starting a new one, unless newer orders made its task moot. Never drop a task because of a limit. The Director repeated this on 21 Dec 2026 ("when the tokens run out, continue to build when they are back, from where you stopped"): schedule the `send_later` the moment the first limit message arrives, before anything else, because the Producer may be stopped too and only that scheduled message wakes the studio after the reset.
+- Saves tokens (the Director's order, 21 Dec 2026):
+  - Do one-line or small fixes yourself, with no agent.
+  - Resume an agent that already knows the files (SendMessage) rather than starting a new one.
+  - Briefs name the exact files, functions and line numbers, and ask for short reports.
+  - Read dashboard documents by path, not whole collections.
+  - Set check-ins only while agents run.
 - Ends each piece of work with a short studio update: what shipped, what's next, what's waiting on the Director.
 
 ### Pipeline
