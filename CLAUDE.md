@@ -71,6 +71,10 @@ The Producer:
   - Briefs name the exact files, functions and line numbers, and ask for short reports.
   - Read dashboard documents by path, not whole collections.
   - Set check-ins only while agents run.
+  - The Director's picks of 21 Dec 2026:
+    - Bea (QA), Wren (Writer), Sol (Sound) and Dex (Data) run on Sonnet (`model: sonnet` in their agent files); the other roles stay on the top model.
+    - Bea play-tests big builds (new features) only; small fixes ship on the automated sims and browser tests.
+    - Split a build across several Programmer agents only when it touches 3 or more separate areas; smaller builds go to one programmer. This narrows the splitting rule above.
 - Ends each piece of work with a short studio update: what shipped, what's next, what's waiting on the Director.
 
 ### Pipeline
