@@ -219,6 +219,16 @@ details summary{cursor:pointer;color:var(--mute);font-weight:600;min-height:40px
 .seg button{flex:1;border:0;background:none;border-radius:9px;min-height:42px;font-weight:700;font-size:14px;color:var(--mute);display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:0 4px}
 .seg button[aria-pressed=true]{background:var(--brand);color:#fff}
 .seg .badge{font-size:11px;padding:0 6px}
+@media(max-width:420px){.seg button{font-size:12.5px;padding:0 2px}}
+.rmf input,.rmf textarea{width:100%;box-sizing:border-box}.rmf textarea{min-height:64px;margin-top:8px}
+.rm{margin-bottom:10px;border-left:5px solid #7b8a83}.rm-next{border-left-color:#c98a00}.rm-doing{border-left-color:#3e8ed0}.rm-done{border-left-color:#22955f;opacity:.75}
+.rmh{display:flex;align-items:center;gap:10px}.rmh b{font-size:17px}
+.rms{flex:none;border:0;border-radius:999px;padding:4px 12px;min-height:32px;font-weight:700;font-size:13px;background:#7b8a83;color:#fff}
+.rm-next .rms{background:#c98a00}.rm-doing .rms{background:#3e8ed0}.rm-done .rms{background:#22955f}
+.rm ul{margin:8px 0 0;padding-left:20px}.rm li{margin:2px 0}
+.rma{display:flex;gap:6px;margin-top:10px;align-items:center}.rma .go{margin-left:auto}
+.rma .go{min-height:40px;padding:0 14px;border-radius:12px;border:0;font-weight:700;background:var(--brand);color:#fff}.rma .go:disabled{opacity:.5}
+.ib{width:40px;height:40px;border:2px solid var(--line);background:var(--card);border-radius:10px;font-size:16px;font-weight:700;color:inherit}.ib:disabled{opacity:.35}
 .stage{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .stage button{border:2px solid var(--line);background:var(--card);border-radius:999px;padding:4px 12px;min-height:38px;font-size:13px;font-weight:700;color:var(--mute)}
 .stage button[aria-pressed=true]{color:#fff;border-color:transparent}
@@ -437,7 +447,7 @@ const STC={preprod:'#0e9aa7',developing:'#3e8ed0',testing:'#8b5cf6',beta:'#c98a0
 const GORDER=['preprod','developing','testing','beta','launched','paused'];
 const GCOL=['#22955f','#3e8ed0','#8b5cf6','#c98a00','#d9534f','#0e9aa7'];
 const COLS=[['todo','To do'],['doing','Doing'],['review','Review'],['done','Done']];
-const D={limit:{},state:{},agents:{},games:[],tasks:[],questions:[],log:[],notes:[],runs:[],pitches:[]};
+const D={limit:{},state:{},agents:{},games:[],tasks:[],questions:[],log:[],notes:[],runs:[],pitches:[],roadmap:[]};
 let ideaId=null,msgs=[],unMsgs=null,busy=false,penny='';
 let db=null,view='home',gameId=null,gfilter='all',openA=null;
 const $=i=>document.getElementById(i);
@@ -614,7 +624,9 @@ function games(){
  $('games').innerHTML=gs.length?gs.map(gameCard).join(''):'<p class="none">No games yet.</p>';
 }
 let gsub='overview',gsubFor=null;const gdraft={};
-const GSUB=[['overview','Overview'],['build','Build'],['questions','Questions'],['activity','Activity']];
+const GSUB=[['overview','Overview'],['roadmap','Roadmap'],['build','Build'],['questions','Questions'],['activity','Activity']];
+const RMS=[['planned','Planned'],['next','Next'],['doing','Building'],['done','Shipped']],RMN=Object.fromEntries(RMS);let rmEdit=null;
+const rmList=gid=>D.roadmap.filter(r=>r.game===gid).sort((a,b)=>(a.order??0)-(b.order??0)||(a.t||0)-(b.t||0));
 function gamePage(){
  const g=game(gameId),el=$('game');
  if(!g){el.innerHTML=`<button class="back" data-go="games">‹ Games</button><p class="none">${D.games.length?'This game is not on the list.':'Loading…'}</p>`;return}
@@ -636,6 +648,11 @@ function gamePage(){
   <div class="sec"><h3>Stage</h3><div class="stage">${GORDER.map(k=>`<button type="button" data-stage="${k}" aria-pressed="${k===st}"${k===st?` style="background:${STC[k]}"`:''}>${GS[k]}</button>`).join('')}</div></div>
   ${crew.length?`<div class="sec"><h3 style="margin-bottom:8px">On it now</h3>${crew.map(memberRow).join('')}</div>`:''}
   ${pc?`<div class="sec"><div class="card pitch"><h3>${esc(pc.name||g.title)}</h3><div class="hook">${esc(pc.hook)}</div><dl>${row('Genre',pc.genre)}${row('Core loop',pc.loop)}${row('Look',pc.look)}${row('Tone',pc.tone)}${row('First version',pc.scope)}${row('Risks',pc.risks)}</dl><button class="link from-room" data-idea="${esc(pz.id)}">From the Creative Room ›</button></div></div>`:''}`;
+ }else if(gsub==='roadmap'){
+  const L=rmList(g.id),ed=rmEdit&&L.find(r=>r.id===rmEdit);
+  const card=(r,i)=>`<div class="card rm rm-${esc(r.status||'planned')}"><div class="rmh"><button type="button" class="rms" data-rms="${esc(r.id)}">${RMN[r.status]||'Planned'}</button><b>${esc(r.title||'')}</b></div>${(r.items||[]).length?`<ul>${r.items.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}<div class="rma"><button type="button" class="ib" data-rmu="${esc(r.id)}" aria-label="Move up"${i?'':' disabled'}>↑</button><button type="button" class="ib" data-rmd="${esc(r.id)}" aria-label="Move down"${i<L.length-1?'':' disabled'}>↓</button><button type="button" class="ib" data-rme="${esc(r.id)}" aria-label="Edit">✎</button><button type="button" class="ib" data-rmx="${esc(r.id)}" aria-label="Delete">✕</button>${r.status==='done'?'':`<button type="button" class="go" data-rmb="${esc(r.id)}">Build it</button>`}</div></div>`;
+  body=`<form class="card rmf" id="rmform"><input id="rmt" aria-label="Update name" placeholder="Update name" value="${esc(ed?ed.title:'')}"><textarea id="rmi" aria-label="Content, one per line" placeholder="Content, one per line">${esc(ed?(ed.items||[]).join('\n'):'')}</textarea><p style="margin:8px 0 0;display:flex;gap:8px"><button class="btn">${ed?'Save':'Add'}</button>${ed?'<button type="button" class="act" id="rmcancel">Cancel</button>':''}</p></form>
+  <div class="sec">${L.length?L.map(card).join(''):'<p class="none">No updates planned yet.</p>'}</div>`;
  }else if(gsub==='build'){
   const ords=D.notes.filter(n=>n.game===g.id).slice(0,12);
   body=`<form class="order card" id="gorderform"><div class="atts" data-atts="g">${attStrip('g')}</div><textarea id="gorder" aria-label="Order for this game" placeholder="What should the team build next?">${esc(gdraft[g.id]||'')}</textarea><button type="button" class="attb" data-att="g" aria-label="Add a screenshot"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8 12.5l6.2-6.2a3 3 0 0 1 4.3 4.3l-7.8 7.8a5 5 0 0 1-7.1-7.1L11 3.9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button><button class="btn">Send</button></form>
@@ -824,6 +841,27 @@ document.addEventListener('click',async e=>{
  if(!await order(`Start task ${x.id}: ${x.title}`,x.game||null,b,{kind:'start-task',task:x.id})){b.disabled=false;b.textContent='Start'}
 });
 document.addEventListener('input',e=>{if(e.target.id==='gorder'&&gameId)gdraft[gameId]=e.target.value});
+document.addEventListener('submit',async e=>{if(e.target.id!=='rmform')return;e.preventDefault();if(!db||!gameId)return;
+ const t=$('rmt').value.trim(),items=$('rmi').value.split('\n').map(x=>x.trim()).filter(Boolean);if(!t)return;
+ const L=rmList(gameId);
+ try{if(rmEdit)await db.doc('roadmap/'+rmEdit).update({title:t,items,t:Date.now()});
+  else{await db.collection('roadmap').add({game:gameId,title:t,items,status:'planned',order:L.length?(L[L.length-1].order??L.length)+1:0,t:Date.now(),by:'director'});
+   db.collection('log').add({t:Date.now(),who:'director',game:gameId,text:'Added to the roadmap: '+t}).catch(()=>{})}
+  rmEdit=null;gamePage()}catch(_){msg('Could not save. Try again.')}});
+document.addEventListener('click',async e=>{
+ if(!db||gsub!=='roadmap'||!gameId)return;const L=rmList(gameId),b=e.target.closest('[data-rms],[data-rmu],[data-rmd],[data-rme],[data-rmx],[data-rmb],#rmcancel');if(!b)return;
+ if(b.id==='rmcancel'){rmEdit=null;gamePage();return}
+ const id=b.dataset.rms||b.dataset.rmu||b.dataset.rmd||b.dataset.rme||b.dataset.rmx||b.dataset.rmb,i=L.findIndex(r=>r.id===id),r=L[i];if(!r)return;
+ const fail=()=>msg('Could not save. Try again.');
+ if(b.dataset.rms){const k=RMS.map(x=>x[0]),n=k[(k.indexOf(r.status||'planned')+1)%k.length];db.doc('roadmap/'+id).update({status:n,t:Date.now()}).catch(fail)}
+ else if(b.dataset.rmu||b.dataset.rmd){const j=b.dataset.rmu?i-1:i+1,o=L[j];if(!o)return;
+  L.forEach((x,k)=>{const want=k===i?j:k===j?i:k;if((x.order??-1)!==want)db.doc('roadmap/'+x.id).update({order:want}).catch(fail)})}
+ else if(b.dataset.rme){rmEdit=id;gamePage();$('rmt')?.focus()}
+ else if(b.dataset.rmx){if(arm(b,'✕','Tap again'))db.doc('roadmap/'+id).delete().catch(fail)}
+ else if(b.dataset.rmb){b.disabled=true;b.textContent='Sent';
+  if(await order(`Build roadmap update "${r.title}"${(r.items||[]).length?': '+r.items.join('; '):''}`,gameId,b,{kind:'roadmap',roadmap:id}))db.doc('roadmap/'+id).update({status:'doing',t:Date.now()}).catch(()=>{});
+  else{b.disabled=false;b.textContent='Build it'}}
+});
 document.addEventListener('submit',async e=>{if(e.target.id!=='gorderform')return;e.preventDefault();const g=gameId,v=$('gorder').value.trim();if(await sendOrder('g',v,g,e.target)){gdraft[g]='';$('gorder').value='';document.activeElement?.blur?.();gamePage()}});
 $('noteform').addEventListener('submit',async e=>{e.preventDefault();const v=$('idea').value.trim();if(await sendOrder('note',v,$('notegame').value,$('noteform')))$('idea').value=''});
 $('homeorder').addEventListener('submit',async e=>{e.preventDefault();const v=$('hometext').value.trim();if(await sendOrder('home',v,null,$('homeorder'))){$('hometext').value='';go('inbox')}});
@@ -1061,6 +1099,7 @@ const rows=s=>s.docs.map(d=>({id:d.id,...d.data()}));
  db.collection('log').orderBy('t','desc').limit(80).onSnapshot(s=>{ok(s);D.log=rows(s);render()},fail);
  db.collection('runs').orderBy('t','desc').limit(500).onSnapshot(s=>{ok(s);D.runs=rows(s);render()},fail);
  db.collection('pitches').onSnapshot(s=>{ok(s);D.pitches=rows(s);render()},fail);
+ db.collection('roadmap').onSnapshot(s=>{ok(s);D.roadmap=rows(s);render()},fail);
  if(ideaId){const k=ideaId;ideaId=null;openIdea(k)}
  db.collection('notes').orderBy('t','desc').limit(80).onSnapshot(s=>{ok(s);D.notes=rows(s);render()},fail);
 })();
