@@ -29,6 +29,6 @@ The Director watches your work live on the studio dashboard. Post a short step:
 
 Aim for 4–10 steps per task. Each step is one call to `mcp__claude-artifacts__db_write` (load it with ToolSearch "select:mcp__claude-artifacts__db_write" if needed):
 - slug `32f25bd4-9e82-4d87-ad58-881c6520a093`
-- ops `[{"op":"set","path":"steps/sound-designer-<epoch ms from date +%s%3N>","data":{"t":<same ms>,"agent":"sound-designer","game":"<game id from your brief, or null>","text":"<what you are doing now, plain words, under 80 characters>"}}]`
+- ops `[{"op":"set","path":"steps/sound-designer-<ms>","data":{"t":<ms>,"agent":"sound-designer","game":"<game id from your brief, or null>","text":"<what you are doing now, plain words, under 80 characters>"}}]`
 
-Write the step for the Director: say what changed, not the commands you ran. If a write fails, carry on with the work; never retry more than once.
+Get <ms> by running `date +%s%3N` right before each step, every time; never type or guess a time, because a wrong one breaks the live view. Write the step for the Director: say what changed, not the commands you ran. If a write fails, carry on with the work; never retry more than once.

@@ -463,7 +463,7 @@ const COLS=[['todo','To do'],['doing','Doing'],['review','Review'],['done','Done
 const D={limit:{},state:{},agents:{},games:[],tasks:[],questions:[],log:[],notes:[],runs:[],pitches:[],roadmap:[],steps:[]};
 const runOf=id=>D.runs.find(r=>r.running&&r.agent===id);
 const liveIds=()=>ROSTER.map(r=>r.id).filter(id=>agent(id).status==='working'||runOf(id));
-const since=id=>{const r=runOf(id),a=agent(id);return +(r&&(r.started||r.t))||+a.updated||Date.now()};
+const since=id=>{const r=runOf(id),a=agent(id);return Math.min(Date.now(),+(r&&(r.started||r.t))||+a.updated||Date.now())};
 const lastStep=id=>{if(!liveIds().includes(id))return null;const x=D.steps.find(s=>s.agent===id);return x&&(x.t||0)>=since(id)-6e4?x:null};
 let liveSeen={};
 let ideaId=null,msgs=[],unMsgs=null,busy=false,penny='';
@@ -1122,7 +1122,7 @@ const rows=s=>s.docs.map(d=>({id:d.id,...d.data()}));
  db.collection('runs').orderBy('t','desc').limit(500).onSnapshot(s=>{ok(s);D.runs=rows(s);render()},fail);
  db.collection('pitches').onSnapshot(s=>{ok(s);D.pitches=rows(s);render()},fail);
  db.collection('roadmap').onSnapshot(s=>{ok(s);D.roadmap=rows(s);render()},fail);
- db.collection('steps').orderBy('t','desc').limit(120).onSnapshot(s=>{ok(s);D.steps=rows(s);render();if(openA)sheet(openA)},fail);
+ db.collection('steps').orderBy('t','desc').limit(120).onSnapshot(s=>{ok(s);const now=Date.now()+12e4;D.steps=rows(s).filter(x=>(+x.t||0)<=now);render();if(openA)sheet(openA)},fail);
  if(ideaId){const k=ideaId;ideaId=null;openIdea(k)}
  db.collection('notes').orderBy('t','desc').limit(80).onSnapshot(s=>{ok(s);D.notes=rows(s);render()},fail);
 })();
