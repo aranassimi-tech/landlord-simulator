@@ -246,6 +246,16 @@ details summary{cursor:pointer;color:var(--mute);font-weight:600;min-height:40px
 .rate{display:flex;align-items:center;gap:2px;margin-top:12px;flex-wrap:wrap}
 .rate button.st5{border:0;background:none;width:36px;height:44px;font-size:27px;line-height:1;color:var(--line);padding:0}.rate button.st5.on{color:#e0a526}
 .rate .act{margin-left:auto;padding:6px 12px}
+.finds{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;margin:12px -14px 0;padding:0 14px 6px}
+.find{flex:none;width:148px;scroll-snap-align:start;scroll-margin-left:14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:0;overflow:hidden;text-align:left;color:inherit;font:inherit;display:flex;flex-direction:column}
+.find img{display:block;width:100%;height:190px;object-fit:cover;object-position:top;background:#14122b}
+.find span{padding:8px 10px;font-size:14px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+.find small{padding:0 10px 8px;margin-top:auto;font-size:12.5px;color:var(--mute)}
+.lbox{position:fixed;inset:0;z-index:60;background:rgba(8,8,18,.94);color:#fff;display:flex;overflow-x:auto;scroll-snap-type:x mandatory}.lbox[hidden]{display:none}
+.lbox figure{flex:0 0 100%;scroll-snap-align:center;margin:0;padding:58px 16px 22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;box-sizing:border-box}
+.lbox img{max-width:100%;min-height:0;flex:0 1 auto;object-fit:contain;border-radius:10px}
+.lbox figcaption{flex:none;max-width:34em;font-size:16px;line-height:1.4;text-align:center}.lbox small{display:block;opacity:.75;margin-top:4px}
+#lboxx{position:fixed;top:8px;right:12px;z-index:61;width:46px;height:46px;border:0;border-radius:50%;font-size:24px;line-height:1;background:#fff;color:#111}#lboxx[hidden]{display:none}
 #labform{margin-top:18px}#labform[hidden],#newlabform[hidden]{display:none}
 /* room */
 .seg{display:flex;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px;margin:14px 0;position:sticky;top:6px;z-index:3;box-shadow:0 4px 14px rgba(0,0,0,.08)}
@@ -430,6 +440,8 @@ details summary{cursor:pointer;color:var(--mute);font-weight:600;min-height:40px
   <div id="labx"></div>
   <form class="card" id="labform"><textarea id="labsay" placeholder="Tell the lab what you felt…" aria-label="Message to the lab"></textarea><div class="qfoot"><span></span><button class="btn" type="submit">Send</button></div></form>
  </div></section>
+
+ <div class="lbox" id="lbox" role="dialog" aria-label="Tester screenshots" hidden></div><button class="x" id="lboxx" aria-label="Close" hidden>×</button>
 
  <section class="v" id="v-idea"><div class="wrap" id="idea-v">
   <button class="back" data-go="room">‹ Creative Room</button>
@@ -929,21 +941,34 @@ function labList(){
  $('labs').innerHTML=L.map(l=>`<div class="card game" data-lab="${esc(l.id)}" role="link" tabindex="0"><div class="row"><h3>${esc(l.title||'Experiment')}</h3><span class="pill l-${lst(l)}">${LS[lst(l)]}</span></div><div class="goal">${esc(l.question||'')}</div><div class="meta"><span>${esc([gname(l.game),vers(l).length?vers(l).length+' versions':'',ago(l.updated)].filter(Boolean).join(' · '))}</span>${faces(Array.isArray(l.team)?l.team:[])}</div></div>`).join('')||'<p class="none">No experiments yet.</p>';
  const o=D.games.map(g=>`<option value="${esc(g.id)}">${esc(g.title||g.id)}</option>`).join('')+'<option value="">Whole studio</option>';if($('labgame').dataset.k!==o){$('labgame').dataset.k=o;$('labgame').innerHTML=o}
 }
+const finds=(l,v)=>(Array.isArray(l.finds)?l.finds:[]).filter(f=>f&&(f.v||'')===v).sort((a,b)=>(a.t||0)-(b.t||0));
+const findsHtml=(l,v)=>{const F=finds(l,v);return F.length?`<div class="finds" data-sc="${esc(v)}">${F.map((f,i)=>`<button type="button" class="find" data-find="${esc(v)}:${i}">${f.img?`<img src="${blobUrl(f.img)}" alt="Tester screenshot" loading="lazy">`:''}<span>${esc(f.text||'')}</span><small>${esc(f.who||'Tester')}</small></button>`).join('')}</div>`:''};
+function lbox(l,v,i){
+ const b=$('lbox');if(!l){b.hidden=$('lboxx').hidden=true;b.innerHTML='';return}
+ b.innerHTML=finds(l,v).map(f=>`<figure>${f.img?`<img src="${blobUrl(f.img)}" alt="Tester screenshot">`:''}<figcaption>${esc(f.text||'')}<small>${esc([f.who||'Tester',ago(f.t)].filter(Boolean).join(' · '))}</small></figcaption></figure>`).join('');
+ b.hidden=$('lboxx').hidden=false;b.scrollLeft=i*b.clientWidth;$('lboxx').focus();
+}
 function labView(){
+ const sc={};document.querySelectorAll('#labx .finds').forEach(e=>sc[e.dataset.sc]=e.scrollLeft);
  const l=lab(labId);if(!l){$('labx').innerHTML=`<p class="none">${D.labs.length?'This experiment is not here.':'Loading…'}</p>`;$('labform').hidden=true;return}$('labform').hidden=false;
  const u=lurl(l.url),V=l.votes||{};
  $('labx').innerHTML=`<div class="ihead"><h2>${esc(l.title)}</h2><span class="pill l-${lst(l)}">${LS[lst(l)]}</span></div><div class="labq">${esc(l.question||'')}</div>
  ${u?`<a class="labplay" href="${esc(u)}" target="_blank" rel="noopener">▶ Play the versions</a>`:`<div class="labplay off">${esc(l.now||'The versions are being built')}</div>`}
  ${vers(l).map((v,i)=>{const t=v.test||{},n=+t.total||0,sc=+(V[v.id]||0),pk=l.pick===v.id,vu=lurl(v.url);
   return`<div class="card ver${pk?' picked':''}"><div class="vh"><span class="no">${i+1}</span><h3>${esc(v.name)}</h3></div><p>${esc(v.hook||'')}</p>
+  ${findsHtml(l,v.id)}
   ${n?`<div class="tst"><div class="lb"><span>Testers who got it</span><span>${+t.pass||0} of ${n}</span></div><div class="prog"><i style="width:${Math.round(100*(+t.pass||0)/n)}%"></i></div>${Array.isArray(t.notes)&&t.notes.length?`<ul>${t.notes.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}</div>`:''}
   ${Array.isArray(v.backs)&&v.backs.length?`<div class="backs">${faces(v.backs)}<span>${esc(v.backs.map(id=>agent(id).name).join(' and '))} would pick this</span></div>`:''}
   ${vu?`<a class="act" style="display:inline-block;margin-top:12px;text-decoration:none" href="${esc(vu)}" target="_blank" rel="noopener">▶ Play</a>`:''}
-  <div class="rate" role="group" aria-label="Your rating of ${esc(v.name)}">${[1,2,3,4,5].map(k=>`<button class="st5${k<=sc?' on':''}" data-rate="${esc(v.id)}:${k}" aria-label="${k} star${k>1?'s':''}" aria-pressed="${k===sc}">★</button>`).join('')}${pk?'<span class="pill l-picked" style="margin-left:auto">Your pick</span>':u||vu?`<button class="act go" data-pick="${esc(v.id)}">Pick this one</button>`:''}</div></div>`}).join('')}`;
+  <div class="rate" role="group" aria-label="Your rating of ${esc(v.name)}">${[1,2,3,4,5].map(k=>`<button class="st5${k<=sc?' on':''}" data-rate="${esc(v.id)}:${k}" aria-label="${k} star${k>1?'s':''}" aria-pressed="${k===sc}">★</button>`).join('')}${pk?'<span class="pill l-picked" style="margin-left:auto">Your pick</span>':u||vu?`<button class="act go" data-pick="${esc(v.id)}">Pick this one</button>`:''}</div></div>`}).join('')}${finds(l,'').length?`<div class="card ver"><h3>Notes from the testers</h3>${findsHtml(l,'')}</div>`:''}`;
+ document.querySelectorAll('#labx .finds').forEach(e=>{if(sc[e.dataset.sc])e.scrollLeft=sc[e.dataset.sc]});
 }
+$('lboxx').addEventListener('click',()=>lbox());$('lbox').addEventListener('click',e=>{if(!e.target.closest('img,figcaption'))lbox()});
+addEventListener('keydown',e=>{if(e.key==='Escape')lbox()});addEventListener('hashchange',()=>lbox());
 document.addEventListener('click',async e=>{
  const c=e.target.closest('[data-lab]');if(c){location.hash='lab-'+c.dataset.lab;return}
  const l=lab(labId);if(!l||!db)return;
+ const fd=e.target.closest('[data-find]');if(fd){const k=fd.dataset.find,j=k.lastIndexOf(':');lbox(l,k.slice(0,j),+k.slice(j+1));return}
  const s=e.target.closest('[data-rate]');if(s){const [id,k]=s.dataset.rate.split(':');l.votes={...(l.votes||{}),[id]:+k};labView();db.doc('labs/'+l.id).update({votes:l.votes}).catch(()=>msg('Could not save your rating. Try again.'));return}
  const p=e.target.closest('[data-pick]');if(p){if(!p.classList.contains('arm')){p.classList.add('arm');p.textContent='Tap again to pick';return}
   const i=vers(l).findIndex(v=>v.id===p.dataset.pick),v=vers(l)[i];if(!v)return;const rt=vers(l).map((x,j)=>(l.votes||{})[x.id]?`${j+1}: ${l.votes[x.id]}/5`:'').filter(Boolean).join(', ');
