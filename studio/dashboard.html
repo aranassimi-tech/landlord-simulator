@@ -226,6 +226,27 @@ details summary{cursor:pointer;color:var(--mute);font-weight:600;min-height:40px
 .order textarea{min-height:48px;flex:1}
 .online{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:6px;margin-top:8px}
 .reply{display:block;margin-top:6px;padding:6px 10px;background:var(--bg);border-radius:8px;font-size:14px}
+/* rooms: creative room and lab */
+.rooms{display:flex;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:5px;margin:2px 0 16px}
+.rooms button{flex:1;border:0;background:none;border-radius:10px;min-height:46px;font-weight:700;font-size:16px;color:var(--mute);display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.rooms button[aria-current=page]{background:var(--brand);color:#fff}
+.rooms svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
+.l-building{background:#3e8ed0}.l-testing{background:#8b5cf6}.l-ready{background:#c98a00}.l-picked{background:#22955f}
+.labq{font-size:18px;font-weight:600;line-height:1.35;margin:10px 0 14px}
+.labplay{display:flex;align-items:center;justify-content:center;gap:8px;min-height:54px;border-radius:14px;background:var(--fire);color:#1a0d05;font-weight:700;font-size:18px;text-decoration:none;margin-bottom:6px}
+.labplay.off{background:none;border:2px dashed var(--line);color:var(--mute);font-size:15px}
+.ver{margin-top:12px;position:relative}
+.ver.picked{border:3px solid #22955f}
+.ver .vh{display:flex;gap:12px;align-items:center}
+.ver .no{flex:none;width:44px;height:44px;border-radius:12px;background:#2a2547;color:#ffe9b8;display:grid;place-items:center;font-weight:700;font-size:22px}
+.ver h3{font-size:20px;line-height:1.2}.ver p{margin:10px 0 0;line-height:1.45}
+.tst{margin-top:12px}.tst .prog i{background:#22955f}.tst .lb{display:flex;justify-content:space-between;font-size:14px;font-weight:600}
+.tst ul{margin:6px 0 0;padding-left:18px;font-size:14px;color:var(--mute)}
+.backs{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:14px;color:var(--mute)}
+.rate{display:flex;align-items:center;gap:2px;margin-top:12px;flex-wrap:wrap}
+.rate button.st5{border:0;background:none;width:36px;height:44px;font-size:27px;line-height:1;color:var(--line);padding:0}.rate button.st5.on{color:#e0a526}
+.rate .act{margin-left:auto;padding:6px 12px}
+#labform{margin-top:18px}#labform[hidden],#newlabform[hidden]{display:none}
 /* room */
 .seg{display:flex;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px;margin:14px 0;position:sticky;top:6px;z-index:3;box-shadow:0 4px 14px rgba(0,0,0,.08)}
 .seg button{flex:1;border:0;background:none;border-radius:9px;min-height:42px;font-weight:700;font-size:14px;color:var(--mute);display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:0 4px}
@@ -392,10 +413,22 @@ details summary{cursor:pointer;color:var(--mute);font-weight:600;min-height:40px
  </div></section>
 
  <section class="v" id="v-room"><div class="wrap">
-  <h2>Creative Room</h2>
+  <div class="rooms" role="navigation" aria-label="Rooms"><button data-go="room" aria-current="page"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></svg>Creative Room</button><button data-go="lab"><svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v6L4.6 18.2A2 2 0 0 0 6.3 21h11.4a2 2 0 0 0 1.7-2.8L14 9V3M7.5 15h9"/></svg>Lab</button></div>
   <button class="newidea" id="newidea">+ New idea</button>
   <div class="chips" id="rfilter"></div>
   <div class="grid" id="ideas"></div>
+ </div></section>
+
+ <section class="v" id="v-lab"><div class="wrap">
+  <div class="rooms" role="navigation" aria-label="Rooms"><button data-go="room"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></svg>Creative Room</button><button data-go="lab" aria-current="page"><svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v6L4.6 18.2A2 2 0 0 0 6.3 21h11.4a2 2 0 0 0 1.7-2.8L14 9V3M7.5 15h9"/></svg>Lab</button></div>
+  <button class="newidea" id="newlab">+ New experiment</button>
+  <form class="card rmf" id="newlabform" hidden><textarea id="labtext" placeholder="What should we try out?" aria-label="New experiment"></textarea><select id="labgame" aria-label="Game" style="width:100%;margin-top:8px"></select><div class="qfoot"><span></span><button class="btn" type="submit">Send</button></div></form>
+  <div class="grid" id="labs" style="margin-top:12px"></div>
+ </div></section>
+ <section class="v" id="v-labx"><div class="wrap">
+  <button class="back" data-go="lab">‹ Lab</button>
+  <div id="labx"></div>
+  <form class="card" id="labform"><textarea id="labsay" placeholder="Tell the lab what you felt…" aria-label="Message to the lab"></textarea><div class="qfoot"><span></span><button class="btn" type="submit">Send</button></div></form>
  </div></section>
 
  <section class="v" id="v-idea"><div class="wrap" id="idea-v">
@@ -432,7 +465,7 @@ details summary{cursor:pointer;color:var(--mute);font-weight:600;min-height:40px
 <nav class="tabs" aria-label="Sections">
  <button data-go="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z"/></svg>Studio</button>
  <button data-go="games"><svg viewBox="0 0 24 24"><path d="M7 8h10a5 5 0 0 1 5 5v1a3.5 3.5 0 0 1-6.3 2.1L14.5 15h-5l-1.2 1.1A3.5 3.5 0 0 1 2 14v-1a5 5 0 0 1 5-5z"/><path d="M7.5 10.5v3M6 12h3"/></svg>Games</button>
- <button data-go="room"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></svg>Room</button>
+ <button data-go="room"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></svg>Rooms</button>
  <button data-go="inbox"><svg viewBox="0 0 24 24"><path d="M3 13l3-8h12l3 8v6H3z"/><path d="M3 13h5l1.5 2h5L16 13h5"/></svg>Inbox<span class="n" id="tabn" hidden></span></button>
  <button data-go="team"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17.5" cy="9" r="2.5"/><path d="M16 14.2a5 5 0 0 1 6 4.8"/></svg>Team</button>
  <button data-go="load"><svg viewBox="0 0 24 24"><path d="M5 20V11M11 20V5M17 20v-6M2 20h20"/></svg>Load</button>
@@ -460,14 +493,14 @@ const STC={preprod:'#0e9aa7',developing:'#3e8ed0',testing:'#8b5cf6',beta:'#c98a0
 const GORDER=['preprod','developing','testing','beta','launched','paused'];
 const GCOL=['#22955f','#3e8ed0','#8b5cf6','#c98a00','#d9534f','#0e9aa7'];
 const COLS=[['todo','To do'],['doing','Doing'],['review','Review'],['done','Done']];
-const D={limit:{},state:{},agents:{},games:[],tasks:[],questions:[],log:[],notes:[],runs:[],pitches:[],roadmap:[],steps:[]};
+const D={limit:{},state:{},agents:{},games:[],tasks:[],questions:[],log:[],notes:[],runs:[],pitches:[],roadmap:[],steps:[],labs:[]};
 const runOf=id=>D.runs.find(r=>r.running&&r.agent===id);
 const liveIds=()=>ROSTER.map(r=>r.id).filter(id=>agent(id).status==='working'||runOf(id));
 const since=id=>{const r=runOf(id),a=agent(id);return Math.min(Date.now(),+(r&&(r.started||r.t))||+a.updated||Date.now())};
 const lastStep=id=>{if(!liveIds().includes(id))return null;const x=D.steps.find(s=>s.agent===id);return x&&(x.t||0)>=since(id)-6e4?x:null};
 let liveSeen={};
 let ideaId=null,msgs=[],unMsgs=null,busy=false,penny='';
-let db=null,view='home',gameId=null,gfilter='all',openA=null;
+let labId=null,db=null,view='home',gameId=null,gfilter='all',openA=null;
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ago=t=>{if(!t)return'';const s=(Date.now()-t)/1e3;if(s<60)return'just now';if(s<3600)return Math.floor(s/60)+'m ago';if(s<86400)return Math.floor(s/3600)+'h ago';return new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'short'})};
@@ -743,15 +776,15 @@ function seats(){
   TEAMS.map((t,i)=>`<span class="sign" style="top:${(i+1)*25}%;background:${t.col}">${esc(t.name)}</span>`).join('')+
   ROSTER.map(r=>{const a=agent(r.id),sp=SPOT[r.id];if(!sp)return'';const lead=TEAMS.some(t=>t.lead===r.id);return`<button class="seat" style="${pos(sp[0],sp[1])}" data-a="${esc(a.id)}" aria-label="${esc(nmText(a)+(lead?', team lead':'')+', '+ST[a.status])}"><span class="tag"><span class="dot s-${a.status}"></span>${lead?'<span class="lead" aria-hidden="true">★</span>':''}${nm(a,true)}</span></button>`}).join('')}
 function badges(){const n=openQ().length;$('tabn').hidden=!n;$('tabn').textContent=n;$('need').classList.toggle('on',!!n);$('need').textContent=n+(n===1?' question':' questions')}
-function render(){badges();if(view==='home'){seats();home();draw()}else if(view==='games')games();else if(view==='game')gamePage();else if(view==='inbox')inbox();else if(view==='team')team();else if(view==='room')roomList();else if(view==='idea')ideaView();else if(view==='load')load();if(openA)sheet(openA)}
+function render(){badges();if(view==='home'){seats();home();draw()}else if(view==='games')games();else if(view==='game')gamePage();else if(view==='inbox')inbox();else if(view==='team')team();else if(view==='room')roomList();else if(view==='idea')ideaView();else if(view==='lab')labList();else if(view==='labx')labView();else if(view==='load')load();if(openA)sheet(openA)}
 
 /* ---------- routing ---------- */
 function route(){
  const h=location.hash.slice(1);
- if(h.startsWith('game-')){view='game';gameId=h.slice(5)}else if(h.startsWith('idea-')){view='idea';openIdea(h.slice(5))}else view=['games','room','inbox','team','load'].includes(h)?h:'home';
+ if(h.startsWith('game-')){view='game';gameId=h.slice(5)}else if(h.startsWith('idea-')){view='idea';openIdea(h.slice(5))}else if(h.startsWith('lab-')){view='labx';labId=h.slice(4)}else view=['games','room','lab','inbox','team','load'].includes(h)?h:'home';
  if(view!=='idea')openIdea(null);
  document.querySelectorAll('.v').forEach(s=>s.classList.toggle('on',s.id==='v-'+view));
- const tab=view==='game'?'games':view==='idea'?'room':view;
+ const tab=view==='game'?'games':view==='idea'||view==='lab'||view==='labx'?'room':view;
  document.querySelectorAll('.tabs button').forEach(b=>{if(b.dataset.go===tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
  render();if(view==='home')size();scrollTo(0,0);checkPenny();
 }
@@ -887,6 +920,39 @@ document.addEventListener('click',async e=>{
 document.addEventListener('submit',async e=>{if(e.target.id!=='gorderform')return;e.preventDefault();const g=gameId,v=$('gorder').value.trim();if(await sendOrder('g',v,g,e.target)){gdraft[g]='';$('gorder').value='';document.activeElement?.blur?.();gamePage()}});
 $('noteform').addEventListener('submit',async e=>{e.preventDefault();const v=$('idea').value.trim();if(await sendOrder('note',v,$('notegame').value,$('noteform')))$('idea').value=''});
 $('homeorder').addEventListener('submit',async e=>{e.preventDefault();const v=$('hometext').value.trim();if(await sendOrder('home',v,null,$('homeorder'))){$('hometext').value='';go('inbox')}});
+
+/* ---------- lab: experiments with versions to play, rate and pick ---------- */
+const LS={building:'Building',testing:'Testing',ready:'Ready for you',picked:'Picked'},lst=l=>LS[l.status]?l.status:'building';
+const lab=id=>D.labs.find(l=>l.id===id),vers=l=>Array.isArray(l.versions)?l.versions:[],lurl=u=>typeof u==='string'&&/^https:\/\//.test(u)?u:'';
+function labList(){
+ const L=[...D.labs].sort((a,b)=>(lst(a)==='picked')-(lst(b)==='picked')||(b.updated||0)-(a.updated||0));
+ $('labs').innerHTML=L.map(l=>`<div class="card game" data-lab="${esc(l.id)}" role="link" tabindex="0"><div class="row"><h3>${esc(l.title||'Experiment')}</h3><span class="pill l-${lst(l)}">${LS[lst(l)]}</span></div><div class="goal">${esc(l.question||'')}</div><div class="meta"><span>${esc([gname(l.game),vers(l).length?vers(l).length+' versions':'',ago(l.updated)].filter(Boolean).join(' · '))}</span>${faces(Array.isArray(l.team)?l.team:[])}</div></div>`).join('')||'<p class="none">No experiments yet.</p>';
+ const o=D.games.map(g=>`<option value="${esc(g.id)}">${esc(g.title||g.id)}</option>`).join('')+'<option value="">Whole studio</option>';if($('labgame').dataset.k!==o){$('labgame').dataset.k=o;$('labgame').innerHTML=o}
+}
+function labView(){
+ const l=lab(labId);if(!l){$('labx').innerHTML=`<p class="none">${D.labs.length?'This experiment is not here.':'Loading…'}</p>`;$('labform').hidden=true;return}$('labform').hidden=false;
+ const u=lurl(l.url),V=l.votes||{};
+ $('labx').innerHTML=`<div class="ihead"><h2>${esc(l.title)}</h2><span class="pill l-${lst(l)}">${LS[lst(l)]}</span></div><div class="labq">${esc(l.question||'')}</div>
+ ${u?`<a class="labplay" href="${esc(u)}" target="_blank" rel="noopener">▶ Play the versions</a>`:`<div class="labplay off">${esc(l.now||'The versions are being built')}</div>`}
+ ${vers(l).map((v,i)=>{const t=v.test||{},n=+t.total||0,sc=+(V[v.id]||0),pk=l.pick===v.id,vu=lurl(v.url);
+  return`<div class="card ver${pk?' picked':''}"><div class="vh"><span class="no">${i+1}</span><h3>${esc(v.name)}</h3></div><p>${esc(v.hook||'')}</p>
+  ${n?`<div class="tst"><div class="lb"><span>Testers who got it</span><span>${+t.pass||0} of ${n}</span></div><div class="prog"><i style="width:${Math.round(100*(+t.pass||0)/n)}%"></i></div>${Array.isArray(t.notes)&&t.notes.length?`<ul>${t.notes.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}</div>`:''}
+  ${Array.isArray(v.backs)&&v.backs.length?`<div class="backs">${faces(v.backs)}<span>${esc(v.backs.map(id=>agent(id).name).join(' and '))} would pick this</span></div>`:''}
+  ${vu?`<a class="act" style="display:inline-block;margin-top:12px;text-decoration:none" href="${esc(vu)}" target="_blank" rel="noopener">▶ Play</a>`:''}
+  <div class="rate" role="group" aria-label="Your rating of ${esc(v.name)}">${[1,2,3,4,5].map(k=>`<button class="st5${k<=sc?' on':''}" data-rate="${esc(v.id)}:${k}" aria-label="${k} star${k>1?'s':''}" aria-pressed="${k===sc}">★</button>`).join('')}${pk?'<span class="pill l-picked" style="margin-left:auto">Your pick</span>':u||vu?`<button class="act go" data-pick="${esc(v.id)}">Pick this one</button>`:''}</div></div>`}).join('')}`;
+}
+document.addEventListener('click',async e=>{
+ const c=e.target.closest('[data-lab]');if(c){location.hash='lab-'+c.dataset.lab;return}
+ const l=lab(labId);if(!l||!db)return;
+ const s=e.target.closest('[data-rate]');if(s){const [id,k]=s.dataset.rate.split(':');l.votes={...(l.votes||{}),[id]:+k};labView();db.doc('labs/'+l.id).update({votes:l.votes}).catch(()=>msg('Could not save your rating. Try again.'));return}
+ const p=e.target.closest('[data-pick]');if(p){if(!p.classList.contains('arm')){p.classList.add('arm');p.textContent='Tap again to pick';return}
+  const i=vers(l).findIndex(v=>v.id===p.dataset.pick),v=vers(l)[i];if(!v)return;const rt=vers(l).map((x,j)=>(l.votes||{})[x.id]?`${j+1}: ${l.votes[x.id]}/5`:'').filter(Boolean).join(', ');
+  if(await order(`Lab "${l.title}": picked version ${i+1}, ${v.name}${rt?` (ratings ${rt})`:''}. Build it into the game.`,l.game||null,p,{kind:'lab',lab:l.id,version:v.id})){l.pick=v.id;l.status='picked';labView();db.doc('labs/'+l.id).update({pick:v.id,status:'picked',updated:Date.now()}).catch(()=>msg('Could not save your pick.'));db.collection('log').add({t:Date.now(),who:'director',game:l.game||null,text:`Picked "${v.name}" in the Lab`}).catch(()=>{})}}
+});
+addEventListener('keydown',e=>{const c=e.target.closest&&e.target.closest('[data-lab]');if(c&&e.target===c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();location.hash='lab-'+c.dataset.lab}});
+$('newlab').addEventListener('click',()=>{const f=$('newlabform');f.hidden=!f.hidden;if(!f.hidden)$('labtext').focus()});
+$('newlabform').addEventListener('submit',async e=>{e.preventDefault();const t=$('labtext').value.trim();if(!t)return;if(await order('New Lab experiment: '+t,$('labgame').value||null,e.target,{kind:'lab'})){$('labtext').value='';$('newlabform').hidden=true}});
+$('labform').addEventListener('submit',async e=>{e.preventDefault();const l=lab(labId),t=$('labsay').value.trim();if(!l||!t)return;if(await order(`Lab "${l.title}": ${t}`,l.game||null,e.target,{kind:'lab',lab:l.id}))$('labsay').value=''});
 
 /* ---------- creative room ---------- */
 const LEADS=['producer','game-designer','pixel-artist','writer'];
@@ -1121,6 +1187,7 @@ const rows=s=>s.docs.map(d=>({id:d.id,...d.data()}));
  db.collection('log').orderBy('t','desc').limit(80).onSnapshot(s=>{ok(s);D.log=rows(s);render()},fail);
  db.collection('runs').orderBy('t','desc').limit(500).onSnapshot(s=>{ok(s);D.runs=rows(s);render()},fail);
  db.collection('pitches').onSnapshot(s=>{ok(s);D.pitches=rows(s);render()},fail);
+ db.collection('labs').onSnapshot(s=>{ok(s);D.labs=rows(s);render()},fail);
  db.collection('roadmap').onSnapshot(s=>{ok(s);D.roadmap=rows(s);render()},fail);
  db.collection('steps').orderBy('t','desc').limit(120).onSnapshot(s=>{ok(s);const now=Date.now()+12e4;D.steps=rows(s).filter(x=>(+x.t||0)<=now);render();if(openA)sheet(openA)},fail);
  if(ideaId){const k=ideaId;ideaId=null;openIdea(k)}
