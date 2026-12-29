@@ -162,7 +162,7 @@ textarea{width:100%;min-height:96px;resize:vertical;line-height:1.4}
 .lmain{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0}
 .lbar.known i{animation:none;transition:width 1s linear}
 .lpast{list-style:none;margin:10px 0 0;padding:8px 0 0 56px;border-top:1px solid var(--line)}.lpast li{display:flex;gap:10px;justify-content:space-between;color:var(--mute);font-size:12.5px;line-height:1.35;padding:2px 0}.lpast small{flex:none}
-.lcard.quiet{border-left-color:#c98a00}.lcard.quiet .lfc,.lcard.quiet .ltype b,.lcard.quiet .lbar i{animation:none}.lcard.quiet em{color:#c98a00}
+.lcard.quiet{border-left-color:#c98a00}.lcard.quiet .lfc,.lcard.quiet .ltype b,.lcard.quiet .lbar i{animation:none}.lcard.quiet em{color:#c98a00}.lcard.waits .ltype b,.lcard.waits .lbar i{animation:none}
 .lnudge{display:block;margin:10px 0 0 auto;min-height:44px}
 .lfc{position:relative;flex:none;width:44px;height:44px;animation:lbob 1.6s ease-in-out infinite}.lfc canvas{width:44px;height:44px;image-rendering:pixelated;border-radius:10px}
 .ltype{position:absolute;right:-8px;top:-8px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:3px 5px;display:flex;gap:2px}
@@ -517,13 +517,15 @@ const since=id=>{const r=runOf(id),a=agent(id);return Math.min(Date.now(),+(r&&(
 const lastStep=id=>{if(!liveIds().includes(id))return null;const x=D.steps.find(s=>s.agent===id);return x&&(x.t||0)>=since(id)-6e4?x:null};
 let liveSeen={};
 /* a live card: the step now, how long since the last sign, the time left when known, the steps before, and a nudge when it goes quiet */
-const QUIET=10*6e4,nudged=new Set();
-const liveState=id=>{const n=Date.now(),x=lastStep(id),t=Math.min(n,x?+x.t:since(id)),u=x&&+x.until>t?+x.until:0;return{x,t,u,left:u>n?u-n:0,quiet:n-Math.max(t,u)>QUIET}};
-const liveTime=s=>s.left?'~'+Math.max(1,Math.ceil(s.left/6e4))+'m left':s.quiet?'Quiet '+Math.floor((Date.now()-s.t)/6e4)+'m':ago(s.t);
+/* the Producer has nothing to do while the team works: after WAIT the card says who it waits for (a quiet team member has a card, and a nudge, of their own) */
+const QUIET=10*6e4,WAIT=2*6e4,nudged=new Set();
+const liveState=id=>{const n=Date.now(),x=lastStep(id),t=Math.min(n,x?+x.t:since(id)),u=x&&+x.until>t?+x.until:0,team=id==='producer'?liveIds().filter(i=>i!==id).map(i=>agent(i).name):[],
+ wait=team.length&&n-Math.max(t,u)>WAIT?'Waiting for '+(team.length>1?team.slice(0,-1).join(', ')+' and ':'')+team[team.length-1]:'';return{x,t,u,wait,left:u>n?u-n:0,quiet:!wait&&n-Math.max(t,u)>QUIET}};
+const liveTime=s=>s.wait?'':s.left?'~'+Math.max(1,Math.ceil(s.left/6e4))+'m left':s.quiet?'Quiet '+Math.floor((Date.now()-s.t)/6e4)+'m':ago(s.t);
 function liveCard(id,seen){
  const a=agent(id),s=liveState(id),x=s.x,fresh=x&&liveSeen[id]&&liveSeen[id]!==x.id;seen[id]=x?x.id:'-';
- const past=x?D.steps.filter(y=>y.agent===id&&y.id!==x.id&&(y.t||0)<=x.t&&(y.t||0)>=x.t-36e5).slice(0,2):[];
- return`<div class="card lcard${s.quiet?' quiet':''}" style="--c:${esc(a.col)}"><button type="button" class="lmain" data-a="${esc(id)}"><span class="lfc"><canvas width="22" height="22" data-face="${esc(id)}"></canvas><i class="ltype"><b></b><b></b><b></b></i></span><span class="lbd"><small>${nm(a)}${a.game?' · '+esc(gname(a.game)):''}</small><b class="${fresh?'lnew':''}">${esc(x?x.text:(a.task||'Working'))}</b><span class="lbar${s.left?' known':''}"><i${s.left?` style="width:${Math.round(100*(Date.now()-s.t)/(s.u-s.t))}%"`:''}></i></span></span><em data-sign="${esc(id)}">${liveTime(s)}</em></button>${past.length?`<ul class="lpast">${past.map(y=>`<li><span>${esc(y.text||'')}</span><small>${esc(ago(y.t))}</small></li>`).join('')}</ul>`:''}${s.quiet?`<button type="button" class="go lnudge" data-nudge="${esc(id)}"${nudged.has(id+s.t)?' disabled':''}>${nudged.has(id+s.t)?'Nudged':'Nudge'}</button>`:''}</div>`}
+ const past=x?D.steps.filter(y=>y.agent===id&&(s.wait||y.id!==x.id)&&(y.t||0)<=x.t&&(y.t||0)>=x.t-36e5).slice(0,2):[];
+ return`<div class="card lcard${s.quiet?' quiet':s.wait?' waits':''}" data-w="${esc(s.wait)}" style="--c:${esc(a.col)}"><button type="button" class="lmain" data-a="${esc(id)}"><span class="lfc"><canvas width="22" height="22" data-face="${esc(id)}"></canvas><i class="ltype"><b></b><b></b><b></b></i></span><span class="lbd"><small>${nm(a)}${a.game?' · '+esc(gname(a.game)):''}</small><b class="${fresh?'lnew':''}">${esc(s.wait||(x?x.text:(a.task||'Working')))}</b><span class="lbar${s.left?' known':''}"><i${s.left?` style="width:${Math.round(100*(Date.now()-s.t)/(s.u-s.t))}%"`:''}></i></span></span><em data-sign="${esc(id)}">${liveTime(s)}</em></button>${past.length?`<ul class="lpast">${past.map(y=>`<li><span>${esc(y.text||'')}</span><small>${esc(ago(y.t))}</small></li>`).join('')}</ul>`:''}${s.quiet?`<button type="button" class="go lnudge" data-nudge="${esc(id)}"${nudged.has(id+s.t)?' disabled':''}>${nudged.has(id+s.t)?'Nudged':'Nudge'}</button>`:''}</div>`}
 let ideaId=null,msgs=[],unMsgs=null,busy=false,penny='';
 let labId=null,db=null,view='home',gameId=null,gfilter='all',openA=null;
 const $=i=>document.getElementById(i);
@@ -793,7 +795,7 @@ function liveList(){
   ||'<p class="none">Nobody is running right now</p>';
  drawFaces($('live'));
 }
-setInterval(()=>{const n=Date.now();if(view==='home')document.querySelectorAll('#homelive [data-sign]').forEach(e=>{const s=liveState(e.dataset.sign),c=e.closest('.lcard'),t=liveTime(s);if(s.quiet!==c.classList.contains('quiet')){render();return}if(e.textContent!==t)e.textContent=t;const b=c.querySelector('.lbar.known i');if(b)b.style.width=s.left?Math.round(100*(n-s.t)/(s.u-s.t))+'%':'100%'});if(view!=='load')return;document.querySelectorAll('#live [data-up]').forEach(e=>e.textContent=hm_(n-+e.dataset.up));document.querySelectorAll('#plan [data-cd]').forEach(e=>{const l=+e.dataset.cd-n;if(l<=0)plan();else e.textContent=hm_(l)})},1000);
+setInterval(()=>{const n=Date.now();if(view==='home')document.querySelectorAll('#homelive [data-sign]').forEach(e=>{const s=liveState(e.dataset.sign),c=e.closest('.lcard'),t=liveTime(s);if(s.quiet!==c.classList.contains('quiet')||s.wait!==c.dataset.w){render();return}if(e.textContent!==t)e.textContent=t;const b=c.querySelector('.lbar.known i');if(b)b.style.width=s.left?Math.round(100*(n-s.t)/(s.u-s.t))+'%':'100%'});if(view!=='load')return;document.querySelectorAll('#live [data-up]').forEach(e=>e.textContent=hm_(n-+e.dataset.up));document.querySelectorAll('#plan [data-cd]').forEach(e=>{const l=+e.dataset.cd-n;if(l<=0)plan();else e.textContent=hm_(l)})},1000);
 function seats(){
  const pos=(c,r,w)=>`left:${c*25}%;top:${r*25}%;width:${(w||1)*25}%;height:25%`;
  $('seats').innerHTML=`<span class="seat dir" style="${pos(0,0,2)}"><span class="tag">You <span class="r">(Director)</span></span></span>`+
