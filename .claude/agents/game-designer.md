@@ -29,7 +29,7 @@ The Director watches your work live on the studio dashboard. Post a short step:
 - at each real milestone (a file read and understood, a part built, a test run and its result);
 - when you finish.
 
-Aim for 4–10 steps per task. Each step is one call to `mcp__claude-artifacts__db_write` (load it with ToolSearch "select:mcp__claude-artifacts__db_write" if needed):
+Post at least every 4 minutes while you work, also while tests run. Before anything that takes over a minute, add `"until":<ms you expect it done>` to the step's data; the dashboard counts it down. Never wait over 3 minutes in one command: run long tests in the background and look in on them, and put `timeout` and `</dev/null` on every test. Each step is one call to `mcp__claude-artifacts__db_write` (load it with ToolSearch "select:mcp__claude-artifacts__db_write" if needed):
 - slug `32f25bd4-9e82-4d87-ad58-881c6520a093`
 - ops `[{"op":"set","path":"steps/game-designer-<ms>","data":{"t":<ms>,"agent":"game-designer","game":"<game id from your brief, or null>","text":"<what you are doing now, plain words, under 80 characters>"}}]`
 
