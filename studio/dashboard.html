@@ -101,6 +101,17 @@ button.card:hover,.game:hover{border-color:var(--fire)}
 .qfoot span{font-size:14px;color:var(--mute)}
 .qfoot .btn:disabled{opacity:.45}
 .other{display:flex;gap:8px}
+.qfoot span{flex:1}
+.lbtn{min-height:46px;border:2px solid var(--line);border-radius:10px;padding:6px 14px;background:var(--bg);color:var(--ink);font-weight:700}
+.lbtn:hover{border-color:var(--fire)}
+.later{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.later .all{grid-column:1/-1}
+.held{margin-top:16px}
+.held .hrow{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.held .hrow:first-of-type{border-top:0}
+.held .hrow>span{flex:1;min-width:0}
+.held b{display:block;font-weight:600;overflow-wrap:anywhere}
+.held small{color:var(--mute);font-size:13px}
 input,textarea,select{font:16px Inter,sans-serif;border:2px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);color:var(--ink);min-height:46px}
 .other input{flex:1}
 textarea{width:100%;min-height:96px;resize:vertical;line-height:1.4}
@@ -545,7 +556,10 @@ const gurl=g=>typeof g.url==='string'&&/^https:\/\//.test(g.url)?g.url:'';
 const gsite=g=>typeof g.site==='string'&&/^https:\/\//.test(g.site)?g.site:'';
 const webBtn=(g,sm)=>gsite(g)?`<a class="play web${sm?' sm':''}" href="${esc(gsite(g))}" target="_blank" rel="noopener">Web ›</a>`:'';
 const gst=g=>{const x=g.status==='concept'?'preprod':g.status;return GS[x]?x:'developing'};
-const openQ=()=>D.questions.filter(q=>q.status!=='answered').sort((a,b)=>(a.asked||0)-(b.asked||0));
+/* a question can be put off: q.until (ms) or q.paused; a whole game's, new ones too: game.qpause. Held ones wait in the Paused list */
+const gheld=id=>!!(id&&D.games.find(g=>g.id===id)?.qpause),qheld=q=>!!q.paused||(+q.until||0)>Date.now();
+const unans=()=>D.questions.filter(q=>q.status!=='answered').sort((a,b)=>(a.asked||0)-(b.asked||0));
+const openQ=()=>unans().filter(q=>!qheld(q)&&!gheld(q.game)),heldQ=()=>unans().filter(q=>qheld(q)||gheld(q.game));
 
 /* ---------- pixel art ---------- */
 const p=(c,x,y,w,h,f)=>{c.fillStyle=f;c.fillRect(x,y,w,h)};
@@ -658,8 +672,24 @@ function formCard([bid,qs],showGame){
  const a=who(qs[0].from),g=qs[0].game;const done=qs.filter(q=>answerOf(q)).length;
  return`<form class="card q qf" data-batch="${esc(bid)}"><div class="from"><span class="av" style="background:${esc(a.col)}"></span><span>${nm(a)}</span>${showGame&&g?`<span>· ${esc(gname(g))}</span>`:''}<span>· ${esc(ago(qs[0].asked))}</span></div>
  ${qs.map(fqHtml).join('')}
- <div class="qfoot"><span>${qs.length>1?`${done} of ${qs.length} answered`:''}</span><button class="btn" type="submit"${done<qs.length?' disabled':''}>Submit</button></div></form>`;
+ <div class="qfoot"><button type="button" class="lbtn" data-later="${esc(bid)}" aria-expanded="${LATER===bid}">Later</button><span>${qs.length>1?`${done} of ${qs.length} answered`:''}</span><button class="btn" type="submit"${done<qs.length?' disabled':''}>Submit</button></div>${LATER===bid?laterHtml(bid,g):''}</form>`;
 }
+/* put off: tomorrow or next week they come back by themselves at 6 in the morning; paused ones wait until you bring them back */
+let LATER=null;
+const laterHtml=(bid,g)=>`<div class="later">${[['1','Tomorrow'],['7','Next week'],['0','Pause']].map(([d,l])=>`<button type="button" class="lbtn${d==='0'&&!g?' all':''}" data-hold="${esc(bid)}" data-days="${d}">${l}</button>`).join('')}${g?`<button type="button" class="lbtn" data-gpause="${esc(g)}">Pause ${esc(gname(g))}</button>`:''}</div>`;
+const backOn=t=>{const d=Math.round((day0(t)-day0(Date.now()))/864e5);return d<=0?'Back today':d===1?'Back tomorrow':'Back '+new Date(t).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'})};
+function heldHtml(list,games){
+ const row=(b,sm,act)=>`<div class="hrow"><span><b>${b}</b><small>${sm}</small></span><button type="button" class="lbtn" ${act}>Resume</button></div>`,nq=n=>n+(n===1?' question':' questions');
+ const rows=games.map(g=>row(esc(g.title||g.id),nq(list.filter(q=>q.game===g.id).length),`data-gresume="${esc(g.id)}"`)).concat(batches(list.filter(q=>!gheld(q.game))).map(([bid,qs])=>{const t=Math.max(...qs.map(q=>q.paused?0:+q.until||0));return row(qs.map(q=>esc(q.header||q.text)).join(' · '),esc([gname(qs[0].game),qs.some(q=>q.paused)?'Paused':backOn(t)].filter(Boolean).join(' · ')),`data-resume="${esc(bid)}"`)}));
+ return rows.length?`<div class="card held"><h3>Paused</h3>${rows.join('')}</div>`:'';
+}
+async function hold(bid,days){
+ const qs=batches(unans()).find(b=>b[0]===bid)?.[1];if(!qs||!db)return;
+ const d=new Date();d.setDate(d.getDate()+(days||0));d.setHours(6,0,0,0);
+ LATER=null;try{for(const q of qs)await db.doc('questions/'+q.id).update(days===null?{paused:false,until:0}:days?{paused:false,until:d.getTime()}:{paused:true,until:0});toast(days===null?'Back in the Inbox':days?backOn(d.getTime()):'Paused')}catch(e){msg('Could not save that. Try again in a moment.')}render()}
+async function gpause(id,on){if(!db)return;LATER=null;try{await db.doc('games/'+id).update({qpause:on});toast(on?'Questions paused':'Questions are back')}catch(e){msg('Could not save that. Try again in a moment.')}render()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-later],[data-hold],[data-resume],[data-gpause],[data-gresume]');if(!b)return;const d=b.dataset;document.activeElement?.blur?.();
+ if(d.later){LATER=LATER===d.later?null:d.later;render()}else{b.disabled=true;if(d.hold)hold(d.hold,+d.days);else if(d.resume)hold(d.resume,null);else gpause(d.gpause||d.gresume,!!d.gpause)}});
 function fqHtml(q){const s=selOf(q.id),multi=!!q.multi,ty=multi?'checkbox':'radio',nmq='q-'+q.id;
   return`<div class="fq" role="group" aria-labelledby="lg-${esc(q.id)}" data-q="${esc(q.id)}"><div class="lg" id="lg-${esc(q.id)}">${q.header?`<span class="hdr">${esc(q.header)}</span>`:''}${esc(q.text)}</div>${multi?'<div class="pickany">Pick any</div>':''}<div class="opts">
   ${optsOf(q).map(o=>`<label class="opt"><input type="${ty}" name="${esc(nmq)}" value="${esc(o.label)}"${s.picks.includes(o.label)?' checked':''}><span><b>${esc(o.label)}</b>${o.rec?'<em>Recommended</em>':''}${o.description?`<small>${esc(o.description)}</small>`:''}</span></label>`).join('')}
@@ -741,7 +771,8 @@ function gamePage(){
   <div class="sec"><h2>Board</h2>${boardHtml(ts)}</div>`;
  }else if(gsub==='questions'){
   const done=D.questions.filter(q=>q.game===g.id&&q.status==='answered').sort((a,b)=>(b.answeredAt||0)-(a.answeredAt||0)).slice(0,15);
-  body=(oq.length?batches(oq).map(b=>formCard(b,false)).join(''):'<p class="none">Nothing waiting on you.</p>')+(done.length?`<details style="margin-top:10px"><summary>Answered</summary>${done.map(q=>`<div class="ans">${esc(q.text)}<br><span>${esc(q.answer)}</span></div>`).join('')}</details>`:'');
+  const hq=heldQ().filter(q=>q.game===g.id);
+  body=(oq.length?batches(oq).map(b=>formCard(b,false)).join(''):'<p class="none">Nothing waiting on you.</p>')+(gheld(g.id)?heldHtml(hq,[g]):heldHtml(hq,[])+`<p style="margin:12px 0 0"><button type="button" class="lbtn" data-gpause="${esc(g.id)}">Pause questions</button></p>`)+(done.length?`<details style="margin-top:10px"><summary>Answered</summary>${done.map(q=>`<div class="ans">${esc(q.text)}<br><span>${esc(q.answer)}</span></div>`).join('')}</details>`:'');
  }else{
   const by=ROSTER.map(r=>{const a=agent(r.id);return{h:nm(a,true),c:a.col,n:R.filter(x=>x.agent===r.id).reduce((s,x)=>s+(+x.tokens||0),0)}}).filter(b=>b.n),mx=Math.max(1,...by.map(b=>b.n));
   body=`<ul class="feed">${feedHtml(D.log.filter(l=>l.game===g.id).slice(0,30),false)}</ul>
@@ -753,7 +784,7 @@ const noteRow=n=>`<li><span>${esc(n.text)}${imgsHtml(n.img)}<span style="display
 
 function inbox(){
  const oq=openQ(),done=D.questions.filter(q=>q.status==='answered').sort((a,b)=>(b.answeredAt||0)-(a.answeredAt||0)).slice(0,15);
- if(!keepFocus($('qall')))$('qall').innerHTML=oq.length?batches(oq).map(b=>formCard(b,true)).join(''):'<p class="none">Nothing waiting on you.</p>';
+ if(!keepFocus($('qall')))$('qall').innerHTML=(oq.length?batches(oq).map(b=>formCard(b,true)).join(''):'<p class="none">Nothing waiting on you.</p>')+heldHtml(heldQ(),D.games.filter(g=>g.qpause));
  $('qold').hidden=!done.length;$('qdone').innerHTML=done.map(q=>`<div class="ans">${esc(q.text)}<br><span>${esc(q.answer)}</span> <small>${esc(gname(q.game))}</small></div>`).join('');
  const sel=$('notegame'),cur=sel.value;sel.innerHTML='<option value="">Studio</option>'+D.games.map(g=>`<option value="${esc(g.id)}">${esc(g.title||g.id)}</option>`).join('');sel.value=[...sel.options].some(o=>o.value===cur)?cur:'';
  $('notes').innerHTML=D.notes.slice(0,8).map(noteRow).join('');
@@ -1237,7 +1268,7 @@ const rows=s=>s.docs.map(d=>({id:d.id,...d.data()}));
  if(ideaId){const k=ideaId;ideaId=null;openIdea(k)}
  db.collection('notes').orderBy('t','desc').limit(80).onSnapshot(s=>{ok(s);D.notes=rows(s);render()},fail);
 })();
-setInterval(()=>{if(view==='home'||view==='load')render()},60000);
+let wasOpen='';setInterval(()=>{const k=openQ().map(q=>q.id).join();if(view==='home'||view==='load'||k!==wasOpen)render();wasOpen=k},60000); // a postponed question comes back by itself
 }
 </script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#idea,#say,#hometext,#mark').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
