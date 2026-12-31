@@ -721,7 +721,7 @@ function home(){
  const lids=liveIds(),seen={};
  $('homelive').innerHTML=lids.length?`<h2><span class="lpulse"></span> Live</h2>${lids.map(id=>liveCard(id,seen)).join('')}`:'';
  liveSeen=seen;drawFaces($('homelive'));
- const left=D.tasks.filter(x=>x.status!=='done').sort((a,b)=>(a.status==='doing'?0:1)-(b.status==='doing'?0:1)||(b.updated||0)-(a.updated||0));
+ const left=D.tasks.filter(x=>x.status!=='done'&&game(x.game)?.status!=='paused').sort((a,b)=>(a.status==='doing'?0:1)-(b.status==='doing'?0:1)||(b.updated||0)-(a.updated||0));
  $('hometasks').innerHTML=left.length?`<h2>Tasks left</h2>${left.map(x=>{const busy=x.status==='doing'&&(runIds.has(x.owner)||agent(x.owner).status==='working');return`<div class="card tk">${faces([x.owner||'producer'])}<span class="wt2"><b>${esc(x.title)}</b><small>${esc([x.game?gname(x.game):'Studio',x.status==='doing'?'Doing':x.status==='blocked'?'Needs you':x.status==='review'?'In review':'To do'].join(' · '))}</small></span>${busy?'<span class="run">Running</span>':`<button type="button" class="go" data-start="${esc(x.id)}">Start</button>`}</div>`}).join('')}`:'';
  const gs=sortGames(D.games);
  $('homegames').innerHTML=gs.length?gs.slice(0,4).map(gameCard).join(''):'<p class="none">No games yet.</p>';
